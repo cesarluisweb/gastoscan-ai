@@ -952,8 +952,14 @@ class GeminiExtractionResult {
           ivaModo = IvaModo.renglonSeparado;
         }
       } else {
-        // Fallback conservador (hay líneas especiales, o la suma no calza con totalOriginal)
-        itemsList.addAll(productItems);
+        // Fallback conservador (hay líneas especiales, o la suma no calza con totalOriginal).
+        // Preservar tasaIvaPct detectada por la IA para permitir rescate en ReviewExpenseScreen.
+        for (int i = 0; i < productItems.length; i++) {
+          final it = productItems[i];
+          final alic = i < productAlicuotas.length ? productAlicuotas[i] : null;
+          final int rate = alic == 'G' ? 16 : (alic == 'R' ? 8 : 0);
+          itemsList.add(rate > 0 ? it.copyWith(tasaIvaPct: rate) : it);
+        }
         if (ivaLinesFromJson.isNotEmpty) {
           final ivaItem = ivaLinesFromJson.first;
           itemsList.add(

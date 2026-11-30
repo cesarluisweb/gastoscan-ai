@@ -109,9 +109,11 @@ class FiscalReconciliationHelper {
   ///
   /// - Activa B-2 para `IvaModo.imputado` con `impuestoIva > 0`.
   /// - También recupera facturas limpias en `IvaModo.renglonSeparado` (sin líneas
-  ///   especiales ni IGTF, con un único renglón de IVA y `subtotal + IVA == total`)
-  ///   cuando existen marcadores fiscales o un único artículo culpable detectable,
-  ///   para permitir corregir errores puntuales `(G)/(E)` del OCR en 1 toque.
+  ///   especiales ni IGTF y con un único renglón de IVA) cuando existen marcadores
+  ///   fiscales `(G)/(R)/(E)` —incluso si un error OCR en algún ítem descuadró
+  ///   `subtotal + IVA` respecto al total— o cuando `subtotal + IVA == total` con un
+  ///   único artículo culpable detectable. Nunca activa B-2 si los ítems ya suman
+  ///   el total impreso (IVA ya incluido en precios).
   static SesionFiscalInicial prepararSesionFiscal(GeminiExtractionResult? data) {
     if (data == null || data.items.isEmpty) {
       return SesionFiscalInicial(
@@ -187,9 +189,12 @@ class FiscalReconciliationHelper {
         final int sumBases = productRows.fold<int>(0, (s, it) => s + it.total);
         final int guardTol = GeminiExtractionResult.guardToleranceCents(productRows);
 
-        if (ivaRowCents > 0 &&
-            totalCents > 0 &&
-            ((sumBases + ivaRowCents) - totalCents).abs() <= guardTol) {
+        final bool totalsMatch =
+            ((sumBases + ivaRowCents) - totalCents).abs() <= guardTol;
+        final bool looksAlreadyIncluded =
+            (sumBases - totalCents).abs() <= guardTol;
+
+        if (ivaRowCents > 0 && totalCents > 0 && !looksAlreadyIncluded) {
           bool hasAnyFiscalHint = false;
           final lifted = <ItemGastoModel>[];
           for (final it in productRows) {
@@ -231,7 +236,9 @@ class FiscalReconciliationHelper {
             anclaFiscalActiva: true,
           );
 
-          if (hasAnyFiscalHint || estado.sugerenciaUnica != null) {
+          final bool canActivateB2 =
+              hasAnyFiscalHint || (totalsMatch && estado.sugerenciaUnica != null);
+          if (canActivateB2) {
             final bool hasExempt = estado.itemsRecalculados.any((it) => it.tasaIvaPct == 0);
             return SesionFiscalInicial(
               activa: true,

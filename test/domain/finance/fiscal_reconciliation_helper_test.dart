@@ -149,6 +149,91 @@ void main() {
       expect(estado.sugerenciaUnica!.itemIndex, equals(0));
       expect(estado.sugerenciaUnica!.tasaSugeridaPct, equals(16));
     });
+
+    test('Activa B-2 ante error OCR de precio/cantidad en factura con marcadores (G)/(E) sin mostrar Impuesto IVA aparte', () {
+      // Caso real tipo NewMarket: 1 ítem exento mal leído descuadra subtotal + IVA vs total_original
+      final conErrorPrecio = GeminiExtractionResult.fromJson({
+        'comercio': 'NEWMARKET C.A.',
+        'fecha': '2026-11-30',
+        'moneda': 'VES',
+        'total_original': 34469.95,
+        'impuesto_iva': 1213.10,
+        'items': [
+          // Queso leído con 0.56 kg en vez de 0.558 kg (+Bs. 10,19 de descuadre > guardTol)
+          {'descripcion': 'Queso Guayanés', 'cantidad': 0.56, 'precio_unitario': 5097.74, 'alicuota_fiscal': 'E', 'categoria': 'Alimentación'},
+          {'descripcion': 'Verduras y otros', 'cantidad': 1, 'precio_unitario': 22830.43, 'alicuota_fiscal': 'E', 'categoria': 'Alimentación'},
+          {'descripcion': 'Crema Dental Colgate', 'cantidad': 1, 'precio_unitario': 3190.91, 'alicuota_fiscal': 'G', 'categoria': 'Higiene'},
+          {'descripcion': 'Otros gravados', 'cantidad': 1, 'precio_unitario': 4390.97, 'alicuota_fiscal': 'G', 'categoria': 'Alimentación'},
+        ],
+      });
+
+      expect(conErrorPrecio.ivaModo, equals(IvaModo.renglonSeparado));
+      // Preserva tasaIvaPct incluso en el fallback por descuadre de total
+      final cremaItem = conErrorPrecio.items.firstWhere((i) => i.descripcion.contains('Crema Dental'));
+      expect(cremaItem.tasaIvaPct, equals(16));
+
+      final sesion = FiscalReconciliationHelper.prepararSesionFiscal(conErrorPrecio);
+      expect(sesion.activa, isTrue);
+      expect(sesion.mostrarBadgesEnTarjetas, isTrue);
+      expect(sesion.ivaDocumentalCents, equals(121310));
+      expect(sesion.items.length, equals(4));
+      expect(sesion.items.any((i) => ItemGastoModel.isIvaOnlyDescription(i.descripcion)), isFalse);
+
+      // Al abrir: IVA cuadra pero Total no coincide -> nunca permite guardar imputado en rojo
+      final estadoInicial = FiscalReconciliationHelper.reconciliar(
+        items: sesion.items,
+        ivaDocumentalCents: sesion.ivaDocumentalCents,
+        montoTotalCents: 3446995,
+        anclaFiscalActiva: true,
+      );
+      expect(estadoInicial.ivaCuadra, isTrue);
+      expect(estadoInicial.totalCuadra, isFalse);
+      expect(estadoInicial.cuadraConFactura, isFalse);
+      expect(estadoInicial.puedeGuardarImputado, isFalse);
+
+      // Al corregir el ítem exento mal leído, cuadra con la factura y habilita guardado imputado
+      final corregidos = List<ItemGastoModel>.from(sesion.items);
+      corregidos[0] = corregidos[0].copyWith(cantidad: 0.558, total: 284454);
+      final estadoCorregido = FiscalReconciliationHelper.reconciliar(
+        items: corregidos,
+        ivaDocumentalCents: sesion.ivaDocumentalCents,
+        montoTotalCents: 3446995,
+        anclaFiscalActiva: true,
+      );
+      expect(estadoCorregido.cuadraConFactura, isTrue);
+      expect(estadoCorregido.puedeGuardarImputado, isTrue);
+      expect(estadoCorregido.sumBrutoCents, equals(3446995));
+    });
+
+    test('No activa B-2 en renglonSeparado si los ítems ya suman totalOriginal (precios con IVA incluido) o sin marcadores descuadrados', () {
+      final yaIncluidoConLineaIva = GeminiExtractionResult(
+        comercio: 'Bodegón',
+        fecha: '2026-11-30',
+        moneda: 'VES',
+        totalOriginal: 300.0,
+        impuestoIva: 41.38,
+        ivaModo: IvaModo.renglonSeparado,
+        items: [
+          ItemGastoModel(descripcion: 'Producto (G)', cantidad: 1, precioUnitario: 30000, total: 30000, tasaIvaPct: 16),
+          ItemGastoModel(descripcion: 'Impuesto IVA', cantidad: 1, precioUnitario: 4138, total: 4138),
+        ],
+      );
+      expect(FiscalReconciliationHelper.prepararSesionFiscal(yaIncluidoConLineaIva).activa, isFalse);
+
+      final sinMarcadoresDescuadrado = GeminiExtractionResult(
+        comercio: 'Tienda',
+        fecha: '2026-11-30',
+        moneda: 'VES',
+        totalOriginal: 500.0,
+        impuestoIva: 41.38,
+        ivaModo: IvaModo.renglonSeparado,
+        items: [
+          ItemGastoModel(descripcion: 'Artículo A', cantidad: 1, precioUnitario: 20000, total: 20000),
+          ItemGastoModel(descripcion: 'Impuesto IVA', cantidad: 1, precioUnitario: 4138, total: 4138),
+        ],
+      );
+      expect(FiscalReconciliationHelper.prepararSesionFiscal(sinMarcadoresDescuadrado).activa, isFalse);
+    });
   });
 
   group('FiscalReconciliationHelper.reconciliar (3 verificaciones y ancla)', () {
