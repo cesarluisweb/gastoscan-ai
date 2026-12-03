@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:gastoscan_ai/core/constants/app_colors.dart';
 import 'package:gastoscan_ai/core/constants/app_constants.dart';
+import 'package:gastoscan_ai/core/utils/date_formatter.dart';
 import 'package:gastoscan_ai/providers/gasto_provider.dart';
 import 'package:gastoscan_ai/ui/widgets/app_bar_month_selector.dart';
 
@@ -128,13 +129,13 @@ Widget createRealLayoutHarness({
 
 void main() {
   group('AppBarMonthSelector Tests', () {
-    testWidgets('a) año actual en ancho amplio -> se ve nombre completo "Noviembre" y las 2 flechas sin fondo circular', (tester) async {
-      final currentYear = DateTime.now().year;
-      final provider = FakeGastoProvider(mes: 11, anio: currentYear);
+    testWidgets('a) mes y año actual en ancho amplio -> se ve nombre completo del mes y las 2 flechas sin fondo circular', (tester) async {
+      final now = DateTime.now();
+      final provider = FakeGastoProvider(mes: now.month, anio: now.year);
       await tester.pumpWidget(createWidgetUnderTest(maxWidth: 300, provider: provider));
       await tester.pumpAndSettle();
 
-      expect(find.text('Noviembre'), findsOneWidget);
+      expect(find.text(DateFormatter.getMonthName(now.month)), findsOneWidget);
       expect(find.byIcon(Icons.calendar_today_outlined), findsNothing);
       expect(find.byIcon(Icons.keyboard_arrow_down), findsNothing);
       expect(find.byIcon(Icons.chevron_left), findsOneWidget);

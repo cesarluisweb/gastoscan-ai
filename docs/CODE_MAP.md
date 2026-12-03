@@ -26,7 +26,7 @@
 | `lib/core/theme/app_theme.dart` | 168 | `AppTheme` | - |
 | `lib/core/utils/amount_parser.dart` | 98 | - | `amount_parser_test.dart` |
 | `lib/core/utils/currency_formatter.dart` | 182 | `CurrencyFormatter` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `category_chart_test.dart`, +1 |
-| `lib/core/utils/date_formatter.dart` | 35 | `DateFormatter` | `analysis_screen_redesign_test.dart`, `smart_empty_state_and_lifecycle_test.dart` |
+| `lib/core/utils/date_formatter.dart` | 35 | `DateFormatter` | `analysis_screen_redesign_test.dart`, `app_bar_month_selector_test.dart`, `smart_empty_state_and_lifecycle_test.dart` |
 | `lib/core/utils/image_hash_service.dart` | 123 | `ImageHashService` | `image_hash_service_test.dart` |
 | `lib/core/utils/uuid_generator.dart` | 13 | `UuidGenerator` | `uuid_generator_test.dart` |
 
