@@ -26,6 +26,7 @@ import '../../providers/scan_queue_provider.dart';
 import '../../core/utils/uuid_generator.dart';
 import '../widgets/receipt_viewer_dialog.dart';
 import '../widgets/auth_modal_sheet.dart';
+import '../widgets/frequent_commerce_chips.dart';
 
 enum MetodoLiquidacionUsd {
   pagadoEnBsBcv,
@@ -114,6 +115,8 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
   int _tasaRequestId = 0;
 
   late TextEditingController _comercioCtrl;
+  final FocusNode _comercioFocusNode = FocusNode();
+  List<String> _frequentCommerces = const [];
   late TextEditingController _totalOriginalCtrl;
   late TextEditingController _tasaCambioCtrl;
   late TextEditingController _tasaEurCtrl;
@@ -636,7 +639,38 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     _initialHasImage = (widget.existingGasto?.rutaFotoLocal != null && !_imageDeleted) ||
         (widget.imageFile != null && !_imageDeleted);
     _initialTotalUsdStr = _totalUsdCtrl.text;
+    _comercioFocusNode.addListener(_onComercioFocusChanged);
+    _cargarComerciosFrecuentes();
     _verificarPreciosAnteriores();
+  }
+
+  void _onComercioFocusChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _cargarComerciosFrecuentes() async {
+    try {
+      final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
+      final list = await gastoProvider.obtenerComerciosFrecuentes();
+      if (mounted) {
+        setState(() {
+          _frequentCommerces = list;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error al cargar comercios frecuentes en ReviewExpenseScreen: $e');
+    }
+  }
+
+  void _onSelectFrequentCommerce(String commerce) {
+    _comercioCtrl.value = TextEditingValue(
+      text: commerce,
+      selection: TextSelection.collapsed(offset: commerce.length),
+    );
+    setState(() {});
+    _schedulePriceComparisonCheck();
   }
 
   Map<String, PriceHistory> _priceComparisons = {};
@@ -830,6 +864,8 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
   void dispose() {
     _priceCheckDebounce?.cancel();
     _settingsProvider?.removeListener(_onSettingsChanged);
+    _comercioFocusNode.removeListener(_onComercioFocusChanged);
+    _comercioFocusNode.dispose();
     _comercioCtrl.dispose();
     _totalOriginalCtrl.dispose();
     _tasaCambioCtrl.dispose();
@@ -3496,7 +3532,9 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
+                    key: const Key('comercio_text_field'),
                     controller: _comercioCtrl,
+                    focusNode: _comercioFocusNode,
                     textCapitalization: TextCapitalization.words,
                     onChanged: (_) {
                       setState(() {});
@@ -3506,8 +3544,21 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                       labelText: '¿Dónde gastaste? (opcional)',
                       hintText: 'Ej. Farmatodo, Panadería...',
                       prefixIcon: Icon(Icons.storefront_outlined, color: AppColors.textSecondary),
-                      helperText: 'Puedes dejarlo en blanco si fue un gasto informal.',
-                      helperStyle: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    ),
+                  ),
+                  FrequentCommerceChips(
+                    key: const Key('frequent_commerce_chips'),
+                    commerces: _frequentCommerces,
+                    query: _comercioCtrl.text,
+                    isVisible: _comercioFocusNode.hasFocus,
+                    onSelected: _onSelectFrequentCommerce,
+                  ),
+                  const Padding(
+                    key: Key('comercio_helper_text'),
+                    padding: EdgeInsets.only(top: 6, left: 12),
+                    child: Text(
+                      'Puedes dejarlo en blanco si fue un gasto informal.',
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
                     ),
                   ),
                   const SizedBox(height: 14),

@@ -42,6 +42,14 @@ class _FakeGastoProvider extends GastoProvider {
   }) async {
     return mockHistory;
   }
+
+  @override
+  Future<List<String>> obtenerComerciosFrecuentes({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) async =>
+      const [];
 }
 
 class _FakeSettingsProvider extends SettingsProvider {

@@ -42,6 +42,14 @@ class FakeGastoProvider extends GastoProvider {
 
   @override
   Future<Map<String, dynamic>?> buscarPrecioAnterior(String descripcion, {int? excludeGastoId}) async => null;
+
+  @override
+  Future<List<String>> obtenerComerciosFrecuentes({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) async =>
+      const [];
 }
 
 class FakeSettingsProvider extends SettingsProvider {

@@ -463,9 +463,11 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
                             <input 
                                 id="modal-exp-comercio" 
                                 type="text" 
+                                list="modal-exp-comercios-list"
                                 placeholder="Ej. Farmatodo, Panadería..." 
                                 class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-white text-slate-900 focus:ring-2 focus:ring-[#FACC15] focus:outline-none"
                             />
+                            <datalist id="modal-exp-comercios-list"></datalist>
                         </div>
                         <span class="text-[11px] text-slate-400 block mt-1">Puedes dejarlo en blanco si fue un gasto informal.</span>
                     </div>
@@ -3143,7 +3145,112 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
         let onChatQueueExpenseSaved = null;
         let onChatQueueModalClosedWithoutSave = null;
 
+        const WEB_GENERIC_COMMERCES = new Set([
+            'compra general',
+            'otro comercio',
+            'comercio no especificado',
+            'comercio desconocido',
+            'comercio',
+            'varios',
+            'gasto general',
+            'sin comercio',
+            'sin nombre',
+        ]);
+
+        const WEB_COMMERCE_NOISE = new Set([
+            'ca', 'sa', 'srl', 'rl', 'cc', 'compania', 'anonima', 'sociedad',
+            'rif', 'sucursal', 'suc', 'centro', 'comercial', 'inversiones',
+            'inv', 'distribuidora', 'dist', 'corporacion', 'corp',
+        ]);
+
+        const normalizeCommerceWeb = (text) => {
+            let clean = String(text || '')
+                .toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/['’]s\b/g, '')
+                .replace(/\b(?:rif\s*)?[jvgpe]\s*[-.]?\s*\d{5,10}(?:[-.]?\d)?\b/g, ' ')
+                .replace(/\bc\s*\.\s*a\s*\.?(?=\s|$|,)/g, ' ')
+                .replace(/\bs\s*\.\s*a\s*\.?(?=\s|$|,)/g, ' ')
+                .replace(/\bs\s*\.\s*r\s*\.\s*l\s*\.?(?=\s|$|,)/g, ' ')
+                .replace(/\br\s*\.\s*l\s*\.?(?=\s|$|,)/g, ' ')
+                .replace(/\bc\s*\.\s*c\s*\.?(?=\s|$|,)/g, ' ')
+                .replace(/[^\w\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!clean || WEB_GENERIC_COMMERCES.has(clean)) return '';
+            const words = clean.split(' ').filter(Boolean).map((w) => {
+                if (w === 'automercados') return 'automercado';
+                if (w === 'supermercados') return 'supermercado';
+                if (w === 'hipermercados') return 'hipermercado';
+                if (w === 'farmacias') return 'farmacia';
+                if (w === 'plazas') return 'plaza';
+                return w;
+            });
+            const filtered = words.filter((w) => !WEB_COMMERCE_NOISE.has(w));
+            const res = (filtered.length > 0 ? filtered : words).join(' ').trim();
+            return WEB_GENERIC_COMMERCES.has(res) ? '' : res;
+        };
+
+        const formatCommerceDisplayWeb = (text) => {
+            let clean = String(text || '')
+                .replace(/\b(?:RIF\s*[:.]?\s*)?[JVGPEjvgpe]\s*[-.]?\s*\d{5,10}(?:[-.]?\d)?\b/g, '')
+                .replace(/,?\s*\b(?:C\.?\s*A\.?|S\.?\s*A\.?|S\.?\s*R\.?\s*L\.?|R\.?\s*L\.?|C\.?\s*C\.?)\s*$/i, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!clean || WEB_GENERIC_COMMERCES.has(clean.toLowerCase())) return '';
+            const hasLetters = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(clean);
+            if (hasLetters && (clean === clean.toUpperCase() || clean === clean.toLowerCase())) {
+                clean = clean.split(' ').map((w) => w ? (w[0].toUpperCase() + w.slice(1).toLowerCase()) : '').join(' ');
+            }
+            return clean;
+        };
+
+        const populateFrequentCommercesDatalist = () => {
+            const dl = document.getElementById('modal-exp-comercios-list');
+            if (!dl) return;
+            dl.innerHTML = '';
+            const source = (Array.isArray(allUserGastos) && allUserGastos.length > 0) ? allUserGastos : currentGastos;
+            if (!Array.isArray(source) || source.length === 0) return;
+
+            const nowMs = Date.now();
+            const cutoffMs = nowMs - (180 * 24 * 60 * 60 * 1000);
+            const sortedRaw = [...source]
+                .filter((g) => g && !g.eliminado_en && g.comercio && String(g.comercio).trim() !== '')
+                .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+
+            const groups = new Map();
+            for (const g of sortedRaw) {
+                const rawComercio = String(g.comercio || '').trim();
+                const norm = normalizeCommerceWeb(rawComercio);
+                if (!norm) continue;
+                const fechaIso = String(g.fecha || '').slice(0, 10);
+                const parsedMs = fechaIso ? Date.parse(`${fechaIso}T00:00:00Z`) : NaN;
+                if (!Number.isNaN(parsedMs) && parsedMs < cutoffMs) continue;
+                const daysAgo = Number.isNaN(parsedMs) ? 0 : Math.max(0, Math.floor((nowMs - parsedMs) / 86400000));
+                const weight = 1.0 / (1.0 + (daysAgo / 90.0));
+                const existing = groups.get(norm);
+                if (!existing) {
+                    const display = formatCommerceDisplayWeb(rawComercio);
+                    if (!display) continue;
+                    groups.set(norm, { display, score: weight, mostRecentFecha: fechaIso });
+                } else {
+                    existing.score += weight;
+                }
+            }
+
+            const top = Array.from(groups.values())
+                .sort((a, b) => (b.score - a.score) || b.mostRecentFecha.localeCompare(a.mostRecentFecha) || a.display.localeCompare(b.display))
+                .slice(0, 8);
+
+            for (const entry of top) {
+                const opt = document.createElement('option');
+                opt.value = entry.display;
+                dl.appendChild(opt);
+            }
+        };
+
         const openExpenseModal = (prefill = null) => {
+            populateFrequentCommercesDatalist();
             const isValidPrefill = Boolean(
                 prefill &&
                 typeof prefill === 'object' &&
@@ -3290,6 +3397,7 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
 
         const openEditExpenseModal = (gasto) => {
             if (!gasto) return;
+            populateFrequentCommercesDatalist();
             editingGastoId = gasto.id;
             // Criterio 17 (I6): limpiar cola del chat al abrir edición manual
             activeQueueItemId = null;

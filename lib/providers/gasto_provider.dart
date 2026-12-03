@@ -50,6 +50,8 @@ class GastoProvider with ChangeNotifier {
   double _tasaEur = 0.0;
   bool _hasPendingReplaceBlock = false;
   Map<String, int>? _ultimoMesConGastos;
+  List<String>? _frequentCommercesCache;
+  int _frequentCommercesCacheEpoch = 0;
   DateTime _lastUserActivityTime = DateTime.now();
 
   bool get hasPendingReplaceBlock => _hasPendingReplaceBlock;
@@ -200,6 +202,7 @@ class GastoProvider with ChangeNotifier {
   set prefsInstance(SharedPreferences? prefs) => _prefsInstance = prefs;
 
   Future<void> cargarDatos() async {
+    invalidarComerciosFrecuentesCache();
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -637,6 +640,39 @@ class GastoProvider with ChangeNotifier {
 
   Future<Map<String, dynamic>?> buscarPrecioAnterior(String descripcion, {int? excludeGastoId}) async {
     return await _repository.buscarPrecioAnterior(descripcion, excludeGastoId: excludeGastoId);
+  }
+
+  void invalidarComerciosFrecuentesCache() {
+    _frequentCommercesCache = null;
+    _frequentCommercesCacheEpoch++;
+  }
+
+  /// Obtiene los comercios más frecuentes con caché en memoria.
+  /// Se invalida automáticamente al recargar, guardar, editar, eliminar o sincronizar datos.
+  Future<List<String>> obtenerComerciosFrecuentes({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) async {
+    final useDefaultCache = limit == 8 && windowDays == 180 && referenceDate == null;
+    if (useDefaultCache && _frequentCommercesCache != null) {
+      return _frequentCommercesCache!;
+    }
+    final epoch = _frequentCommercesCacheEpoch;
+    try {
+      final result = await _repository.obtenerComerciosFrecuentes(
+        limit: limit,
+        windowDays: windowDays,
+        referenceDate: referenceDate,
+      );
+      if (useDefaultCache && epoch == _frequentCommercesCacheEpoch) {
+        _frequentCommercesCache = List<String>.unmodifiable(result);
+      }
+      return result;
+    } catch (e, stackTrace) {
+      debugPrint('Error en GastoProvider.obtenerComerciosFrecuentes: $e\n$stackTrace');
+      return const [];
+    }
   }
 
   Future<bool> setPresupuestoGeneral(double monto, {String moneda = 'USD'}) async {

@@ -66,6 +66,14 @@ class _FakeGastoProvider extends GastoProvider {
   Future<void> sincronizarConFirestore() async {}
 
   @override
+  Future<List<String>> obtenerComerciosFrecuentes({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) async =>
+      const [];
+
+  @override
   Future<Map<String, PriceHistory>> buscarHistorialPrecios(
     List<String> descripcionesNormalizadas, {
     int? excludeGastoId,

@@ -2390,10 +2390,89 @@ class DatabaseHelper {
     });
   }
 
+  /// Retorna los comercios más frecuentes ordenados por puntaje (frecuencia × recencia),
+  /// agrupando variantes mediante [normalizeCommerce] y descartando nombres genéricos.
+  Future<List<String>> getFrequentCommerces({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) async {
+    if (limit <= 0) return const [];
+    final db = await database;
+    final ref = referenceDate ?? DateTime.now();
+    final refDay = DateTime(ref.year, ref.month, ref.day);
+    final cutoff = refDay.subtract(Duration(days: windowDays));
+    final cutoffStr =
+        '${cutoff.year.toString().padLeft(4, '0')}-${cutoff.month.toString().padLeft(2, '0')}-${cutoff.day.toString().padLeft(2, '0')}';
+
+    final rows = await db.rawQuery(
+      '''
+      SELECT comercio, fecha
+      FROM gastos
+      WHERE eliminado_en IS NULL
+        AND fecha >= ?
+        AND TRIM(comercio) != ''
+      ORDER BY fecha DESC, id DESC
+      ''',
+      [cutoffStr],
+    );
+
+    if (rows.isEmpty) return const [];
+
+    final Map<String, _CommerceFrequencyAccumulator> groups = {};
+    for (final row in rows) {
+      final rawComercio = (row['comercio'] as String?)?.trim() ?? '';
+      if (rawComercio.isEmpty) continue;
+      final norm = normalizeCommerce(rawComercio);
+      if (norm.isEmpty) continue;
+
+      final fechaStr = (row['fecha'] as String?) ?? '';
+      final daysAgo = daysBetweenIsoAndReference(fechaStr, referenceDate: refDay) ?? 0;
+      final clampedDays = daysAgo < 0 ? 0 : daysAgo;
+      final recencyWeight = 1.0 / (1.0 + (clampedDays / 90.0));
+
+      final existing = groups[norm];
+      if (existing == null) {
+        final display = formatCommerceDisplay(rawComercio);
+        if (display == 'Otro comercio') continue;
+        groups[norm] = _CommerceFrequencyAccumulator(
+          displayName: display,
+          score: recencyWeight,
+          mostRecentFecha: fechaStr,
+        );
+      } else {
+        existing.score += recencyWeight;
+      }
+    }
+
+    final sorted = groups.values.toList()
+      ..sort((a, b) {
+        final cmp = b.score.compareTo(a.score);
+        if (cmp != 0) return cmp;
+        final dateCmp = b.mostRecentFecha.compareTo(a.mostRecentFecha);
+        if (dateCmp != 0) return dateCmp;
+        return a.displayName.compareTo(b.displayName);
+      });
+
+    return sorted.take(limit).map((e) => e.displayName).toList();
+  }
+
   Future<void> close() async {
     if (_database != null) {
       await _database!.close();
       _database = null;
     }
   }
+}
+
+class _CommerceFrequencyAccumulator {
+  _CommerceFrequencyAccumulator({
+    required this.displayName,
+    required this.score,
+    required this.mostRecentFecha,
+  });
+
+  final String displayName;
+  double score;
+  final String mostRecentFecha;
 }

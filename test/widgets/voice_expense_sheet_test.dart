@@ -80,6 +80,14 @@ class FakeGastoProvider extends GastoProvider {
     int diasVentana = 60,
     DateTime? referenceDate,
   }) async => const {};
+
+  @override
+  Future<List<String>> obtenerComerciosFrecuentes({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) async =>
+      const [];
 }
 
 class FakeSettingsProvider extends SettingsProvider {

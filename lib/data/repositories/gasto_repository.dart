@@ -115,6 +115,18 @@ class GastoRepository {
     return _dbHelper.findPreviousPrice(descripcion, excludeGastoId: excludeGastoId);
   }
 
+  Future<List<String>> obtenerComerciosFrecuentes({
+    int limit = 8,
+    int windowDays = 180,
+    DateTime? referenceDate,
+  }) {
+    return _dbHelper.getFrequentCommerces(
+      limit: limit,
+      windowDays: windowDays,
+      referenceDate: referenceDate,
+    );
+  }
+
   Future<Map<String, double>> obtenerPresupuestosCategorias() {
     return _dbHelper.getAllPresupuestosCategorias();
   }
