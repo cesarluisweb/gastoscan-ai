@@ -68,7 +68,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 ## Fase 6.2: Refinamiento UX y Nuevas Herramientas Financieras (Planificada 📋)
 
 ### Bloque B: Finanzas Bimonetarias y Flujos de Captura
-- `UX-15` **Selector y Autocompletado de Comercios Frecuentes:** `Implementada 🔧` Chips horizontales filtrables bajo `¿Dónde gastaste? (opcional)` en `ReviewExpenseScreen` (`FrequentCommerceChips`, agrupando variantes con `DatabaseHelper.getFrequentCommerces` y caché invalidable en `GastoProvider`) y `<datalist>` de comercios frecuentes en `panel.astro`.
+- `UX-15` **Selector y Autocompletado de Comercios Frecuentes:** `Completada ✅` *(CI verde: APK build `746` run `47034372453` SHA `3ee856b`, Web build `38` run `47033756630` HTTP 200, Reglas build `11` SHA `c4de2a5`)*. Chips horizontales filtrables bajo `¿Dónde gastaste? (opcional)` en `ReviewExpenseScreen` (`FrequentCommerceChips`, agrupando variantes con `DatabaseHelper.getFrequentCommerces` y caché invalidable en `GastoProvider`) y `<datalist>` de comercios frecuentes en `panel.astro`.
 - `UX-16` **Sistema Ligero de Etiquetas (Tags) para Gastos:** `Pendiente` Etiquetas opcionales (`#tags`) en captura y filtro de historial sin alterar las categorías canónicas.
 - `UX-17` **Botón y Flujo de Referidos Simple ("Compartir Rinde Más por WhatsApp"):** `Pendiente` *(Diferida hasta tener el enlace público de Google Play Store)*. Planificado para App (`MoreScreen`), Panel Web y Landing + meta tags Open Graph. Ver [`docs/DOC_PLAN_UX17_COMPARTIR_WHATSAPP.md`](docs/DOC_PLAN_UX17_COMPARTIR_WHATSAPP.md).
 - `UX-18` **Evolución Mensual en Gráfica Única (Pantalla Análisis):** `Pendiente` Gráfica consolidada de los últimos 6 a 12 meses en una sola vista.

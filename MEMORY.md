@@ -14,9 +14,10 @@
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Pendiente definición de esquema SQLite (`v20`, candidato a agrupar `tasa_iva_pct INTEGER NULL` si hace falta).
 - **AI-11 (Asistente IA Contextual — Etapa 0):** `Pendiente de validación 🧪` (CI verde: APK build `743` run `45884706786`, Web build `37` run `45884706743` HTTP 200, Reglas build `10`, SHA `1cc1772`; Worker `9782e792`; doc `docs/DOC_PLAN_ASISTENTE_CONTEXTUAL_E0.md`). Unificadas señales `AI-08` en Chat con `ChatSignalSelector`, coherencia `AI-06` + orden `total_usd` en `ChatContextBuilder`, guarda `proyeccion_confiable` en `UTC-4`, prompt Worker y paridad Web sin `brecha_capturada`. Falta prueba de 6 prompts en dispositivo.
 - **UX-17 (compartir Rinde Más por WhatsApp):** Planificada en `docs/DOC_PLAN_UX17_COMPARTIR_WHATSAPP.md` (App, Panel Web, Landing + Open Graph); diferida hasta tener el enlace público de Google Play.
-- **Pendientes de cierre administrativo:** firma P0 (rotar upload key tras aprobar Producción) y **Google Play Producción 3.ª ventana (21/11–06/12/2026): AAB `739 (1.5.0)` en envío; próxima actualización `REL-03` (~30/11) en `1.6.0` inyecta `android.hardware.screen.portrait` `required="false"` en CI**. *(Worker `'R'` 8% + cron `tasa_diaria` ya desplegados en `0a387358`).*
+- **Pendientes de cierre administrativo:** firma P0 (rotar upload key tras aprobar Producción) y **Google Play Producción 3.ª ventana (21/11–06/12/2026, Día 10/14): `739 (1.5.0)` publicada (23/11); lista Actualización #2 `v1.6.0` (run `46479777560`, build `744`/`versionCode 749`, con `UX-21`, `REL-03`, `RET-02` y rescate `AI-06`)**. *(Worker `'R'` 8% + cron `tasa_diaria` ya desplegados en `0a387358`).*
 
 ## Completadas
+- **UX-15 (Autocompletado de comercios frecuentes — App + Panel Web):** ✅ CI verde (03/12/2026; APK build `746` run `47034372453` SHA `3ee856b`, Web build `38` HTTP 200, Reglas build `11`, SHA `c4de2a5`). `DatabaseHelper.getFrequentCommerces`, caché invalidable en `GastoProvider`, `FrequentCommerceChips` en `ReviewExpenseScreen` y `<datalist>` en `panel.astro`.
 - **UX-21 + REL-04 + REL-03 (`v1.6.0`):** ✅ Validada por César (26/11/2026, móvil run `45626426264` build `738`/`versionCode 743`, web build `35`, reglas build `8`, SHA `e1303bb`; `docs/DOC_UX21_DUPLICAR_GASTO.md`). `version.json` sigue en `1.0.0/1` hasta Producción abierta (`ci-distribucion.md:30`). AAB listo para Actualización #2 en Play Console.
 - **AI-10 (reporte funcional de respuestas de IA):** ✅ Confirmada en Firebase por César (21/11/2026, APK build 731, reglas build 6, web build 34). Colección `ai_reports`, purga al borrar cuenta. Doc: `docs/DOC_REPORTE_RESPUESTAS_IA.md`.
 - **AI-06 (imputación IVA en precios de anaquel — B-2):** ✅ Validada en dispositivo por César (21/11/2026, APK build 732, run `44928418260`, `d25af1d`; Web build 33; Firestore build 5) + rescate B-2 ante descuadre OCR en tickets largos ✅ (30/11/2026, APK build 744, run `46479777560`, `4c1bf72`). Revisión al papel + `Con IVA`, mini-selector `G · 16% ▾`, hoja rápida con `Deshacer`, pausa del comparador ante descuadre, detector de 1 culpable y guardado seguro. Reglas graduadas a `DESIGN.md`, `dinero-datos.md` y `revisor-adversarial/SKILL.md`.
@@ -32,8 +33,7 @@
 - **Reproducibilidad:** ✅ Flutter `3.47.9` y `pubspec.lock` versionado.
 
 ## Producción
-- **Google Play:** segunda prueba cerrada de 14 días finalizada el 20/11/2026; nueva solicitud de producción enviada el 20/11/2026 (en revisión).
-- **Prueba cerrada:** dos ciclos de 14 días completados con 12 evaluadores; cero crashes y cero ANR.
+- **Google Play:** 3.ª ventana de prueba cerrada en curso (21/11–06/12/2026, Día 10/14); 5 comentarios privados respondidos en consola; tasa de fallos `0,00%`. Falta subir Actualización #2 (`v1.6.0 / 749`) y auditar métricas antes de solicitar Producción (~06–09/12).
 
 ## Decisiones Técnicas
 - Resaltado en búsquedas: `AppColors.primaryLight` + subrayado negro en fragmento; contenedor suave en fila del ítem; prefijo de cantidad aislado para evitar falsos positivos numéricos.
