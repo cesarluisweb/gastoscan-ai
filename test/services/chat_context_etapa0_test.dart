@@ -633,4 +633,161 @@ void main() {
       expect(totCat['Higiene'], 10.00);
     });
   });
+
+  group('AI-11 Etapa 0 — Grupo 5: Historial multi-mes, rangos y comparativa inicio de mes', () {
+    test('detecta mes pasado, mes nombrado, hace N meses y rangos de varios meses', () {
+      // Caso reportado el 4 de diciembre: "¿y el mes pasado?"
+      final selPrev = ChatSignalSelector.select(
+        currentMessage: '¿y el mes pasado?',
+        previousUserMessage: '¿Qué gastos pequeños están sumando más?',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+      expect(selPrev.historyRequest, isNotNull);
+      expect(selPrev.historyRequest!.kind, 'single_month');
+      expect(selPrev.historyRequest!.targets, [const ChatHistoryTarget(2026, 11)]);
+      expect(selPrev.historyRequest!.includeComparisonToCurrent, isTrue);
+
+      // Mes nombrado explícitamente ("¿Cuánto gasté en octubre?")
+      final selOct = ChatSignalSelector.select(
+        currentMessage: '¿Cuánto gasté en octubre?',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+      expect(selOct.historyRequest, isNotNull);
+      expect(selOct.historyRequest!.kind, 'single_month');
+      expect(selOct.historyRequest!.targets, [const ChatHistoryTarget(2026, 10)]);
+
+      // Rango: "últimos 3 meses"
+      final selRange3 = ChatSignalSelector.select(
+        currentMessage: '¿Cuánto gasté en los últimos 3 meses?',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+      expect(selRange3.historyRequest, isNotNull);
+      expect(selRange3.historyRequest!.kind, 'month_range');
+      expect(selRange3.historyRequest!.label, 'ultimos_3_meses');
+      expect(selRange3.historyRequest!.targets, [
+        const ChatHistoryTarget(2026, 12),
+        const ChatHistoryTarget(2026, 11),
+        const ChatHistoryTarget(2026, 10),
+      ]);
+
+      // Rango: "en todo el año"
+      final selYear = ChatSignalSelector.select(
+        currentMessage: '¿Cuál fue el mes que más gasté este año?',
+        referenceYear: 2026,
+        referenceMonth: 4,
+      );
+      expect(selYear.historyRequest, isNotNull);
+      expect(selYear.historyRequest!.kind, 'month_range');
+      expect(selYear.historyRequest!.targets.length, 4);
+
+      // Dos meses explícitos ("compara octubre y noviembre")
+      final selTwo = ChatSignalSelector.select(
+        currentMessage: 'Compara octubre y noviembre',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+      expect(selTwo.historyRequest, isNotNull);
+      expect(selTwo.historyRequest!.kind, 'month_range');
+      expect(selTwo.historyRequest!.targets, [
+        const ChatHistoryTarget(2026, 11),
+        const ChatHistoryTarget(2026, 10),
+      ]);
+
+      // Registro de compra en fecha pasada NO debe disparar historial
+      final selRecord = ChatSignalSelector.select(
+        currentMessage: 'El 3 de noviembre compré harina en 5\$',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+      expect(selRecord.intentGroup, 'direct_or_action');
+      expect(selRecord.historyRequest, isNull);
+    });
+
+    test('buildAlwaysOnPrevMonthComparison funciona el 4 de diciembre aunque haya \$0 en nov 1..4 o dic vacío', () {
+      final novGastos = [
+        _makeGasto(
+          id: 10,
+          fecha: '2026-11-12',
+          comercio: 'Panadería Sol',
+          totalCents: 600,
+          items: [
+            ItemGastoModel(
+              descripcion: 'Pan',
+              cantidad: 1,
+              precioUnitario: 600,
+              total: 600,
+              categoria: 'Alimentación',
+            ),
+          ],
+        ),
+        _makeGasto(
+          id: 11,
+          fecha: '2026-11-20',
+          comercio: 'Unicasa',
+          totalCents: 8000,
+          items: [
+            ItemGastoModel(
+              descripcion: 'Mercado',
+              cantidad: 1,
+              precioUnitario: 8000,
+              total: 8000,
+              categoria: 'Alimentación',
+            ),
+          ],
+        ),
+      ];
+
+      final comp = ChatContextBuilder.buildAlwaysOnPrevMonthComparison(
+        selectedYear: 2026,
+        selectedMonth: 12,
+        currentGastos: const [],
+        prevMonthGastos: novGastos,
+        currentDate: DateTime(2026, 12, 4),
+      );
+
+      expect(comp['mes_anterior'], 'Noviembre');
+      expect(comp['periodo_actual'], '2026-12-01..2026-12-04');
+      expect(comp['periodo_anterior'], '2026-11-01..2026-11-04');
+      expect(comp['actual_a_la_fecha_usd'], 0.0);
+      expect(comp['anterior_a_la_fecha_usd'], 0.0);
+      expect(comp['mes_anterior_completo_usd'], 86.0);
+      expect(comp['mes_anterior_cantidad_compras'], 2);
+
+      final novSummary = ChatContextBuilder.buildSingleMonthSummary(
+        year: 2026,
+        month: 11,
+        gastos: novGastos,
+      );
+      expect(novSummary['periodo'], '2026-11');
+      expect(novSummary['total_usd'], 86.0);
+      expect(novSummary['gastos_hormiga'], isNotNull);
+      expect(novSummary['gastos_hormiga']['cantidad_compras'], 1);
+      expect(novSummary['gastos_hormiga']['total_usd'], 6.0);
+    });
+
+    test('buildMultiMonthRangeSummary agrega totales, promedio y desglose mensual', () {
+      final range = ChatContextBuilder.buildMultiMonthRangeSummary(
+        label: 'ultimos_3_meses',
+        monthsData: [
+          MapEntry(const ChatHistoryTarget(2026, 12), const []),
+          MapEntry(const ChatHistoryTarget(2026, 11), [
+            _makeGasto(id: 1, fecha: '2026-11-10', comercio: 'Unicasa', totalCents: 10000),
+          ]),
+          MapEntry(const ChatHistoryTarget(2026, 10), [
+            _makeGasto(id: 2, fecha: '2026-10-15', comercio: 'Farmatodo', totalCents: 5000, categoria: 'Salud'),
+          ]),
+        ],
+      );
+
+      expect(range['rango'], 'ultimos_3_meses');
+      expect(range['cantidad_meses'], 3);
+      expect(range['meses_con_datos'], 2);
+      expect(range['total_acumulado_usd'], 150.0);
+      expect(range['promedio_mensual_usd'], 75.0);
+      expect((range['desglose_mensual'] as List).length, 3);
+    });
+  });
 }

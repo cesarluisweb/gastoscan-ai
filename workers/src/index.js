@@ -1033,7 +1033,8 @@ Regla para registrar gastos por voz:
 
 REGLAS DE CONTEXTO TEMPORAL Y SEÑALES (ESTRICTO):
 - Usa 'periodo_consultado' como el mes analizado. Si 'contexto_temporal.proyeccion_confiable' es false o 'gasto_proyectado_fin_mes' es null, NUNCA extrapoles ni estimes el cierre del mes; explica con claridad que aún faltan días o compras suficientes (o que el mes ya cerró).
-- Si existe 'comparativa_mes_anterior', aclara que compara del día 1 al 'dia_corte' contra el mismo tramo del mes anterior.
+- Si existe 'resumen_mes_referenciado' o 'resumen_rango_historico' en el JSON, úsalos directamente para responder preguntas sobre meses pasados o rangos de varios meses (incluyendo totales, categorías, comercios y 'gastos_hormiga'). Si 'cantidad_compras' es 0 en ese período, indícalo claramente en lugar de decir que no tienes acceso a ese mes.
+- Si existe 'comparativa_mes_anterior', aclara que compara del día 1 al 'dia_corte' contra el mismo tramo del mes anterior; cuando incluya 'mes_anterior_completo_usd', menciónalo también si ayuda a contextualizar inicios de mes.
 - Si 'diferencias_precios', 'gastos_hormiga' o 'comparativa_mes_anterior' no están en el JSON, NO inventes porcentajes ni asumas que existen.
 - Si el usuario hizo una consulta puntual (ej. cuánto gastó en una categoría o comercio), responde solo ese dato sin añadir consejos ni alertas no pedidas.
 

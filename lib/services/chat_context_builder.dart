@@ -1,4 +1,5 @@
 import '../core/constants/app_constants.dart';
+import '../core/utils/date_formatter.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/models/gasto_model.dart';
 import '../data/models/shopping_item_model.dart';
@@ -366,6 +367,248 @@ class ChatContextBuilder {
         .toList();
   }
 
+  static int _extractDay(String fecha) {
+    if (fecha.length >= 10) {
+      final parsed = int.tryParse(fecha.substring(8, 10));
+      if (parsed != null && parsed >= 1 && parsed <= 31) return parsed;
+    }
+    return 1;
+  }
+
+  /// Calcula resumen de gastos pequeños (< $10 USD) de cualquier lista de gastos,
+  /// excluyendo ítems estrictamente fiscales. Sin umbrales de ocultamiento de Inicio.
+  static Map<String, dynamic>? buildAntExpensesSummary(
+    List<GastoModel> gastos, {
+    required double totalUsd,
+  }) {
+    int smallCount = 0;
+    double smallTotalUsd = 0.0;
+    final Map<String, int> smallCommerceCounts = {};
+
+    for (final g in gastos) {
+      final usd = g.totalUsd / 100.0;
+      if (usd <= 0 || usd >= 10.0) continue;
+      final hasNonTaxItem = g.items.isEmpty ||
+          g.items.any((it) => !DatabaseHelper.isTaxItem(it.descripcion));
+      if (!hasNonTaxItem) continue;
+
+      smallCount++;
+      smallTotalUsd += usd;
+      final com = DatabaseHelper.formatCommerceDisplay(g.comercio);
+      if (com.isNotEmpty &&
+          com.toLowerCase() != 'varios' &&
+          com.toLowerCase() != 'otro comercio') {
+        smallCommerceCounts[com] = (smallCommerceCounts[com] ?? 0) + 1;
+      }
+    }
+
+    if (smallCount == 0) return null;
+
+    final int pct = totalUsd > 0
+        ? ((smallTotalUsd / totalUsd) * 100).round().clamp(1, 100)
+        : 0;
+    String? topSmallCommerce;
+    int topSmallVisits = 0;
+    for (final entry in smallCommerceCounts.entries) {
+      if (entry.value > topSmallVisits) {
+        topSmallVisits = entry.value;
+        topSmallCommerce = entry.key;
+      }
+    }
+
+    return {
+      'cantidad_compras': smallCount,
+      'total_usd': double.parse(smallTotalUsd.toStringAsFixed(2)),
+      'porcentaje_del_mes': pct,
+      'umbral_usd': 10.0,
+      'moneda': 'USD',
+      if (topSmallCommerce != null && topSmallVisits >= 2)
+        'comercio_mas_repetido': topSmallCommerce,
+    };
+  }
+
+  /// Construye un resumen compacto (~160–210 tokens) de un mes histórico específico
+  /// para responder preguntas sobre meses pasados (incluyendo sus gastos hormiga).
+  static Map<String, dynamic> buildSingleMonthSummary({
+    required int year,
+    required int month,
+    required List<GastoModel> gastos,
+  }) {
+    double totalUsd = 0.0;
+    double totalVes = 0.0;
+
+    for (final g in gastos) {
+      final usd = g.totalUsd / 100.0;
+      totalUsd += usd;
+      if (g.moneda.toUpperCase() == 'VES') {
+        totalVes += g.totalOriginal / 100.0;
+      } else if (g.tasaCambio > 0) {
+        totalVes += usd * g.tasaCambio;
+      }
+    }
+
+    final totalesCategoria = buildCategoryTotalsUsd(gastos);
+    final antSummary = buildAntExpensesSummary(gastos, totalUsd: totalUsd);
+
+    return {
+      'periodo': formatYearMonth(year, month),
+      'mes': DateFormatter.getMonthName(month),
+      'anio': year,
+      'cantidad_compras': gastos.length,
+      'total_usd': double.parse(totalUsd.toStringAsFixed(2)),
+      'total_ves': double.parse(totalVes.toStringAsFixed(2)),
+      'totales_categoria': totalesCategoria
+          .map((k, v) => MapEntry(k, double.parse(v.toStringAsFixed(2)))),
+      'top_productos':
+          buildTopProducts(gastos, limit: 5, includeQuantity: false),
+      'top_comercios': buildTopComercios(gastos, limit: 3),
+      'gastos_hormiga': antSummary,
+    };
+  }
+
+  /// Construye la comparativa del Chat contra el mes anterior SIN umbrales de descarte,
+  /// garantizando respuesta factual incluso en los primeros días del mes o con $0 gastados.
+  static Map<String, dynamic> buildAlwaysOnPrevMonthComparison({
+    required int selectedYear,
+    required int selectedMonth,
+    required List<GastoModel> currentGastos,
+    required List<GastoModel> prevMonthGastos,
+    DateTime? currentDate,
+  }) {
+    final vetNow = resolveVenezuelaDate(currentDate: currentDate);
+    final prevYear = selectedMonth == 1 ? selectedYear - 1 : selectedYear;
+    final prevMonth = selectedMonth == 1 ? 12 : selectedMonth - 1;
+    final isCurrentMonth =
+        selectedYear == vetNow.year && selectedMonth == vetNow.month;
+
+    final curLastDay = DateTime(selectedYear, selectedMonth + 1, 0).day;
+    final prevLastDay = DateTime(prevYear, prevMonth + 1, 0).day;
+    final curCutDay =
+        isCurrentMonth ? vetNow.day.clamp(1, curLastDay) : curLastDay;
+    final prevCutDay = curCutDay.clamp(1, prevLastDay);
+
+    final prevToDate = isCurrentMonth
+        ? prevMonthGastos
+            .where((g) => _extractDay(g.fecha) <= prevCutDay)
+            .toList()
+        : prevMonthGastos;
+
+    final double curTotalUsd = currentGastos.fold(
+      0.0,
+      (sum, g) => sum + (g.totalUsd / 100.0),
+    );
+    final double prevToDateUsd = prevToDate.fold(
+      0.0,
+      (sum, g) => sum + (g.totalUsd / 100.0),
+    );
+    final double prevFullUsd = prevMonthGastos.fold(
+      0.0,
+      (sum, g) => sum + (g.totalUsd / 100.0),
+    );
+
+    final int? variacionPct = prevToDateUsd > 0
+        ? (((curTotalUsd - prevToDateUsd) / prevToDateUsd) * 100).round()
+        : null;
+
+    final curByCat = buildCategoryTotalsUsd(currentGastos);
+    final prevToDateByCat = buildCategoryTotalsUsd(prevToDate);
+    final prevFullByCat = buildCategoryTotalsUsd(prevMonthGastos);
+
+    final allCats = <String>{
+      ...curByCat.keys,
+      ...prevToDateByCat.keys,
+      ...prevFullByCat.keys,
+    };
+    final Map<String, Map<String, dynamic>> categoriasComparadas = {};
+    for (final cat in allCats) {
+      categoriasComparadas[cat] = {
+        'actual_usd': double.parse((curByCat[cat] ?? 0.0).toStringAsFixed(2)),
+        'anterior_a_la_fecha_usd':
+            double.parse((prevToDateByCat[cat] ?? 0.0).toStringAsFixed(2)),
+        'mes_anterior_completo_usd':
+            double.parse((prevFullByCat[cat] ?? 0.0).toStringAsFixed(2)),
+      };
+    }
+
+    final curStart = formatIsoDate(DateTime(selectedYear, selectedMonth, 1));
+    final curEnd =
+        formatIsoDate(DateTime(selectedYear, selectedMonth, curCutDay));
+    final prevStart = formatIsoDate(DateTime(prevYear, prevMonth, 1));
+    final prevEnd = formatIsoDate(DateTime(prevYear, prevMonth, prevCutDay));
+
+    return {
+      'mes_anterior': DateFormatter.getMonthName(prevMonth),
+      'periodo_actual': '$curStart..$curEnd',
+      'periodo_anterior': '$prevStart..$prevEnd',
+      'dia_corte': curCutDay,
+      'comparacion_parcial': isCurrentMonth,
+      'moneda': 'USD',
+      'actual_a_la_fecha_usd': double.parse(curTotalUsd.toStringAsFixed(2)),
+      'anterior_a_la_fecha_usd':
+          double.parse(prevToDateUsd.toStringAsFixed(2)),
+      'mes_anterior_completo_usd':
+          double.parse(prevFullUsd.toStringAsFixed(2)),
+      'mes_anterior_cantidad_compras': prevMonthGastos.length,
+      if (variacionPct != null) 'variacion_total_pct': variacionPct,
+      if (categoriasComparadas.isNotEmpty)
+        'categorias_comparadas': categoriasComparadas,
+    };
+  }
+
+  /// Construye un resumen agregado compacto de múltiples meses (hasta 12 meses).
+  static Map<String, dynamic> buildMultiMonthRangeSummary({
+    required String label,
+    required List<MapEntry<ChatHistoryTarget, List<GastoModel>>> monthsData,
+  }) {
+    final List<GastoModel> allGastos = [];
+    final List<Map<String, dynamic>> desgloseMensual = [];
+    double totalAcumuladoUsd = 0.0;
+    int mesesConDatos = 0;
+
+    for (final entry in monthsData) {
+      final target = entry.key;
+      final list = entry.value;
+      final double monthUsd = list.fold(
+        0.0,
+        (sum, g) => sum + (g.totalUsd / 100.0),
+      );
+      if (list.isNotEmpty) {
+        mesesConDatos++;
+        allGastos.addAll(list);
+      }
+      totalAcumuladoUsd += monthUsd;
+      desgloseMensual.add({
+        'periodo': formatYearMonth(target.year, target.month),
+        'mes': DateFormatter.getMonthName(target.month),
+        'anio': target.year,
+        'cantidad_compras': list.length,
+        'total_usd': double.parse(monthUsd.toStringAsFixed(2)),
+      });
+    }
+
+    final totalesCategoria = buildCategoryTotalsUsd(allGastos);
+    final double promedioMensualUsd =
+        mesesConDatos > 0 ? totalAcumuladoUsd / mesesConDatos : 0.0;
+
+    return {
+      'rango': label,
+      'cantidad_meses': monthsData.length,
+      'meses_con_datos': mesesConDatos,
+      'cantidad_compras_total': allGastos.length,
+      'total_acumulado_usd': double.parse(totalAcumuladoUsd.toStringAsFixed(2)),
+      'promedio_mensual_usd':
+          double.parse(promedioMensualUsd.toStringAsFixed(2)),
+      'totales_categoria_rango': totalesCategoria
+          .map((k, v) => MapEntry(k, double.parse(v.toStringAsFixed(2)))),
+      'top_productos_rango':
+          buildTopProducts(allGastos, limit: 5, includeQuantity: false),
+      'top_comercios_rango': buildTopComercios(allGastos, limit: 3),
+      'gastos_hormiga_rango':
+          buildAntExpensesSummary(allGastos, totalUsd: totalAcumuladoUsd),
+      'desglose_mensual': desgloseMensual,
+    };
+  }
+
   /// Construye el payload semántico unificado para Chat normal y `Consultar ->`.
   static Map<String, dynamic> buildSemanticChatContext({
     required List<GastoModel> gastos,
@@ -386,6 +629,9 @@ class ChatContextBuilder {
     required List<ShoppingItemModel> shoppingItems,
     required ChatSignalSelection selection,
     Map<String, dynamic>? hiddenSignalsJson,
+    Map<String, dynamic>? referencedMonthSummary,
+    Map<String, dynamic>? historicalRangeSummary,
+    Map<String, dynamic>? prevMonthComparisonOverride,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
@@ -494,12 +740,16 @@ class ChatContextBuilder {
       }
     }
 
+    if (prevMonthComparisonOverride != null) {
+      contextMap['comparativa_mes_anterior'] = prevMonthComparisonOverride;
+    } else if (hiddenSignalsJson != null &&
+        selection.includePrevMonthComparison &&
+        hiddenSignalsJson.containsKey('comparativa_mes_anterior')) {
+      contextMap['comparativa_mes_anterior'] =
+          hiddenSignalsJson['comparativa_mes_anterior'];
+    }
+
     if (hiddenSignalsJson != null) {
-      if (selection.includePrevMonthComparison &&
-          hiddenSignalsJson.containsKey('comparativa_mes_anterior')) {
-        contextMap['comparativa_mes_anterior'] =
-            hiddenSignalsJson['comparativa_mes_anterior'];
-      }
       if (selection.includePriceFindings &&
           hiddenSignalsJson.containsKey('diferencias_precios')) {
         contextMap['diferencias_precios'] =
@@ -509,6 +759,14 @@ class ChatContextBuilder {
           hiddenSignalsJson.containsKey('gastos_hormiga')) {
         contextMap['gastos_hormiga'] = hiddenSignalsJson['gastos_hormiga'];
       }
+    }
+
+    if (referencedMonthSummary != null) {
+      contextMap['resumen_mes_referenciado'] = referencedMonthSummary;
+    }
+
+    if (historicalRangeSummary != null) {
+      contextMap['resumen_rango_historico'] = historicalRangeSummary;
     }
 
     return contextMap;

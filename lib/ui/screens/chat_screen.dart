@@ -77,6 +77,8 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ChatProvider? _localChatProvider;
+  ChatProvider? _boundChatProvider;
+  bool _draftRestored = false;
   final TextEditingController _textCtrl = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -113,6 +115,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _speech = widget.speechToText ?? stt.SpeechToText();
     _aiReportService = widget.aiReportService ?? AiReportService();
     _focusNode.addListener(_onFocusChange);
+    _textCtrl.addListener(_onDraftTextChanged);
     _initSpeech();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -120,6 +123,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _maybeTriggerPendingInsightDeepDive();
       }
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = _getChatProvider(context);
+    _boundChatProvider = provider;
+    if (!_draftRestored) {
+      _draftRestored = true;
+      final savedDraft = provider.draftText;
+      if (savedDraft.isNotEmpty && _textCtrl.text.isEmpty) {
+        _textCtrl.value = TextEditingValue(
+          text: savedDraft,
+          selection: TextSelection.collapsed(offset: savedDraft.length),
+        );
+      }
+    }
+  }
+
+  void _onDraftTextChanged() {
+    _boundChatProvider?.setDraftText(_textCtrl.text);
   }
 
   void _maybeTriggerPendingInsightDeepDive() {
@@ -172,6 +196,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               selection: ChatSignalSelector.select(
                 currentMessage: insightText,
                 forceAllSignals: true,
+                referenceYear: gastoProvider.selectedYear,
+                referenceMonth: gastoProvider.selectedMonth,
               ),
               hiddenSignals: hiddenSignals,
             )
@@ -270,8 +296,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _boundChatProvider?.setDraftText(_textCtrl.text);
     WidgetsBinding.instance.removeObserver(this);
     _focusNode.removeListener(_onFocusChange);
+    _textCtrl.removeListener(_onDraftTextChanged);
     _focusNode.dispose();
     try {
       _speech.stop();
@@ -562,6 +590,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     required List<ShoppingItemModel> shoppingItems,
     required ChatSignalSelection selection,
     AiHiddenSignals? hiddenSignals,
+    Map<String, dynamic>? referencedMonthSummary,
+    Map<String, dynamic>? historicalRangeSummary,
+    Map<String, dynamic>? prevMonthComparisonOverride,
   }) {
     return ChatContextBuilder.buildSemanticChatContext(
       gastos: gastoProvider.gastos,
@@ -585,7 +616,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           (hiddenSignals != null && hiddenSignals.hasAnySignal)
               ? hiddenSignals.toJson()
               : null,
+      referencedMonthSummary: referencedMonthSummary,
+      historicalRangeSummary: historicalRangeSummary,
+      prevMonthComparisonOverride: prevMonthComparisonOverride,
     );
+  }
+
+  Future<List<GastoModel>> _loadMonthGastosForChat(
+    GastoProvider gastoProvider,
+    int year,
+    int month,
+  ) async {
+    if (year == gastoProvider.selectedYear &&
+        month == gastoProvider.selectedMonth) {
+      return gastoProvider.gastos;
+    }
+    try {
+      return await _dbHelper.getGastosByMonth(year, month);
+    } catch (e) {
+      debugPrint('ChatScreen: Error cargando historial $year-$month: $e');
+      return const [];
+    }
   }
 
   String? _findPreviousUserMessage(List<Map<String, dynamic>> messages) {
@@ -612,6 +663,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     chatProvider.addMessage({'role': 'user', 'text': text});
     if (textOverride == null) {
       _textCtrl.clear();
+      chatProvider.setDraftText('');
       _committedSpeechText = '';
       _currentSpeechSegment = '';
       _speechSegmentFinalized = false;
@@ -619,6 +671,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_isListening && _textCtrl.text.isNotEmpty) {
           _textCtrl.clear();
+          chatProvider.setDraftText('');
         }
       });
     }
@@ -645,10 +698,88 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         currentMessage: text,
         previousUserMessage: previousUserMessage,
         knownProductNames: knownProducts,
+        referenceYear: gastoProvider.selectedYear,
+        referenceMonth: gastoProvider.selectedMonth,
       );
 
+      Map<String, dynamic>? referencedMonthSummary;
+      Map<String, dynamic>? historicalRangeSummary;
+      Map<String, dynamic>? prevMonthComparisonOverride;
+
+      final historyReq = selection.historyRequest;
+      if (historyReq != null && historyReq.targets.isNotEmpty) {
+        if (historyReq.kind == 'single_month') {
+          final target = historyReq.targets.first;
+          final targetGastos = await _loadMonthGastosForChat(
+            gastoProvider,
+            target.year,
+            target.month,
+          );
+          if (!mounted) return;
+          referencedMonthSummary = ChatContextBuilder.buildSingleMonthSummary(
+            year: target.year,
+            month: target.month,
+            gastos: targetGastos,
+          );
+          if (historyReq.includeComparisonToCurrent) {
+            prevMonthComparisonOverride =
+                ChatContextBuilder.buildAlwaysOnPrevMonthComparison(
+              selectedYear: gastoProvider.selectedYear,
+              selectedMonth: gastoProvider.selectedMonth,
+              currentGastos: gastoProvider.gastos,
+              prevMonthGastos: targetGastos,
+            );
+          }
+        } else {
+          final monthsData = <MapEntry<ChatHistoryTarget, List<GastoModel>>>[];
+          for (final target in historyReq.targets) {
+            final targetGastos = await _loadMonthGastosForChat(
+              gastoProvider,
+              target.year,
+              target.month,
+            );
+            if (!mounted) return;
+            monthsData.add(MapEntry(target, targetGastos));
+          }
+          historicalRangeSummary =
+              ChatContextBuilder.buildMultiMonthRangeSummary(
+            label: historyReq.label,
+            monthsData: monthsData,
+          );
+        }
+      } else if (selection.includePrevMonthComparison) {
+        final prevYear = gastoProvider.selectedMonth == 1
+            ? gastoProvider.selectedYear - 1
+            : gastoProvider.selectedYear;
+        final prevMonth = gastoProvider.selectedMonth == 1
+            ? 12
+            : gastoProvider.selectedMonth - 1;
+        final prevGastos = await _loadMonthGastosForChat(
+          gastoProvider,
+          prevYear,
+          prevMonth,
+        );
+        if (!mounted) return;
+        referencedMonthSummary = ChatContextBuilder.buildSingleMonthSummary(
+          year: prevYear,
+          month: prevMonth,
+          gastos: prevGastos,
+        );
+        prevMonthComparisonOverride =
+            ChatContextBuilder.buildAlwaysOnPrevMonthComparison(
+          selectedYear: gastoProvider.selectedYear,
+          selectedMonth: gastoProvider.selectedMonth,
+          currentGastos: gastoProvider.gastos,
+          prevMonthGastos: prevGastos,
+        );
+      }
+
       AiHiddenSignals? hiddenSignals;
-      if (selection.needsAnyHiddenSignal) {
+      final bool needHiddenPrev = selection.includePrevMonthComparison &&
+          prevMonthComparisonOverride == null;
+      if (selection.includeAntExpenses ||
+          needHiddenPrev ||
+          selection.includePriceFindings) {
         hiddenSignals = await AiInsightService.computeHiddenSignals(
           gastos: gastoProvider.gastos,
           selectedYear: gastoProvider.selectedYear,
@@ -657,7 +788,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           totalMesUsdt: gastoProvider.totalMesUsdt,
           dbHelper: _dbHelper,
           includeAntExpenses: selection.includeAntExpenses,
-          includePrevMonthComparison: selection.includePrevMonthComparison,
+          includePrevMonthComparison: needHiddenPrev,
           includePriceFindings: selection.includePriceFindings,
         );
         if (!mounted) return;
@@ -669,6 +800,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         shoppingItems: shoppingItems,
         selection: selection,
         hiddenSignals: hiddenSignals,
+        referencedMonthSummary: referencedMonthSummary,
+        historicalRangeSummary: historicalRangeSummary,
+        prevMonthComparisonOverride: prevMonthComparisonOverride,
       );
 
       // Historial acotado: hasta 20 mensajes o ~8.000 caracteres, para que la IA recuerde la conversación.
@@ -1172,6 +1306,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             key: const Key('chat_confirm_reset_button'),
             onPressed: () {
               Navigator.pop(ctx);
+              _textCtrl.clear();
               _getChatProvider(context).clearConversation();
               _scrollToBottom();
             },

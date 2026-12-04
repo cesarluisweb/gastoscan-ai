@@ -45,6 +45,7 @@ class ChatProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _pendingInsightDeepDive;
   String? _lastDeepDivedInsight;
+  String _draftText = '';
 
   ChatProvider({List<Map<String, dynamic>>? initialMessages}) {
     if (initialMessages != null && initialMessages.isNotEmpty) {
@@ -59,6 +60,13 @@ class ChatProvider with ChangeNotifier {
   bool get hasUserMessages => _messages.any((m) => m['role'] == 'user');
   String? get pendingInsightDeepDive => _pendingInsightDeepDive;
   String? get lastDeepDivedInsight => _lastDeepDivedInsight;
+  String get draftText => _draftText;
+
+  /// Persiste el borrador escrito en el campo de entrada durante la sesión activa
+  /// sin notificar listeners por cada pulsación de tecla.
+  void setDraftText(String text) {
+    _draftText = text;
+  }
 
   void _resetToInitialGreeting() {
     _messages.clear();
@@ -153,6 +161,7 @@ class ChatProvider with ChangeNotifier {
     _isLoading = false;
     _pendingInsightDeepDive = null;
     _lastDeepDivedInsight = null;
+    _draftText = '';
     notifyListeners();
   }
 }

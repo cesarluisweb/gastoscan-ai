@@ -968,7 +968,73 @@ void main() {
       final ctx = fakeGeminiService.lastContextData!;
       expect(ctx.containsKey('contexto_temporal'), isTrue);
       expect(ctx.containsKey('comparativa_mes_anterior'), isTrue);
+      expect(ctx.containsKey('resumen_mes_referenciado'), isTrue);
       expect(ctx.containsKey('diferencias_precios'), isFalse);
+    });
+
+    testWidgets('Etapa 0: conserva el borrador escrito al salir y volver a ChatScreen y lo limpia al enviar', (tester) async {
+      final sharedChatProvider = ChatProvider();
+      await tester.pumpWidget(createWidgetUnderTest(chatProvider: sharedChatProvider));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('chat_input_textfield')), 'Borrador que no debe perderse');
+      await tester.pump();
+      expect(sharedChatProvider.draftText, 'Borrador que no debe perderse');
+
+      // Desmontar ChatScreen simulando salida a otra pestaña
+      await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('Inicio'))));
+      await tester.pumpAndSettle();
+
+      // Volver a montar ChatScreen con el mismo ChatProvider
+      await tester.pumpWidget(createWidgetUnderTest(chatProvider: sharedChatProvider));
+      await tester.pumpAndSettle();
+
+      final restoredField = tester.widget<TextField>(find.byKey(const Key('chat_input_textfield')));
+      expect(restoredField.controller?.text, 'Borrador que no debe perderse');
+
+      // Al enviar, el borrador se limpia en controlador y en ChatProvider
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(sharedChatProvider.draftText, '');
+    });
+
+    testWidgets('Etapa 0: inicio de mes sin gastos actuales igual entrega comparativa_mes_anterior y resumen_mes_referenciado', (tester) async {
+      final now = ChatContextBuilder.resolveVenezuelaDate();
+      fakeGastoProvider.mockSelectedYear = now.year;
+      fakeGastoProvider.mockSelectedMonth = now.month;
+      final prevMonth = now.month == 1 ? 12 : now.month - 1;
+      final prevYear = now.month == 1 ? now.year - 1 : now.year;
+      final prevDateStr = '$prevYear-${prevMonth.toString().padLeft(2, '0')}-20';
+
+      fakeDb.prevMonthGastos = [
+        GastoModel(
+          id: 201,
+          uuid: 'uuid-prev-201',
+          fecha: prevDateStr,
+          comercio: 'Panadería Sol',
+          moneda: 'USD',
+          totalOriginal: 700,
+          totalUsd: 700,
+          categoria: 'Alimentación',
+          creadoEn: '${prevDateStr}T10:00:00Z',
+        ),
+      ];
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('chat_input_textfield')), '¿Estoy gastando más que el mes pasado?');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.send));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      final ctx = fakeGeminiService.lastContextData!;
+      expect(ctx['comparativa_mes_anterior'], isNotNull);
+      expect(ctx['comparativa_mes_anterior']['mes_anterior_completo_usd'], 7.0);
+      expect(ctx['resumen_mes_referenciado'], isNotNull);
+      expect(ctx['resumen_mes_referenciado']['gastos_hormiga']['total_usd'], 7.0);
     });
   });
 }

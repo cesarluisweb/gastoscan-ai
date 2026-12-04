@@ -22,6 +22,9 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
 
     assert.match(prompt, /REGLAS DE CONTEXTO TEMPORAL Y SEÑALES/);
     assert.match(prompt, /proyeccion_confiable/);
+    assert.match(prompt, /resumen_mes_referenciado/);
+    assert.match(prompt, /resumen_rango_historico/);
+    assert.match(prompt, /mes_anterior_completo_usd/);
     assert.match(prompt, /comparativa_mes_anterior/);
     assert.match(prompt, /consulta puntual/);
     assert.match(prompt, /NUNCA afirmes ni recomiendes/);

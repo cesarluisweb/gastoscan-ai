@@ -58,10 +58,12 @@ void main() {
       final provider = ChatProvider();
       provider.addMessage({'role': 'user', 'text': 'Mensaje 1'});
       provider.addMessage({'role': 'assistant', 'text': 'Respuesta 1'});
+      provider.setDraftText('Borrador pendiente');
       provider.setLoading(true);
 
       expect(provider.messages.length, 3);
       expect(provider.isLoading, isTrue);
+      expect(provider.draftText, 'Borrador pendiente');
 
       int notifyCount = 0;
       provider.addListener(() => notifyCount++);
@@ -72,7 +74,22 @@ void main() {
       expect(provider.messages.first['text'], ChatProvider.initialGreeting);
       expect(provider.isLoading, isFalse);
       expect(provider.hasUserMessages, isFalse);
+      expect(provider.draftText, '');
       expect(notifyCount, 1);
+    });
+
+    test('setDraftText persiste el borrador en memoria sin disparar notifyListeners por tecla', () {
+      final provider = ChatProvider();
+      int notifyCount = 0;
+      provider.addListener(() => notifyCount++);
+
+      provider.setDraftText('¿Cuánto gasté en noviembre?');
+      expect(provider.draftText, '¿Cuánto gasté en noviembre?');
+      expect(notifyCount, 0);
+
+      provider.setDraftText('');
+      expect(provider.draftText, '');
+      expect(notifyCount, 0);
     });
 
     test('presentDetailedInsight replaces initial greeting when no user messages exist', () {
