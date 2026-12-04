@@ -1259,46 +1259,59 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     int ivaFallbackCents,
   ) {
     final sym = _symbolForMoneda(_selectedMoneda);
-    final String detalleIva = ivaFallbackCents > 0
-        ? 'Se guardarán los artículos sin IVA y un renglón «Impuesto IVA» aparte ($sym ${_formatDisplayMonto(ivaFallbackCents / 100.0)}).'
-        : 'Se guardarán los artículos sin IVA y sin renglón de impuesto.';
-    final String mensaje = estado.anclaFiscalActiva
-        ? 'No pudimos distribuir el IVA con exactitud. $detalleIva'
-        : 'La suma con IVA ($sym ${_formatDisplayMonto(estado.sumBrutoCents / 100.0)}) no coincide con el monto total ($sym ${_formatDisplayMonto(estado.montoTotalCents / 100.0)}). $detalleIva';
+    final totalDisplay = '$sym ${_formatDisplayMonto(estado.montoTotalCents / 100.0)}';
+    final ivaDisplay = '$sym ${_formatDisplayMonto(ivaFallbackCents / 100.0)}';
+    final String titulo = ivaFallbackCents > 0
+        ? 'Guardar con IVA aparte'
+        : 'Guardar con diferencia en el detalle';
+    final String mensaje;
+    if (estado.anclaFiscalActiva) {
+      mensaje = ivaFallbackCents > 0
+          ? 'Tu total ($totalDisplay) se guardará exacto. Como no pudimos confirmar qué artículos llevan IVA, guardaremos el impuesto ($ivaDisplay) en una línea aparte.'
+          : 'Tu total ($totalDisplay) se guardará exacto y los artículos se guardarán sin desglose de IVA.';
+    } else {
+      final sumBrutoDisplay = '$sym ${_formatDisplayMonto(estado.sumBrutoCents / 100.0)}';
+      mensaje = ivaFallbackCents > 0
+          ? 'Tu total ($totalDisplay) se guardará exacto, aunque la suma con IVA ($sumBrutoDisplay) es distinta. Guardaremos el IVA ($ivaDisplay) en una línea aparte.'
+          : 'Tu total ($totalDisplay) se guardará exacto, aunque la suma de los artículos ($sumBrutoDisplay) es distinta.';
+    }
 
     return showDialog<bool>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       builder: (ctx) => AlertDialog(
         key: const Key('dialog_fiscal_fallback_confirm'),
         backgroundColor: AppColors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'El IVA no cuadra con la factura',
-          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 16),
+        title: Text(
+          titulo,
+          style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 16),
         ),
         content: Text(
           mensaje,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.4),
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.45),
         ),
         actions: [
-          ElevatedButton(
+          TextButton(
             key: const Key('btn_fallback_corregir'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'Revisar IVA',
+              style: TextStyle(color: Color(0xFF4B5563), fontWeight: FontWeight.w600),
+            ),
+          ),
+          ElevatedButton(
+            key: const Key('btn_fallback_guardar_asi'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.black,
               elevation: 0,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Corregir', style: TextStyle(fontWeight: FontWeight.bold)),
-          ),
-          TextButton(
-            key: const Key('btn_fallback_guardar_asi'),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
-              'Guardar así',
-              style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
+              'Guardar factura',
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -1323,10 +1336,14 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
           estadoFiscalAlGuardar,
           ivaFallbackCents,
         );
+        if (!mounted) return;
+        if (confirmarFallback == false) {
+          await _abrirHojaAjustarIva();
+          return;
+        }
         if (confirmarFallback != true) {
           return;
         }
-        if (!mounted) return;
         usarFallbackIvaSeparado = true;
       }
     }
@@ -2603,8 +2620,8 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
         ? 'este artículo'
         : rawDesc.trim();
     final String pregunta = sug.tasaSugeridaPct > 0
-        ? 'El IVA no cuadra con la factura. ¿"$descLimpia" lleva IVA ${sug.tasaSugeridaPct}% (${sug.tasaSugeridaPct == 8 ? 'R' : 'G'})?'
-        : 'El IVA no cuadra con la factura. ¿"$descLimpia" es Exento (E)?';
+        ? 'Posible ajuste de IVA: ¿"$descLimpia" lleva IVA ${sug.tasaSugeridaPct}% (${sug.tasaSugeridaPct == 8 ? 'R' : 'G'})?'
+        : 'Posible ajuste de IVA: ¿"$descLimpia" es Exento (E)?';
 
     return Container(
       key: const Key('fiscal_suggestion_banner'),
@@ -2715,29 +2732,35 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     final String gravadosLabel = gravados == 1 ? '1 gravado' : '$gravados gravados';
 
     final IconData statusIcon;
+    final Color statusIconColor;
     final Color statusColor;
     final String statusText;
     if (estado.cuadraConFactura) {
       statusIcon = Icons.check_circle_outline_rounded;
+      statusIconColor = const Color(0xFF15803D);
       statusColor = const Color(0xFF15803D);
       statusText = 'Cuadra con la factura';
     } else if (estado.anclaFiscalActiva && !estado.ivaCuadra) {
       final diffIva = (estado.ivaCalculadoCents - estado.ivaDocumentalCents).abs();
       statusIcon = Icons.warning_amber_rounded;
+      statusIconColor = AppColors.caution;
       statusColor = AppColors.textPrimary;
-      statusText = 'IVA no cuadra (dif. $sym ${_formatDisplayMonto(diffIva / 100.0)})';
+      statusText = 'IVA por revisar (dif. $sym ${_formatDisplayMonto(diffIva / 100.0)})';
     } else if (estado.anclaFiscalActiva && !estado.totalCuadra) {
       final diffTot = ((estado.subtotalBaseCents + estado.ivaDocumentalCents) - estado.montoTotalCents).abs();
       statusIcon = Icons.warning_amber_rounded;
+      statusIconColor = AppColors.caution;
       statusColor = AppColors.textPrimary;
-      statusText = 'Total no coincide (dif. $sym ${_formatDisplayMonto(diffTot / 100.0)})';
+      statusText = 'Detalle por revisar (dif. $sym ${_formatDisplayMonto(diffTot / 100.0)})';
     } else if (estado.totalCuadra) {
       statusIcon = Icons.info_outline_rounded;
+      statusIconColor = const Color(0xFF4B5563);
       statusColor = const Color(0xFF4B5563);
       statusText = 'IVA recalculado según tus ediciones';
     } else {
       final diffTot = (estado.sumBrutoCents - estado.montoTotalCents).abs();
       statusIcon = Icons.warning_amber_rounded;
+      statusIconColor = AppColors.caution;
       statusColor = AppColors.textPrimary;
       statusText = 'Total difiere en $sym ${_formatDisplayMonto(diffTot / 100.0)}';
     }
@@ -2775,12 +2798,12 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
           const SizedBox(height: 6),
           Row(
             children: [
-              Icon(statusIcon, size: 15, color: statusColor),
+              Icon(statusIcon, size: 15, color: statusIconColor),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   statusText,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11.5,
@@ -2791,6 +2814,20 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
               ),
             ],
           ),
+          if (!estado.puedeGuardarImputado) ...[
+            const SizedBox(height: 3),
+            const Padding(
+              padding: EdgeInsets.only(left: 21),
+              child: Text(
+                'Puedes ajustarlo abajo o guardar directo con el IVA aparte.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: Color(0xFF4B5563),
+                  height: 1.3,
+                ),
+              ),
+            ),
+          ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 6),
             child: Divider(height: 1, color: AppColors.border),

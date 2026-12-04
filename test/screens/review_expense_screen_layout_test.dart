@@ -1933,7 +1933,11 @@ void main() {
           ?.text;
       expect(totalCtrlText, equals('410'));
       expect(find.text('Cuadra con la factura'), findsNothing);
-      expect(find.textContaining('IVA no cuadra'), findsOneWidget);
+      expect(find.textContaining('IVA por revisar'), findsOneWidget);
+      expect(
+        find.text('Puedes ajustarlo abajo o guardar directo con el IVA aparte.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('AI-06 B-2: factura homogénea 100% gravada oculta badges en tarjetas y conserva Ajustar IVA', (tester) async {
@@ -2135,13 +2139,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('dialog_fiscal_fallback_confirm')), findsOneWidget);
+      expect(find.text('Guardar con IVA aparte'), findsOneWidget);
+      expect(find.text('Guardar factura'), findsOneWidget);
+      expect(find.text('Revisar IVA'), findsOneWidget);
 
-      // 3. Pulsar Corregir cancela el guardado
+      // 3. Pulsar Revisar IVA cancela el guardado y abre directo la hoja Ajustar IVA por artículo
       await tester.tap(find.byKey(const Key('btn_fallback_corregir')));
       await tester.pumpAndSettle();
       expect(gastoProvider.ultimoGastoGuardado, isNull);
+      expect(find.text('Ajustar IVA por artículo'), findsOneWidget);
 
-      // 4. Pulsar Guardar y confirmar 'Guardar así' guarda en fallback seguro con (G)/(E) + Impuesto IVA en categoría dominante
+      // Cerrar la hoja de ajuste para continuar al guardado con IVA aparte
+      Navigator.of(tester.element(find.text('Ajustar IVA por artículo'))).pop();
+      await tester.pumpAndSettle();
+
+      // 4. Pulsar Guardar y confirmar 'Guardar factura' guarda en fallback seguro con (G)/(E) + Impuesto IVA en categoría dominante
       await tester.tap(find.byKey(const Key('btn_guardar_gasto')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('btn_fallback_guardar_asi')));

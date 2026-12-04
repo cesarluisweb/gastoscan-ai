@@ -13,9 +13,9 @@
 | `domain/` | 12 | 2894 |
 | `providers/` | 4 | 2445 |
 | `services/` | 19 | 8669 |
-| `ui/` | 32 | 22937 |
+| `ui/` | 32 | 22974 |
 | `(raiz)/` | 2 | 106 |
-| **Total** | **89** | **43554** |
+| **Total** | **89** | **43591** |
 
 ## core/
 
@@ -109,7 +109,7 @@
 | `lib/ui/screens/main_screen.dart` | 909 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +1 |
 | `lib/ui/screens/more_screen.dart` | 2100 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 532 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
-| `lib/ui/screens/review_expense_screen.dart` | 5190 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
+| `lib/ui/screens/review_expense_screen.dart` | 5227 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/scan_screen.dart` | 292 | `ScanScreen` | `scan_screen_test.dart` |
 | `lib/ui/screens/shopping_list_screen.dart` | 231 | `ShoppingListScreen` | `shopping_list_screen_test.dart` |
 | `lib/ui/widgets/ai_insight_card.dart` | 274 | `AiInsightCard` | `ai_insight_card_test.dart` |
