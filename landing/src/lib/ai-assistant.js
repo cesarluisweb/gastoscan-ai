@@ -372,7 +372,7 @@ const SELECTOR_PREV_MONTH = /\b(mes pasado|mes anterior|meses anteriores|respect
 const SELECTOR_PRICES = /\b(mas barato|mas barata|mas caro|mas cara|precio|precios|subido de precio|subieron de precio|subio de precio|aumento de precio|aumentaron de precio|donde comprar|donde me salio|donde consigo|mejor precio|mejores precios|comparador|inflacion|comercios|comercio mas barato|supermercado mas barato)\b/;
 const SELECTOR_PRODUCT_PRICE_WORD = /\b(caro|cara|barato|barata|subio|bajo|comercio|tienda|donde|mejor)\b/;
 const SELECTOR_ANT_EXPENSES = /\b(hormiga|gastos pequenos|gasto pequeno|compras pequenas|compra pequena|fuga|fugas|chucheria|chucherias|snack|snacks|menores a|pocos dolares|sumando mas de lo que parece|gastos chiquitos)\b/;
-const SELECTOR_FULL_ANALYSIS = /\b(ahorrar|ahorro|reducir|recortar|presupuesto|ritmo|en que se me va|en que se me esta yendo|se me fue el dinero|alcanza|alcanzara|proyeccion|cierro el mes|cerrar el mes|resumen|diagnostico|consejo|consejos|recomendacion|recomendaciones|como voy|organizar mis gastos|planificar|planificacion|diciembre|fin de mes|dias o momentos del mes|suelo gastar mas|sin afectar lo esencial|compromet[a-z]*|estirar mi dinero|estirar el presupuesto)\b/;
+const SELECTOR_FULL_ANALYSIS = /\b(ahorrar|ahorro|reducir|recortar|presupuesto|ritmo|en que se me va|en que se me esta yendo|se me fue el dinero|alcanza|alcanzara|proyeccion|cierro el mes|cerrar el mes|resumen|diagnostico|consejo|consejos|recomendacion|recomendaciones|como voy|organizar mis gastos|planificar|planificacion|fin de mes|dias o momentos del mes|suelo gastar mas|sin afectar lo esencial|compromet[a-z]*|estirar mi dinero|estirar el presupuesto)\b/;
 const SELECTOR_SHORT_FOLLOWUP = /^(y\s+)?(por que|porque|dime mas|cuentame mas|explica|explicame|detalla|detallalo|cuales|cual|como asi|y eso|y el resto|mas detalle|a que se debe|donde|cuanto fue|que mas|y ahora)\b/;
 
 function classifyNormalizedMessage(normalized, rawMessage, knownProductNames) {
@@ -458,6 +458,227 @@ function classifyNormalizedMessage(normalized, rawMessage, knownProductNames) {
     };
 }
 
+const SPANISH_MONTH_NAMES = [
+    '',
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
+];
+
+const SELECTOR_WORD_NUMBERS = {
+    un: 1,
+    uno: 1,
+    dos: 2,
+    tres: 3,
+    cuatro: 4,
+    cinco: 5,
+    seis: 6,
+    siete: 7,
+    ocho: 8,
+    nueve: 9,
+    diez: 10,
+    once: 11,
+    doce: 12,
+};
+
+const SELECTOR_SPANISH_MONTHS = {
+    enero: 1,
+    febrero: 2,
+    marzo: 3,
+    abril: 4,
+    mayo: 5,
+    junio: 6,
+    julio: 7,
+    agosto: 8,
+    septiembre: 9,
+    setiembre: 9,
+    octubre: 10,
+    noviembre: 11,
+    diciembre: 12,
+};
+
+const SELECTOR_LAST_N_MONTHS = /\bultimos?\s+(\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+meses\b/;
+const SELECTOR_MONTHS_AGO = /\bhace\s+(\d+|un|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\s+mes(?:es)?\b/;
+const SELECTOR_TRIMESTRE = /\bultimo\s+trimestre\b/;
+const SELECTOR_SEMESTRE = /\bultimo\s+semestre\b/;
+const SELECTOR_THIS_YEAR = /\b(todo el ano|este ano|en el ano|lo que va de ano|lo que va del ano|durante el ano|en lo que va del ano)\b/;
+const SELECTOR_LAST_YEAR = /\b(ano pasado|ano anterior)\b/;
+const SELECTOR_MULTI_MONTH_GENERIC = /\b(todos los meses|mes a mes|por meses|historial completo|historico|meses anteriores|ultimos meses)\b/;
+const SELECTOR_PREV_MONTH_REF = /\b(mes pasado|mes anterior|mes previo|pasado mes|respecto al mes|frente al mes|mas que el mes|menos que el mes|suelo comprar cada mes|aun no he comprado)\b/;
+const SELECTOR_TWO_MONTHS_AGO = /\b(mes antepasado|antepasado)\b/;
+const SELECTOR_EXPLICIT_YEAR = /\b(20\d{2})\b/;
+const SELECTOR_NAMED_MONTH = /\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?(20\d{2}))?\b/g;
+
+function shiftYearMonth(year, month, deltaMonths) {
+    const total = (year * 12 + (month - 1)) + deltaMonths;
+    return { year: Math.floor(total / 12), month: (total % 12) + 1 };
+}
+
+function parseSmallNumberToken(raw) {
+    if (/^\d+$/.test(String(raw || ''))) return Number(raw);
+    return SELECTOR_WORD_NUMBERS[raw] ?? null;
+}
+
+/**
+ * Detecta si la pregunta referencia un mes pasado puntual o un rango de varios meses.
+ * Paridad 1:1 con ChatSignalSelector.detectHistoryRequest en Flutter.
+ */
+export function detectHistoryRequest({ normalizedMessage, referenceYear, referenceMonth }) {
+    if (!normalizedMessage) return null;
+
+    const lastNMatch = SELECTOR_LAST_N_MONTHS.exec(normalizedMessage);
+    if (lastNMatch) {
+        const rawN = parseSmallNumberToken(lastNMatch[1]);
+        if (rawN !== null && rawN >= 2) {
+            const count = Math.min(12, Math.max(2, rawN));
+            return {
+                kind: 'month_range',
+                label: `ultimos_${count}_meses`,
+                targets: Array.from({ length: count }, (_, i) => shiftYearMonth(referenceYear, referenceMonth, -i)),
+                includeComparisonToCurrent: false,
+            };
+        }
+    }
+
+    if (SELECTOR_TRIMESTRE.test(normalizedMessage)) {
+        return {
+            kind: 'month_range',
+            label: 'ultimos_3_meses',
+            targets: Array.from({ length: 3 }, (_, i) => shiftYearMonth(referenceYear, referenceMonth, -i)),
+            includeComparisonToCurrent: false,
+        };
+    }
+
+    if (SELECTOR_SEMESTRE.test(normalizedMessage)) {
+        return {
+            kind: 'month_range',
+            label: 'ultimos_6_meses',
+            targets: Array.from({ length: 6 }, (_, i) => shiftYearMonth(referenceYear, referenceMonth, -i)),
+            includeComparisonToCurrent: false,
+        };
+    }
+
+    if (SELECTOR_LAST_YEAR.test(normalizedMessage)) {
+        const targetYear = referenceYear - 1;
+        return {
+            kind: 'month_range',
+            label: `anio_${targetYear}`,
+            targets: Array.from({ length: 12 }, (_, i) => ({ year: targetYear, month: 12 - i })),
+            includeComparisonToCurrent: false,
+        };
+    }
+
+    if (SELECTOR_THIS_YEAR.test(normalizedMessage)) {
+        return {
+            kind: 'month_range',
+            label: `anio_${referenceYear}`,
+            targets: Array.from({ length: referenceMonth }, (_, i) => ({ year: referenceYear, month: referenceMonth - i })),
+            includeComparisonToCurrent: false,
+        };
+    }
+
+    const namedMatches = Array.from(normalizedMessage.matchAll(SELECTOR_NAMED_MONTH));
+    if (namedMatches.length > 0) {
+        const resolved = [];
+        for (const m of namedMatches) {
+            const monthNum = SELECTOR_SPANISH_MONTHS[m[1]];
+            const explicitYear = m[2] ? Number(m[2]) : null;
+            const targetYear = explicitYear !== null
+                ? explicitYear
+                : (monthNum > referenceMonth ? referenceYear - 1 : referenceYear);
+            if (!resolved.some((t) => t.year === targetYear && t.month === monthNum)) {
+                resolved.push({ year: targetYear, month: monthNum });
+            }
+        }
+        if (resolved.length >= 2) {
+            resolved.sort((a, b) => (b.year - a.year) || (b.month - a.month));
+            return {
+                kind: 'month_range',
+                label: 'meses_seleccionados',
+                targets: resolved.slice(0, 12),
+                includeComparisonToCurrent: false,
+            };
+        }
+        const single = resolved[0];
+        if (single.year !== referenceYear || single.month !== referenceMonth) {
+            const prev = shiftYearMonth(referenceYear, referenceMonth, -1);
+            const isPrev = single.year === prev.year && single.month === prev.month;
+            return {
+                kind: 'single_month',
+                label: `${String(single.year).padStart(4, '0')}-${String(single.month).padStart(2, '0')}`,
+                targets: [single],
+                includeComparisonToCurrent: isPrev,
+            };
+        }
+    }
+
+    const monthsAgoMatch = SELECTOR_MONTHS_AGO.exec(normalizedMessage);
+    if (monthsAgoMatch) {
+        const n = parseSmallNumberToken(monthsAgoMatch[1]);
+        if (n !== null && n >= 1) {
+            const clamped = Math.min(12, Math.max(1, n));
+            return {
+                kind: 'single_month',
+                label: clamped === 1 ? 'mes_anterior' : `hace_${clamped}_meses`,
+                targets: [shiftYearMonth(referenceYear, referenceMonth, -clamped)],
+                includeComparisonToCurrent: clamped === 1,
+            };
+        }
+    }
+
+    if (SELECTOR_TWO_MONTHS_AGO.test(normalizedMessage)) {
+        return {
+            kind: 'single_month',
+            label: 'hace_2_meses',
+            targets: [shiftYearMonth(referenceYear, referenceMonth, -2)],
+            includeComparisonToCurrent: false,
+        };
+    }
+
+    if (SELECTOR_PREV_MONTH_REF.test(normalizedMessage)) {
+        return {
+            kind: 'single_month',
+            label: 'mes_anterior',
+            targets: [shiftYearMonth(referenceYear, referenceMonth, -1)],
+            includeComparisonToCurrent: true,
+        };
+    }
+
+    if (SELECTOR_MULTI_MONTH_GENERIC.test(normalizedMessage)) {
+        return {
+            kind: 'month_range',
+            label: 'ultimos_6_meses',
+            targets: Array.from({ length: 6 }, (_, i) => shiftYearMonth(referenceYear, referenceMonth, -i)),
+            includeComparisonToCurrent: false,
+        };
+    }
+
+    const yearMatch = SELECTOR_EXPLICIT_YEAR.exec(normalizedMessage);
+    if (yearMatch) {
+        const explicitYear = Number(yearMatch[1]);
+        if (explicitYear >= 2020 && explicitYear <= referenceYear) {
+            const maxMonth = explicitYear === referenceYear ? referenceMonth : 12;
+            return {
+                kind: 'month_range',
+                label: `anio_${explicitYear}`,
+                targets: Array.from({ length: maxMonth }, (_, i) => ({ year: explicitYear, month: maxMonth - i })),
+                includeComparisonToCurrent: false,
+            };
+        }
+    }
+
+    return null;
+}
+
 /**
  * Selector determinista de señales para el Asistente IA (paridad 1:1 con ChatSignalSelector en Flutter).
  */
@@ -466,7 +687,14 @@ export function selectChatSignals({
     previousUserMessage = '',
     forceAllSignals = false,
     knownProductNames = [],
+    referenceYear = null,
+    referenceMonth = null,
 } = {}) {
+    const todayIso = getVenezuelaTodayIso();
+    const [todayY, todayM] = todayIso.split('-').map(Number);
+    const refY = Number(referenceYear) || todayY;
+    const refM = Number(referenceMonth) || todayM;
+
     if (forceAllSignals) {
         return {
             includeAntExpenses: true,
@@ -475,6 +703,12 @@ export function selectChatSignals({
             includeTemporalContext: true,
             includeTopComercios: true,
             intentGroup: 'analysis_or_budget',
+            historyRequest: {
+                kind: 'single_month',
+                label: 'mes_anterior',
+                targets: [shiftYearMonth(refY, refM, -1)],
+                includeComparisonToCurrent: true,
+            },
         };
     }
 
@@ -487,22 +721,57 @@ export function selectChatSignals({
             includeTemporalContext: true,
             includeTopComercios: false,
             intentGroup: 'neutral',
+            historyRequest: null,
         };
     }
+
+    const currentHistory = detectHistoryRequest({
+        normalizedMessage: normalized,
+        referenceYear: refY,
+        referenceMonth: refM,
+    });
 
     if (previousUserMessage && String(previousUserMessage).trim()) {
         const wordCount = normalized.split(' ').length;
         if (wordCount <= 5 && SELECTOR_SHORT_FOLLOWUP.test(normalized)) {
-            const prevSel = classifyNormalizedMessage(
-                normalizeSelectorText(previousUserMessage),
-                previousUserMessage,
-                knownProductNames
-            );
-            return { ...prevSel, intentGroup: 'followup_inherited' };
+            const prevNorm = normalizeSelectorText(previousUserMessage);
+            const prevHistory = detectHistoryRequest({
+                normalizedMessage: prevNorm,
+                referenceYear: refY,
+                referenceMonth: refM,
+            });
+            const prevSel = classifyNormalizedMessage(prevNorm, previousUserMessage, knownProductNames);
+            const effHistory = currentHistory || prevHistory;
+            return {
+                ...prevSel,
+                includeTemporalContext: prevSel.includeTemporalContext || Boolean(effHistory),
+                includePrevMonthComparison: prevSel.includePrevMonthComparison || Boolean(effHistory?.includeComparisonToCurrent),
+                intentGroup: 'followup_inherited',
+                historyRequest: effHistory,
+            };
         }
     }
 
-    return classifyNormalizedMessage(normalized, currentMessage, knownProductNames);
+    const baseSel = classifyNormalizedMessage(normalized, currentMessage, knownProductNames);
+    const isQuestion = String(currentMessage || '').includes('?') || SELECTOR_QUESTION_CUE.test(normalized);
+    if (!isQuestion && SELECTOR_RECORD_EXPENSE_VERB.test(normalized) && baseSel.intentGroup === 'direct_or_action') {
+        return { ...baseSel, historyRequest: null };
+    }
+    if (currentHistory) {
+        const wantsPrevComp = baseSel.includePrevMonthComparison || Boolean(currentHistory.includeComparisonToCurrent);
+        const group = (baseSel.intentGroup === 'direct_or_action' || baseSel.intentGroup === 'neutral')
+            ? (currentHistory.kind === 'month_range' ? 'historical_range' : 'prev_month')
+            : baseSel.intentGroup;
+        return {
+            ...baseSel,
+            includePrevMonthComparison: wantsPrevComp,
+            includeTemporalContext: true,
+            intentGroup: group,
+            historyRequest: currentHistory,
+        };
+    }
+
+    return { ...baseSel, historyRequest: null };
 }
 
 /**
@@ -567,12 +836,246 @@ export function buildTemporalContext({
     };
 }
 
+function computeCategoryTotalsWeb(gastosList) {
+    const raw = {};
+    for (const g of gastosList || []) {
+        const targetTotal = Number(g?.total_usd || 0) / 100.0;
+        const gastoCat = normalizarCategoriaCanonica(g?.categoria);
+        const items = Array.isArray(g?.items) ? g.items : [];
+        if (items.length === 0) {
+            raw[gastoCat] = (raw[gastoCat] || 0) + targetTotal;
+        } else {
+            let sumItems = 0;
+            for (const it of items) sumItems += Number(it?.total || 0) / 100.0;
+            for (const it of items) {
+                const rawItemCat = typeof it?.categoria === 'string' ? it.categoria.trim() : '';
+                const cat = normalizarCategoriaCanonica(rawItemCat || gastoCat);
+                const itTotal = Number(it?.total || 0) / 100.0;
+                const ratio = sumItems > 0 ? (itTotal / sumItems) : (1.0 / items.length);
+                raw[cat] = (raw[cat] || 0) + (targetTotal * ratio);
+            }
+        }
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) out[k] = Number(v.toFixed(2));
+    return out;
+}
+
+function buildAntExpensesSummaryWeb(gastosList, totalUsd) {
+    let smallCount = 0;
+    let smallTotalUsd = 0;
+    const commerceCounts = new Map();
+
+    for (const g of gastosList || []) {
+        const usd = Number(g?.total_usd || 0) / 100.0;
+        if (usd <= 0 || usd >= 10.0) continue;
+        const items = Array.isArray(g?.items) ? g.items : [];
+        const hasNonTax = items.length === 0 || items.some((it) => !isTaxItem(it?.descripcion));
+        if (!hasNonTax) continue;
+        smallCount += 1;
+        smallTotalUsd += usd;
+        const com = formatCommerceDisplay(g?.comercio);
+        const lower = com.toLowerCase();
+        if (com && lower !== 'varios' && lower !== 'otro comercio') {
+            commerceCounts.set(com, (commerceCounts.get(com) || 0) + 1);
+        }
+    }
+    if (smallCount === 0) return null;
+
+    let topCom = null;
+    let topVisits = 0;
+    for (const [c, v] of commerceCounts.entries()) {
+        if (v > topVisits) {
+            topVisits = v;
+            topCom = c;
+        }
+    }
+    const pct = totalUsd > 0 ? Math.min(100, Math.max(1, Math.round((smallTotalUsd / totalUsd) * 100))) : 0;
+    const res = {
+        cantidad_compras: smallCount,
+        total_usd: Number(smallTotalUsd.toFixed(2)),
+        porcentaje_del_mes: pct,
+        umbral_usd: 10.0,
+        moneda: 'USD',
+    };
+    if (topCom && topVisits >= 2) res.comercio_mas_repetido = topCom;
+    return res;
+}
+
+export function buildSingleMonthSummary({ year, month, gastos = [] }) {
+    const list = Array.isArray(gastos) ? gastos.filter(Boolean) : [];
+    let totalUsd = 0;
+    let totalVes = 0;
+    const productMap = new Map();
+    const comerciosMap = new Map();
+
+    for (const g of list) {
+        const usd = Number(g.total_usd || 0) / 100.0;
+        totalUsd += usd;
+        if (normalizarMoneda(g.moneda, 'USD') === 'VES') {
+            totalVes += Number(g.total_original || 0) / 100.0;
+        } else if (Number(g.tasa_cambio || 0) > 0) {
+            totalVes += usd * Number(g.tasa_cambio);
+        }
+
+        const items = Array.isArray(g.items) ? g.items : [];
+        const gTotalOrigCents = Number(g.total_original || 0);
+        const gTotalUsdCents = Number(g.total_usd || 0);
+        const taxCtx = summarizeExpenseTaxContext(items, { totalsInCents: true });
+        for (const item of items) {
+            const rawName = String(item?.descripcion || '').trim();
+            if (!rawName || isTaxItem(rawName)) continue;
+            const key = normalizeProductText(rawName) || rawName.toLowerCase();
+            const display = rawName.replace(TRAILING_FISCAL_SUFFIX_RE, '').trim() || rawName;
+            const hasBase = item?.base_imponible_original !== null && item?.base_imponible_original !== undefined;
+            const rawFactor = hasBase ? 1.0 : shelfPriceTaxFactor({
+                descripcion: rawName,
+                taxCents: taxCtx.taxCents,
+                gravadoBaseCents: taxCtx.gravadoBaseCents,
+                gravadoItemCount: taxCtx.gravadoItemCount,
+                reducidoBaseCents: taxCtx.reducidoBaseCents,
+                reducidoItemCount: taxCtx.reducidoItemCount,
+            });
+            const factor = rawFactor === null ? 1.0 : rawFactor;
+            const itemUsd = (gTotalOrigCents > 0
+                ? (Number(item.total || 0) / gTotalOrigCents) * (gTotalUsdCents / 100.0)
+                : Number(item.total || 0) / 100.0) * factor;
+            const prev = productMap.get(key) || { producto: display, veces: 0, total_usd: 0 };
+            prev.veces += 1;
+            prev.total_usd += itemUsd;
+            productMap.set(key, prev);
+        }
+
+        const normCom = normalizeCommerce(g.comercio);
+        const comDisplay = formatCommerceDisplay(g.comercio);
+        if (normCom && comDisplay && comDisplay.toLowerCase() !== 'varios' && comDisplay.toLowerCase() !== 'otro comercio') {
+            const entry = comerciosMap.get(normCom) || { comercio: comDisplay, visitas: 0, total_usd: 0 };
+            entry.visitas += 1;
+            entry.total_usd += usd;
+            comerciosMap.set(normCom, entry);
+        }
+    }
+
+    return {
+        periodo: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`,
+        mes: SPANISH_MONTH_NAMES[month] || String(month),
+        anio: year,
+        cantidad_compras: list.length,
+        total_usd: Number(totalUsd.toFixed(2)),
+        total_ves: Number(totalVes.toFixed(2)),
+        totales_categoria: computeCategoryTotalsWeb(list),
+        top_productos: Array.from(productMap.values())
+            .sort((a, b) => b.total_usd - a.total_usd)
+            .slice(0, 5)
+            .map((p) => ({ producto: p.producto, veces: p.veces, total_usd: Number(p.total_usd.toFixed(2)) })),
+        top_comercios: Array.from(comerciosMap.values())
+            .sort((a, b) => b.total_usd - a.total_usd)
+            .slice(0, 3)
+            .map((c) => ({ comercio: c.comercio, visitas: c.visitas, total_usd: Number(c.total_usd.toFixed(2)) })),
+        gastos_hormiga: buildAntExpensesSummaryWeb(list, totalUsd),
+    };
+}
+
+export function buildAlwaysOnPrevMonthComparison({
+    selectedYear,
+    selectedMonth,
+    currentGastos = [],
+    prevMonthGastos = [],
+    todayCaracasIso = getVenezuelaTodayIso(),
+}) {
+    const [todayY, todayM, todayD] = todayCaracasIso.split('-').map(Number);
+    const year = Number(selectedYear) || todayY;
+    const month = Number(selectedMonth) || todayM;
+    const prev = shiftYearMonth(year, month, -1);
+    const isCurrentMonth = year === todayY && month === todayM;
+    const curLastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const prevLastDay = new Date(Date.UTC(prev.year, prev.month, 0)).getUTCDate();
+    const curCutDay = isCurrentMonth ? Math.min(Math.max(1, todayD), curLastDay) : curLastDay;
+    const prevCutDay = Math.min(curCutDay, prevLastDay);
+
+    const extractDay = (fecha) => {
+        const s = String(fecha || '');
+        if (s.length >= 10) {
+            const d = Number(s.slice(8, 10));
+            if (Number.isFinite(d) && d >= 1 && d <= 31) return d;
+        }
+        return 1;
+    };
+
+    const prevToDate = isCurrentMonth
+        ? prevMonthGastos.filter((g) => extractDay(g?.fecha) <= prevCutDay)
+        : prevMonthGastos;
+
+    const curTotalUsd = currentGastos.reduce((s, g) => s + Number(g?.total_usd || 0) / 100.0, 0);
+    const prevToDateUsd = prevToDate.reduce((s, g) => s + Number(g?.total_usd || 0) / 100.0, 0);
+    const prevFullUsd = prevMonthGastos.reduce((s, g) => s + Number(g?.total_usd || 0) / 100.0, 0);
+    const variacionPct = prevToDateUsd > 0 ? Math.round(((curTotalUsd - prevToDateUsd) / prevToDateUsd) * 100) : null;
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const res = {
+        mes_anterior: SPANISH_MONTH_NAMES[prev.month] || String(prev.month),
+        periodo_actual: `${year}-${pad2(month)}-01..${year}-${pad2(month)}-${pad2(curCutDay)}`,
+        periodo_anterior: `${prev.year}-${pad2(prev.month)}-01..${prev.year}-${pad2(prev.month)}-${pad2(prevCutDay)}`,
+        dia_corte: curCutDay,
+        comparacion_parcial: isCurrentMonth,
+        moneda: 'USD',
+        actual_a_la_fecha_usd: Number(curTotalUsd.toFixed(2)),
+        anterior_a_la_fecha_usd: Number(prevToDateUsd.toFixed(2)),
+        mes_anterior_completo_usd: Number(prevFullUsd.toFixed(2)),
+        mes_anterior_cantidad_compras: prevMonthGastos.length,
+    };
+    if (variacionPct !== null) res.variacion_total_pct = variacionPct;
+    return res;
+}
+
+export function buildMultiMonthRangeSummary({ label, monthsData = [] }) {
+    const allGastos = [];
+    const desgloseMensual = [];
+    let totalAcumuladoUsd = 0;
+    let mesesConDatos = 0;
+
+    for (const entry of monthsData) {
+        const list = Array.isArray(entry.gastos) ? entry.gastos.filter(Boolean) : [];
+        const monthUsd = list.reduce((s, g) => s + Number(g?.total_usd || 0) / 100.0, 0);
+        if (list.length > 0) {
+            mesesConDatos += 1;
+            allGastos.push(...list);
+        }
+        totalAcumuladoUsd += monthUsd;
+        desgloseMensual.push({
+            periodo: `${String(entry.year).padStart(4, '0')}-${String(entry.month).padStart(2, '0')}`,
+            mes: SPANISH_MONTH_NAMES[entry.month] || String(entry.month),
+            anio: entry.year,
+            cantidad_compras: list.length,
+            total_usd: Number(monthUsd.toFixed(2)),
+        });
+    }
+
+    const promedioMensualUsd = mesesConDatos > 0 ? totalAcumuladoUsd / mesesConDatos : 0;
+    const aggSummary = buildSingleMonthSummary({ year: 0, month: 1, gastos: allGastos });
+
+    return {
+        rango: label,
+        cantidad_meses: monthsData.length,
+        meses_con_datos: mesesConDatos,
+        cantidad_compras_total: allGastos.length,
+        total_acumulado_usd: Number(totalAcumuladoUsd.toFixed(2)),
+        promedio_mensual_usd: Number(promedioMensualUsd.toFixed(2)),
+        totales_categoria_rango: aggSummary.totales_categoria,
+        top_productos_rango: aggSummary.top_productos,
+        top_comercios_rango: aggSummary.top_comercios,
+        gastos_hormiga_rango: aggSummary.gastos_hormiga,
+        desglose_mensual: desgloseMensual,
+    };
+}
+
 /**
  * Construye el contexto JSON enviado a POST /chat-analyst.
  * Paridad matemática con ChatContextBuilder.buildSemanticChatContext (Etapa 0).
  */
 export function buildSemanticChatContext({
     gastos = [],
+    allGastos = null,
     presupuesto = {},
     liveRates = {},
     selectedYear,
@@ -784,10 +1287,20 @@ export function buildSemanticChatContext({
             ? Number(((sumUsd * tasaUsd) / tasaEur).toFixed(2))
             : Number(sumUsd.toFixed(2)));
 
+    const [todayY, todayM] = todayCaracasIso.split('-').map(Number);
+    const effYear = Number(selectedYear) || todayY;
+    const effMonth = Number(selectedMonth) || todayM;
+
     const effectiveSelection = selection
         || (currentMessage !== null
-            ? selectChatSignals({ currentMessage, previousUserMessage, knownProductNames })
-            : { includeTemporalContext: true, includeTopComercios: true });
+            ? selectChatSignals({
+                  currentMessage,
+                  previousUserMessage,
+                  knownProductNames,
+                  referenceYear: effYear,
+                  referenceMonth: effMonth,
+              })
+            : { includeTemporalContext: true, includeTopComercios: true, historyRequest: null });
 
     const estadoMetaEfectivo = (!temporalContext.proyeccion_confiable && snapshot.status === 'enRiesgo')
         ? 'protegida'
@@ -824,6 +1337,61 @@ export function buildSemanticChatContext({
     }
     if (effectiveSelection.includeTopComercios && topComercios.length > 0) {
         contextMap.top_comercios = topComercios;
+    }
+
+    if (Array.isArray(allGastos)) {
+        const filterByYearMonth = (y, m) => {
+            if (y === effYear && m === effMonth) return list;
+            const prefix = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}`;
+            return allGastos.filter((g) => g && !g.eliminado_en && String(g.fecha || '').startsWith(prefix));
+        };
+
+        const historyReq = effectiveSelection.historyRequest;
+        if (historyReq && Array.isArray(historyReq.targets) && historyReq.targets.length > 0) {
+            if (historyReq.kind === 'single_month') {
+                const target = historyReq.targets[0];
+                const targetGastos = filterByYearMonth(target.year, target.month);
+                contextMap.resumen_mes_referenciado = buildSingleMonthSummary({
+                    year: target.year,
+                    month: target.month,
+                    gastos: targetGastos,
+                });
+                if (historyReq.includeComparisonToCurrent) {
+                    contextMap.comparativa_mes_anterior = buildAlwaysOnPrevMonthComparison({
+                        selectedYear: effYear,
+                        selectedMonth: effMonth,
+                        currentGastos: list,
+                        prevMonthGastos: targetGastos,
+                        todayCaracasIso,
+                    });
+                }
+            } else {
+                const monthsData = historyReq.targets.map((t) => ({
+                    year: t.year,
+                    month: t.month,
+                    gastos: filterByYearMonth(t.year, t.month),
+                }));
+                contextMap.resumen_rango_historico = buildMultiMonthRangeSummary({
+                    label: historyReq.label,
+                    monthsData,
+                });
+            }
+        } else if (effectiveSelection.includePrevMonthComparison) {
+            const prev = shiftYearMonth(effYear, effMonth, -1);
+            const prevGastos = filterByYearMonth(prev.year, prev.month);
+            contextMap.resumen_mes_referenciado = buildSingleMonthSummary({
+                year: prev.year,
+                month: prev.month,
+                gastos: prevGastos,
+            });
+            contextMap.comparativa_mes_anterior = buildAlwaysOnPrevMonthComparison({
+                selectedYear: effYear,
+                selectedMonth: effMonth,
+                currentGastos: list,
+                prevMonthGastos: prevGastos,
+                todayCaracasIso,
+            });
+        }
     }
 
     return contextMap;
@@ -1125,17 +1693,42 @@ export function transitionExtractionItem(queue = [], itemId, action, payload = {
     return { queue: nextQueue, nextPendingItem };
 }
 
+export const MAX_CHAT_API_MESSAGES = 20;
+export const MAX_CHAT_API_CHARS = 8000;
+
 /**
- * Ventana deslizante de los últimos N mensajes en el contrato exacto que consume
- * workers/src/index.js:1003-1008 -> [{ role: 'user' | 'assistant', text: string }] (Criterio 3 / B3).
+ * Ventana acotada por cantidad y tamaño en el contrato exacto que consume
+ * workers/src/index.js -> [{ role: 'user' | 'assistant', text: string }] (Criterio 3 / B3).
+ *
+ * Recorre desde el mensaje más reciente hacia atrás y se detiene al alcanzar
+ * `maxCount` o al superar `maxChars`. El mensaje más reciente siempre se incluye.
+ * Omite el saludo inicial y los textos vacíos. Conserva el orden cronológico.
  */
-export function sliceRecentChatMessages(messages = [], maxCount = 5) {
+export function sliceRecentChatMessages(
+    messages = [],
+    maxCount = MAX_CHAT_API_MESSAGES,
+    maxChars = MAX_CHAT_API_CHARS
+) {
     const list = Array.isArray(messages) ? messages : [];
-    const recent = list.length > maxCount ? list.slice(list.length - maxCount) : list;
-    return recent.map((m) => ({
-        role: m?.role === 'assistant' ? 'assistant' : 'user',
-        text: String(m?.text ?? ''),
-    }));
+    const selected = [];
+    let usedChars = 0;
+
+    for (let i = list.length - 1; i >= 0; i--) {
+        if (selected.length >= maxCount) break;
+
+        const text = String(list[i]?.text ?? '').trim();
+        if (!text || text === INITIAL_CHAT_GREETING) continue;
+
+        if (selected.length > 0 && usedChars + text.length > maxChars) break;
+
+        selected.push({
+            role: list[i]?.role === 'assistant' ? 'assistant' : 'user',
+            text,
+        });
+        usedChars += text.length;
+    }
+
+    return selected.reverse();
 }
 
 /**

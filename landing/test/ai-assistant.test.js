@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    INITIAL_CHAT_GREETING,
     DEFAULT_CHAT_SUGGESTIONS,
     getVenezuelaTodayIso,
     getDefaultExpenseDateForMonth,
@@ -304,6 +305,54 @@ test('B3: sliceRecentChatMessages conserva contrato exacto { role: user|assistan
     assert.equal('content' in sliced[1], false);
 });
 
+test('B3b: sliceRecentChatMessages usa tope por defecto de 20 mensajes / 8000 chars y omite saludo inicial', () => {
+    const history = [
+        { role: 'assistant', text: INITIAL_CHAT_GREETING },
+        { role: 'assistant', text: '   ' },
+        { role: 'user', text: 'Gasté 12 dólares en harina y café en el Central Madeirense' },
+        { role: 'assistant', text: '¿Quieres que lo registre?' },
+        { role: 'user', text: 'como?' },
+        { role: 'assistant', text: 'Puedo registrarlo como gasto o en tu lista.' },
+        { role: 'user', text: 'como gasto' },
+        { role: 'assistant', text: '¿Qué compraste y cuánto pagaste?' },
+        { role: 'user', text: 'lo que te dije antes' },
+    ];
+    const sliced = sliceRecentChatMessages(history);
+    assert.equal(sliced.length, 7);
+    assert.match(sliced[0].text, /Central Madeirense/);
+    assert.equal(sliced[sliced.length - 1].text, 'lo que te dije antes');
+
+    // Respeta tope de 20 mensajes
+    const longHistory = Array.from({ length: 30 }, (_, i) => ({
+        role: i % 2 === 0 ? 'user' : 'assistant',
+        text: `m${i}`,
+    }));
+    const capped = sliceRecentChatMessages(longHistory);
+    assert.equal(capped.length, 20);
+    assert.equal(capped[0].text, 'm10');
+    assert.equal(capped[19].text, 'm29');
+
+    // Corta por tamaño sin saltar mensajes intermedios y siempre incluye el más reciente
+    const byChars = sliceRecentChatMessages(
+        [
+            { role: 'user', text: 'antiguo corto' },
+            { role: 'assistant', text: 'x'.repeat(60) },
+            { role: 'user', text: 'reciente' },
+        ],
+        20,
+        50
+    );
+    assert.deepEqual(byChars, [{ role: 'user', text: 'reciente' }]);
+
+    const hugeLast = 'y'.repeat(9000);
+    const oversized = sliceRecentChatMessages([
+        { role: 'user', text: 'previo' },
+        { role: 'user', text: hugeLast },
+    ]);
+    assert.equal(oversized.length, 1);
+    assert.equal(oversized[0].text, hugeLast);
+});
+
 test('Seguridad XSS en texto del asistente, comercio e ítems y mapeo de errores HTTP', () => {
     const xssPayload = '<script>alert(1)</script>**Seguro**<img src=x onerror=alert(2)>';
     const html = formatAssistantMessageHtml(xssPayload);
@@ -445,6 +494,98 @@ test('AI-11 Etapa 0 Web: paridad de selector, proyección confiable, normalizaci
     assert.equal(tCerrado.es_mes_actual, false);
     assert.equal(tCerrado.motivo_sin_proyeccion, 'mes_cerrado');
     assert.equal(tCerrado.gasto_proyectado_fin_mes, null);
+});
+
+test('AI-11 Etapa 0 Web: historial multi-mes, rangos y comparativa siempre activa el 4 de diciembre', () => {
+    const allGastos = [
+        {
+            fecha: '2026-11-12',
+            comercio: 'Panadería Sol',
+            categoria: 'Alimentación',
+            moneda: 'USD',
+            total_original: 600,
+            total_usd: 600,
+            total_usdt: 600,
+            items: [{ descripcion: 'Pan', cantidad: 1, total: 600 }],
+        },
+        {
+            fecha: '2026-11-22',
+            comercio: 'Unicasa',
+            categoria: 'Alimentación',
+            moneda: 'USD',
+            total_original: 8000,
+            total_usd: 8000,
+            total_usdt: 8000,
+            items: [{ descripcion: 'Mercado', cantidad: 1, total: 8000 }],
+        },
+        {
+            fecha: '2026-10-15',
+            comercio: 'Farmatodo',
+            categoria: 'Salud',
+            moneda: 'USD',
+            total_original: 5000,
+            total_usd: 5000,
+            total_usdt: 5000,
+            items: [{ descripcion: 'Medicina', cantidad: 1, total: 5000 }],
+        },
+    ];
+
+    // 1. El 4 de diciembre con $0 en diciembre: "¿Estoy gastando más que el mes pasado?"
+    const ctxPrev = buildSemanticChatContext({
+        gastos: [],
+        allGastos,
+        presupuesto: { general: 300, meta_ahorro: 50, moneda: 'USD', categorias: {} },
+        liveRates: LIVE_RATES,
+        selectedYear: 2026,
+        selectedMonth: 12,
+        todayCaracasIso: '2026-12-04',
+        currentMessage: '¿Estoy gastando más que el mes pasado?',
+    });
+    assert.ok(ctxPrev.comparativa_mes_anterior);
+    assert.equal(ctxPrev.comparativa_mes_anterior.actual_a_la_fecha_usd, 0);
+    assert.equal(ctxPrev.comparativa_mes_anterior.mes_anterior_completo_usd, 86);
+    assert.ok(ctxPrev.resumen_mes_referenciado);
+    assert.equal(ctxPrev.resumen_mes_referenciado.periodo, '2026-11');
+    assert.equal(ctxPrev.resumen_mes_referenciado.gastos_hormiga.total_usd, 6);
+
+    // 2. Rango: "¿Cuánto gasté en los últimos 3 meses?"
+    const ctxRange = buildSemanticChatContext({
+        gastos: [],
+        allGastos,
+        presupuesto: { general: 300, meta_ahorro: 50, moneda: 'USD', categorias: {} },
+        liveRates: LIVE_RATES,
+        selectedYear: 2026,
+        selectedMonth: 12,
+        todayCaracasIso: '2026-12-04',
+        currentMessage: '¿Cuánto gasté en los últimos 3 meses?',
+    });
+    assert.ok(ctxRange.resumen_rango_historico);
+    assert.equal(ctxRange.resumen_rango_historico.rango, 'ultimos_3_meses');
+    assert.equal(ctxRange.resumen_rango_historico.total_acumulado_usd, 136);
+    assert.equal(ctxRange.resumen_rango_historico.desglose_mensual.length, 3);
+
+    // 3. Consulta puntual del mes actual NO carga historial
+    const ctxDirect = buildSemanticChatContext({
+        gastos: [],
+        allGastos,
+        presupuesto: { general: 300, meta_ahorro: 50, moneda: 'USD', categorias: {} },
+        liveRates: LIVE_RATES,
+        selectedYear: 2026,
+        selectedMonth: 12,
+        todayCaracasIso: '2026-12-04',
+        currentMessage: '¿Cuánto gasté en pan?',
+    });
+    assert.equal('resumen_mes_referenciado' in ctxDirect, false);
+    assert.equal('resumen_rango_historico' in ctxDirect, false);
+
+    // 4. Registro de compra con mes "diciembre" NO dispara historial ni analysis_or_budget
+    const selDicRecord = selectChatSignals({
+        currentMessage: 'El 3 de diciembre compré harina en 5$',
+        referenceYear: 2027,
+        referenceMonth: 1,
+    });
+    assert.equal(selDicRecord.intentGroup, 'direct_or_action');
+    assert.equal(selDicRecord.historyRequest, null);
 });
 
 test('buildSemanticChatContext unifica Newmarket y New Market y prorratea totales_categoria por ítems', () => {

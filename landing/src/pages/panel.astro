@@ -4344,10 +4344,41 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
             }
         };
 
+        const CHAT_DRAFT_STORAGE_KEY = 'rindemas_chat_draft_v1';
+
+        const readSavedChatDraft = () => {
+            try {
+                return sessionStorage.getItem(CHAT_DRAFT_STORAGE_KEY) || '';
+            } catch {
+                return '';
+            }
+        };
+
+        const writeSavedChatDraft = (value) => {
+            try {
+                const str = String(value || '');
+                if (str) {
+                    sessionStorage.setItem(CHAT_DRAFT_STORAGE_KEY, str);
+                } else {
+                    sessionStorage.removeItem(CHAT_DRAFT_STORAGE_KEY);
+                }
+            } catch {
+                // Ignorar si sessionStorage no está disponible en modo privado estricto
+            }
+        };
+
         const openChatDrawer = () => {
             updateMonthDisplay();
             renderChatSuggestions();
             renderChatMessages();
+            if (chatInputTextarea && !chatInputTextarea.value) {
+                const savedDraft = readSavedChatDraft();
+                if (savedDraft) {
+                    chatInputTextarea.value = savedDraft;
+                    chatInputTextarea.style.height = 'auto';
+                    chatInputTextarea.style.height = `${Math.min(chatInputTextarea.scrollHeight, 112)}px`;
+                }
+            }
             if (drawerAiChat) {
                 drawerAiChat.classList.remove('hidden');
                 setTimeout(() => chatInputTextarea?.focus(), 40);
@@ -4355,6 +4386,9 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
         };
 
         const closeChatDrawer = () => {
+            if (chatInputTextarea) {
+                writeSavedChatDraft(chatInputTextarea.value);
+            }
             if (drawerAiChat) {
                 drawerAiChat.classList.add('hidden');
             }
@@ -4373,6 +4407,7 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
             if (overrideText === null && chatInputTextarea) {
                 chatInputTextarea.value = '';
                 chatInputTextarea.style.height = 'auto';
+                writeSavedChatDraft('');
             }
 
             let previousUserMessage = '';
@@ -4412,6 +4447,7 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
                 const todayCaracasIso = getVenezuelaTodayIso();
                 const contextData = buildSemanticChatContext({
                     gastos: currentGastos,
+                    allGastos: allUserGastos,
                     presupuesto: currentPresupuesto,
                     liveRates,
                     selectedYear,
@@ -4420,7 +4456,7 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
                     currentMessage: text,
                     previousUserMessage,
                 });
-                const payloadMessages = sliceRecentChatMessages(chatMessages, 5);
+                const payloadMessages = sliceRecentChatMessages(chatMessages);
 
                 const response = await fetch(`${DEFAULT_GATEWAY_URL}/chat-analyst`, {
                     method: 'POST',
@@ -4559,6 +4595,7 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
         chatInputTextarea?.addEventListener('input', () => {
             chatInputTextarea.style.height = 'auto';
             chatInputTextarea.style.height = `${Math.min(chatInputTextarea.scrollHeight, 112)}px`;
+            writeSavedChatDraft(chatInputTextarea.value);
         });
 
         // Diálogo propio de reinicio de conversación (z-[100])
@@ -4578,6 +4615,11 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
         btnChatResetCancel?.addEventListener('click', closeResetConfirm);
         btnChatResetConfirm?.addEventListener('click', () => {
             closeResetConfirm();
+            if (chatInputTextarea) {
+                chatInputTextarea.value = '';
+                chatInputTextarea.style.height = 'auto';
+            }
+            writeSavedChatDraft('');
             chatMessages = [{ id: 'greeting_0', role: 'assistant', text: INITIAL_CHAT_GREETING, queue: null }];
             activeQueueItemId = null;
             renderChatMessages();
