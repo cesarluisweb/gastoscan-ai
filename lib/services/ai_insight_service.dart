@@ -7,6 +7,7 @@ import '../core/utils/date_formatter.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/datasources/remote/gemini_service.dart';
 import '../data/models/gasto_model.dart';
+import '../domain/finance/periodo_observado.dart';
 import '../domain/finance/savings_health_calculator.dart';
 import '../domain/finance/savings_health_models.dart';
 import 'chat_context_builder.dart';
@@ -244,6 +245,7 @@ class AiInsightService {
     bool includeAntExpenses = true,
     bool includePrevMonthComparison = true,
     bool includePriceFindings = true,
+    PeriodoObservado? periodoObservadoMesAnterior,
   }) async {
     final now = ChatContextBuilder.resolveVenezuelaDate(currentDate: currentDate);
     final isCurrentMonth = selectedYear == now.year && selectedMonth == now.month;
@@ -260,6 +262,8 @@ class AiInsightService {
       int smallCount = 0;
       double smallTotalUsd = 0.0;
       final Map<String, int> smallCommerceCounts = {};
+      final canonicalDisplayMap =
+          ChatContextBuilder.buildCanonicalCommerceDisplayMap(gastos);
 
       for (final g in gastos) {
         final usd = g.totalUsd / 100.0;
@@ -272,23 +276,27 @@ class AiInsightService {
 
         smallCount++;
         smallTotalUsd += usd;
-        final com = DatabaseHelper.formatCommerceDisplay(g.comercio);
-        if (com.isNotEmpty && com.toLowerCase() != 'varios') {
-          smallCommerceCounts[com] = (smallCommerceCounts[com] ?? 0) + 1;
+        final normKey = DatabaseHelper.normalizeCommerce(g.comercio);
+        if (normKey.isNotEmpty) {
+          smallCommerceCounts[normKey] = (smallCommerceCounts[normKey] ?? 0) + 1;
         }
       }
 
       if (smallCount >= 4 && totalMesUsd > 0) {
         final pct = ((smallTotalUsd / totalMesUsd) * 100).round().clamp(1, 100);
         if (pct >= 12 || smallTotalUsd >= 20.0) {
-          String? topSmallCommerce;
+          String? topSmallNormKey;
           int topSmallVisits = 0;
           for (final entry in smallCommerceCounts.entries) {
             if (entry.value > topSmallVisits) {
               topSmallVisits = entry.value;
-              topSmallCommerce = entry.key;
+              topSmallNormKey = entry.key;
             }
           }
+          final topSmallCommerce = topSmallNormKey != null
+              ? (canonicalDisplayMap[topSmallNormKey] ??
+                  DatabaseHelper.formatCommerceDisplay(topSmallNormKey))
+              : null;
           antExpenses = {
             'cantidad_compras': smallCount,
             'total_usd': double.parse(smallTotalUsd.toStringAsFixed(2)),
@@ -312,8 +320,11 @@ class AiInsightService {
     final db = dbHelper ?? DatabaseHelper.instance;
 
     // 3. Señal SQLite: Comparativa vs. mes anterior a la misma altura del mes (días 1..hoy)
+    final bool canComparePrevMonth = includePrevMonthComparison &&
+        (periodoObservadoMesAnterior == null ||
+            periodoObservadoMesAnterior.esComparableComoMesAnterior);
     Map<String, dynamic>? prevMonthComparison;
-    if (includePrevMonthComparison) {
+    if (canComparePrevMonth) {
       try {
         final prevYear = selectedMonth == 1 ? selectedYear - 1 : selectedYear;
         final prevMonth = selectedMonth == 1 ? 12 : selectedMonth - 1;
@@ -329,14 +340,10 @@ class AiInsightService {
             (sum, g) => sum + (g.totalUsd / 100.0),
           );
 
-          final Map<String, double> curByCat = {};
-          for (final g in gastos) {
-            curByCat[g.categoria] = (curByCat[g.categoria] ?? 0.0) + (g.totalUsd / 100.0);
-          }
-          final Map<String, double> prevByCat = {};
-          for (final g in prevGastosToDate) {
-            prevByCat[g.categoria] = (prevByCat[g.categoria] ?? 0.0) + (g.totalUsd / 100.0);
-          }
+          final Map<String, double> curByCat =
+              ChatContextBuilder.buildCategoryTotalsUsd(gastos);
+          final Map<String, double> prevByCat =
+              ChatContextBuilder.buildCategoryTotalsUsd(prevGastosToDate);
 
           Map<String, dynamic>? biggestSpike;
           int biggestSpikePct = 0;
@@ -668,6 +675,8 @@ class AiInsightService {
     DateTime? currentDate,
     String? cachedGeminiText,
     AiHiddenSignals? hiddenSignals,
+    PeriodoObservado? periodoObservado,
+    SavingsHealthSnapshot? savingsSnapshot,
   }) {
     final now = currentDate ?? DateTime.now();
     final targetYear = anio ?? now.year;
@@ -697,6 +706,24 @@ class AiInsightService {
         );
       }
 
+      if (isCurrentMonth &&
+          (periodoObservado == null || !periodoObservado.esDesconocido)) {
+        if (now.day >= 21) {
+          return const AiDashboardInsight(
+            source: 'welcome',
+            text:
+                'Registra tus compras de esta semana con el botón **+** y cierra el mes con tus gastos claros.',
+          );
+        }
+        if (now.day >= 11) {
+          return const AiDashboardInsight(
+            source: 'welcome',
+            text:
+                'Registra tus compras de estos días con el botón **+** y empieza a ver en qué se te va el dinero.',
+          );
+        }
+      }
+
       return const AiDashboardInsight(
         source: 'welcome',
         text:
@@ -718,6 +745,15 @@ class AiInsightService {
           source: 'alert',
           text:
               'En $mesActualNombre superaste tu ${hasSavingsGoal ? "límite" : "presupuesto"} por **$formattedExceso**. Toca **Consultar** si quieres revisar qué compras impulsaron ese desfase.',
+        );
+      } else if (periodoObservado != null &&
+          (periodoObservado.esMesParcial || periodoObservado.esSinCobertura)) {
+        final formattedSpent =
+            CurrencyFormatter.formatAmount(totalGastadoMes, monedaPresupuesto);
+        return AiDashboardInsight(
+          source: 'partial_month_closed',
+          text:
+              'En $mesActualNombre registraste **$formattedSpent** en tus días activos. Como el mes tuvo un registro parcial, el saldo no refleja el mes completo.',
         );
       } else {
         final rem = limiteParaGastar - totalGastadoMes;
@@ -750,28 +786,38 @@ class AiInsightService {
       }
     }
 
-    // 4. Caso: Meta de ahorro en riesgo por ritmo proyectado
+    // 4. Caso: Meta de ahorro en riesgo por ritmo proyectado (una sola fuente de verdad)
     if (presupuestoGeneral > 0 && hasSavingsGoal) {
-      final savingsSnapshot = SavingsHealthCalculator.calculate(
-        presupuestoGeneral: presupuestoGeneral,
-        metaAhorro: metaAhorro,
-        gastoAcumulado: totalGastadoMes,
-        diaActual: now.day,
-        diasTotalesMes: diasEnMes,
-        moneda: monedaPresupuesto,
-      );
+      final bool puedeEvaluarRiesgoProyectado =
+          periodoObservado == null || periodoObservado.proyeccionConfiable;
+      if (puedeEvaluarRiesgoProyectado) {
+        final effectiveSnapshot = savingsSnapshot ??
+            SavingsHealthCalculator.calculate(
+              presupuestoGeneral: presupuestoGeneral,
+              metaAhorro: metaAhorro,
+              gastoAcumulado: totalGastadoMes,
+              diaActual: now.day,
+              diasTotalesMes: diasEnMes,
+              moneda: monedaPresupuesto,
+              periodoObservado: periodoObservado,
+            );
 
-      if (savingsSnapshot.status == SavingsGoalStatus.enRiesgo) {
-        final formattedProy = CurrencyFormatter.formatAmount(
-          savingsSnapshot.gastoProyectadoFinDeMes,
-          monedaPresupuesto,
-        );
-        final formattedMeta = CurrencyFormatter.formatAmount(metaAhorro, monedaPresupuesto);
-        return AiDashboardInsight(
-          source: 'alert',
-          text:
-              'A tu ritmo actual proyectas cerrar en **$formattedProy**, lo que comprometería tu meta de **$formattedMeta**. Modera tus compras no esenciales los próximos días.',
-        );
+        if (effectiveSnapshot.status == SavingsGoalStatus.enRiesgo &&
+            effectiveSnapshot.proyeccionConfiable) {
+          final formattedProy = CurrencyFormatter.formatAmount(
+            effectiveSnapshot.gastoProyectadoFinDeMes,
+            effectiveSnapshot.moneda,
+          );
+          final formattedMeta = CurrencyFormatter.formatAmount(
+            effectiveSnapshot.metaAhorro,
+            effectiveSnapshot.moneda,
+          );
+          return AiDashboardInsight(
+            source: 'alert',
+            text:
+                'A tu ritmo actual proyectas cerrar en **$formattedProy**, lo que comprometería tu meta de **$formattedMeta**. Modera tus compras no esenciales los próximos días.',
+          );
+        }
       }
     }
 
@@ -803,9 +849,12 @@ class AiInsightService {
       );
     }
 
-    // 8. Usuario con presupuesto saludable y poco historial aún: alterna ritmo diario limpio y consejos de valor
+    // 8. Usuario con presupuesto saludable y poco historial aún: alterna ritmo diario limpio y consejos de valor.
+    // En meses parciales o sin observación completa no se sugiere un ritmo diario basado en saldo incompleto.
+    final bool puedeSugerirRitmoDiario =
+        periodoObservado == null || periodoObservado.esNormal;
     final dayOfYear = _dayOfYearUtc(now);
-    if (dayOfYear.isOdd) {
+    if (puedeSugerirRitmoDiario && dayOfYear.isOdd) {
       final disponible = limiteParaGastar - totalGastadoMes;
       final ritmoDiario = disponible / diasRestantes;
       final formattedRitmo = CurrencyFormatter.formatAmount(ritmoDiario, monedaPresupuesto);
@@ -833,10 +882,8 @@ class AiInsightService {
     AiHiddenSignals? hiddenSignals,
   }) {
     final vetNow = ChatContextBuilder.resolveVenezuelaDate(currentDate: now);
-    final Map<String, double> totalesCat = {};
-    for (final g in gastos) {
-      totalesCat[g.categoria] = (totalesCat[g.categoria] ?? 0.0) + (g.totalUsd / 100.0);
-    }
+    final Map<String, double> totalesCat =
+        ChatContextBuilder.buildCategoryTotalsUsd(gastos);
 
     final topComercios = ChatContextBuilder.buildTopComercios(gastos, limit: 3);
     final topProductos = ChatContextBuilder.buildTopProducts(

@@ -846,6 +846,8 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
         import { clasificarCategoria, sincronizarCategoriaImpuestos, isTaxDescription, normalizar as normalizarTexto } from '../lib/category-classifier.js';
         import {
             normalizeProductText,
+            normalizeCommerce,
+            formatCommerceDisplay,
             findPriceHistoryFromGastos,
             evaluatePriceComparison,
             summarizeExpenseTaxContext,
@@ -3163,46 +3165,11 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
             'inv', 'distribuidora', 'dist', 'corporacion', 'corp',
         ]);
 
-        const normalizeCommerceWeb = (text) => {
-            let clean = String(text || '')
-                .toLowerCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/['’]s\b/g, '')
-                .replace(/\b(?:rif\s*)?[jvgpe]\s*[-.]?\s*\d{5,10}(?:[-.]?\d)?\b/g, ' ')
-                .replace(/\bc\s*\.\s*a\s*\.?(?=\s|$|,)/g, ' ')
-                .replace(/\bs\s*\.\s*a\s*\.?(?=\s|$|,)/g, ' ')
-                .replace(/\bs\s*\.\s*r\s*\.\s*l\s*\.?(?=\s|$|,)/g, ' ')
-                .replace(/\br\s*\.\s*l\s*\.?(?=\s|$|,)/g, ' ')
-                .replace(/\bc\s*\.\s*c\s*\.?(?=\s|$|,)/g, ' ')
-                .replace(/[^\w\s]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-            if (!clean || WEB_GENERIC_COMMERCES.has(clean)) return '';
-            const words = clean.split(' ').filter(Boolean).map((w) => {
-                if (w === 'automercados') return 'automercado';
-                if (w === 'supermercados') return 'supermercado';
-                if (w === 'hipermercados') return 'hipermercado';
-                if (w === 'farmacias') return 'farmacia';
-                if (w === 'plazas') return 'plaza';
-                return w;
-            });
-            const filtered = words.filter((w) => !WEB_COMMERCE_NOISE.has(w));
-            const res = (filtered.length > 0 ? filtered : words).join(' ').trim();
-            return WEB_GENERIC_COMMERCES.has(res) ? '' : res;
-        };
+        const normalizeCommerceWeb = (text) => normalizeCommerce(text);
 
         const formatCommerceDisplayWeb = (text) => {
-            let clean = String(text || '')
-                .replace(/\b(?:RIF\s*[:.]?\s*)?[JVGPEjvgpe]\s*[-.]?\s*\d{5,10}(?:[-.]?\d)?\b/g, '')
-                .replace(/,?\s*\b(?:C\.?\s*A\.?|S\.?\s*A\.?|S\.?\s*R\.?\s*L\.?|R\.?\s*L\.?|C\.?\s*C\.?)\s*$/i, '')
-                .replace(/\s+/g, ' ')
-                .trim();
-            if (!clean || WEB_GENERIC_COMMERCES.has(clean.toLowerCase())) return '';
-            const hasLetters = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(clean);
-            if (hasLetters && (clean === clean.toUpperCase() || clean === clean.toLowerCase())) {
-                clean = clean.split(' ').map((w) => w ? (w[0].toUpperCase() + w.slice(1).toLowerCase()) : '').join(' ');
-            }
-            return clean;
+            const formatted = formatCommerceDisplay(text);
+            return formatted === 'Otro comercio' ? '' : formatted;
         };
 
         const populateFrequentCommercesDatalist = () => {

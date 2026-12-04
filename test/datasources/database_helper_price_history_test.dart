@@ -16,11 +16,19 @@ void main() {
       await harness.tearDown();
     });
 
-    test('1. Normaliza nombres de comercio (minusculas, sin acentos, sin C.A., S.A., C.C. ni RIF)', () {
+    test('1. Normaliza nombres de comercio (minusculas, sin acentos, sin C.A., S.A., C.C. ni RIF y colapsa espacios)', () {
       expect(DatabaseHelper.normalizeCommerce('FARMATODO, C.A. J-00020200-1'), equals('farmatodo'));
       expect(DatabaseHelper.normalizeCommerce('Farmatodo C.C.'), equals('farmatodo'));
-      expect(DatabaseHelper.normalizeCommerce("Automercados Plaza's, C.A."), equals('automercado plaza'));
-      expect(DatabaseHelper.normalizeCommerce('Automercado Plaza'), equals('automercado plaza'));
+      expect(DatabaseHelper.normalizeCommerce('Farma Todo'), equals('farmatodo'));
+      expect(DatabaseHelper.normalizeCommerce('Newmarket'), equals('newmarket'));
+      expect(DatabaseHelper.normalizeCommerce('New Market'), equals('newmarket'));
+      expect(DatabaseHelper.normalizeCommerce('INVERSIONES NEW MARKET, C.A.'), equals('newmarket'));
+      expect(DatabaseHelper.normalizeCommerce('E.P.A.'), equals('epa'));
+      expect(DatabaseHelper.normalizeCommerce('EPA'), equals('epa'));
+      expect(DatabaseHelper.normalizeCommerce('Calle 12 3'), equals('calle12 3'));
+      expect(DatabaseHelper.normalizeCommerce('Calle 1 23'), equals('calle1 23'));
+      expect(DatabaseHelper.normalizeCommerce("Automercados Plaza's, C.A."), equals('automercadoplaza'));
+      expect(DatabaseHelper.normalizeCommerce('Automercado Plaza'), equals('automercadoplaza'));
       expect(DatabaseHelper.normalizeCommerce('Compra general'), equals(''));
       expect(DatabaseHelper.normalizeCommerce('Comercio no especificado'), equals(''));
     });

@@ -802,8 +802,75 @@ class DatabaseHelper {
         }
       }
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en getLatestExpenseMonth: $e');
       return null;
+    }
+  }
+
+  /// Devuelve las cadenas crudas `creado_en` (incluyendo registros con soft-delete)
+  /// cuyo prefijo de fecha `YYYY-MM-DD` cae dentro del rango inclusivo `[startDateIso, endDateIso]`.
+  /// Incluir soft-deleted evita que borrar accidentalmente el primer gasto desplace
+  /// el inicio de observación del mes.
+  Future<List<String>> getCreadoEnCandidatesInRange(
+    String startDateIso,
+    String endDateIso,
+  ) async {
+    try {
+      final db = await database;
+      final rows = await db.query(
+        'gastos',
+        columns: ['creado_en'],
+        where:
+            'creado_en IS NOT NULL AND TRIM(creado_en) != ? AND substr(creado_en, 1, 10) >= ? AND substr(creado_en, 1, 10) <= ?',
+        whereArgs: ['', startDateIso, endDateIso],
+      );
+      return rows
+          .map((r) => r['creado_en'])
+          .whereType<String>()
+          .where((s) => s.trim().isNotEmpty)
+          .toList();
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en getCreadoEnCandidatesInRange: $e');
+      return const [];
+    }
+  }
+
+  /// Indica si existe al menos un gasto activo con `fecha` estrictamente anterior al día 1 de `(anio, mes)`.
+  Future<bool> hasActiveExpensesBefore(int anio, int mes) async {
+    try {
+      final db = await database;
+      final startPrefix =
+          '${anio.toString().padLeft(4, '0')}-${mes.toString().padLeft(2, '0')}-01';
+      final rows = await db.query(
+        'gastos',
+        columns: ['id'],
+        where: 'eliminado_en IS NULL AND fecha < ?',
+        whereArgs: [startPrefix],
+        limit: 1,
+      );
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en hasActiveExpensesBefore: $e');
+      return false;
+    }
+  }
+
+  /// Devuelve el número total de gastos activos (`eliminado_en IS NULL`) en la base local.
+  Future<int> getActiveExpensesCount() async {
+    try {
+      final db = await database;
+      final rows = await db.rawQuery(
+        'SELECT COUNT(*) AS cnt FROM gastos WHERE eliminado_en IS NULL',
+      );
+      if (rows.isEmpty) return 0;
+      final raw = rows.first['cnt'];
+      if (raw is int) return raw;
+      if (raw is num) return raw.toInt();
+      return int.tryParse(raw?.toString() ?? '0') ?? 0;
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en getActiveExpensesCount: $e');
+      return 0;
     }
   }
 
@@ -983,8 +1050,13 @@ class DatabaseHelper {
     'corp',
   };
 
+  static bool _isAsciiDigitCodeUnit(int unit) => unit >= 0x30 && unit <= 0x39;
+
   /// Normaliza el nombre de un comercio para comparaciones deterministas:
-  /// minúsculas, sin acentos, sin RIF y sin sufijos societarios o de centro comercial (ej. C.A., S.A., C.C.).
+  /// minúsculas, sin acentos, sin RIF, sin sufijos societarios o de centro comercial
+  /// (ej. C.A., S.A., C.C.) y colapsando espacios entre palabras alfabéticas
+  /// (ej. "New Market" == "Newmarket", "Farma Todo" == "Farmatodo", "E.P.A." == "EPA"),
+  /// preservando separación únicamente entre dígitos adyacentes.
   static String normalizeCommerce(String text) {
     var clean = text
         .toLowerCase()
@@ -1021,9 +1093,38 @@ class DatabaseHelper {
     }).toList();
 
     final filtered = words.where((w) => !_commerceNoiseTokens.contains(w)).toList();
-    final result = (filtered.isNotEmpty ? filtered : words).join(' ').trim();
-    if (_genericCommercePlaceholders.contains(result)) return '';
-    return result;
+    final effectiveWords = filtered.isNotEmpty ? filtered : words;
+    final spacedResult = effectiveWords.join(' ').trim();
+    if (_genericCommercePlaceholders.contains(spacedResult)) return '';
+
+    final buffer = StringBuffer();
+    for (int i = 0; i < effectiveWords.length; i++) {
+      final current = effectiveWords[i];
+      if (i > 0) {
+        final prev = effectiveWords[i - 1];
+        final prevEndsDigit = _isAsciiDigitCodeUnit(prev.codeUnitAt(prev.length - 1));
+        final currStartsDigit = _isAsciiDigitCodeUnit(current.codeUnitAt(0));
+        if (prevEndsDigit && currStartsDigit) {
+          buffer.write(' ');
+        }
+      }
+      buffer.write(current);
+    }
+
+    final compact = buffer.toString();
+    final compactPlaceholders = <String>{
+      'comprageneral',
+      'otrocomercio',
+      'comercionoespecificado',
+      'comerciodesconocido',
+      'comercio',
+      'varios',
+      'gastogeneral',
+      'sincomercio',
+      'sinnombre',
+    };
+    if (compactPlaceholders.contains(compact)) return '';
+    return compact;
   }
 
   /// Formatea el nombre del comercio para mostrarlo limpio en la interfaz (sin RIF ni sufijos fiscales).

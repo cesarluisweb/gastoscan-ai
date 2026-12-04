@@ -23,7 +23,15 @@ test('Normalización de producto y comercio en paridad con Flutter', () => {
 
     assert.equal(normalizeCommerce('FARMATODO, C.A. J-00020200-1'), 'farmatodo');
     assert.equal(normalizeCommerce('Farmatodo C.C.'), 'farmatodo');
-    assert.equal(normalizeCommerce("Automercados Plaza's, C.A."), 'automercado plaza');
+    assert.equal(normalizeCommerce('Farma Todo'), 'farmatodo');
+    assert.equal(normalizeCommerce('Newmarket'), 'newmarket');
+    assert.equal(normalizeCommerce('New Market'), 'newmarket');
+    assert.equal(normalizeCommerce('INVERSIONES NEW MARKET, C.A.'), 'newmarket');
+    assert.equal(normalizeCommerce('E.P.A.'), 'epa');
+    assert.equal(normalizeCommerce('EPA'), 'epa');
+    assert.equal(normalizeCommerce('Calle 12 3'), 'calle12 3');
+    assert.equal(normalizeCommerce('Calle 1 23'), 'calle1 23');
+    assert.equal(normalizeCommerce("Automercados Plaza's, C.A."), 'automercadoplaza');
     assert.equal(normalizeCommerce('Compra general'), '');
     assert.equal(formatCommerceDisplay('FARMATODO, C.A. J-00020200-1'), 'Farmatodo');
 });

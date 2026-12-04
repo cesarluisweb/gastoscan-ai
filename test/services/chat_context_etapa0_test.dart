@@ -530,5 +530,107 @@ void main() {
         '2026-11-27',
       );
     });
+
+    test('unifica variantes de comercio ("Newmarket" vs "New Market") en top_comercios y ultimas_compras, y prorratea totales_categoria por ítems', () {
+      final gastos = [
+        _makeGasto(
+          id: 1,
+          fecha: '2026-11-10',
+          comercio: 'Newmarket',
+          totalCents: 3000,
+          categoria: 'Alimentación',
+          items: [
+            ItemGastoModel(
+              descripcion: 'Pollo',
+              cantidad: 1,
+              precioUnitario: 2000,
+              total: 2000,
+              categoria: 'Alimentación',
+            ),
+            ItemGastoModel(
+              descripcion: 'Champú',
+              cantidad: 1,
+              precioUnitario: 1000,
+              total: 1000,
+              categoria: 'Higiene',
+            ),
+          ],
+        ),
+        _makeGasto(
+          id: 2,
+          fecha: '2026-11-18',
+          comercio: 'NEWMARKET, C.A. J-40123456-7',
+          totalCents: 2500,
+          categoria: 'Alimentación',
+          items: [
+            ItemGastoModel(
+              descripcion: 'Queso',
+              cantidad: 1,
+              precioUnitario: 2500,
+              total: 2500,
+              categoria: 'Alimentación',
+            ),
+          ],
+        ),
+        _makeGasto(
+          id: 3,
+          fecha: '2026-11-24',
+          comercio: 'New Market',
+          totalCents: 2480,
+          categoria: 'Alimentación',
+          items: [
+            ItemGastoModel(
+              descripcion: 'Pan',
+              cantidad: 1,
+              precioUnitario: 2480,
+              total: 2480,
+              categoria: 'Alimentación',
+            ),
+          ],
+        ),
+      ];
+
+      final snapshot = SavingsHealthCalculator.calculate(
+        presupuestoGeneral: 550,
+        metaAhorro: 50,
+        gastoAcumulado: 79.80,
+        diaActual: 25,
+        diasTotalesMes: 30,
+      );
+      final ctx = ChatContextBuilder.buildSemanticChatContext(
+        gastos: gastos,
+        selectedYear: 2026,
+        selectedMonth: 11,
+        totalMesUsd: 79.80,
+        totalMesUsdt: 79.80,
+        totalMesVes: 3990,
+        tasaCambioVesUsd: 50,
+        tasaCambioVesEur: 54,
+        tasaCambioVesUsdt: 50,
+        presupuestoGeneral: 550,
+        metaAhorro: 50,
+        monedaPresupuesto: 'USD',
+        monedaPrincipal: 'USD',
+        presupuestosPorCategoria: const {},
+        savingsSnapshot: snapshot,
+        shoppingItems: const [],
+        selection: const ChatSignalSelection.all(),
+        currentDate: DateTime(2026, 11, 25),
+      );
+
+      final topComercios = ctx['top_comercios'] as List;
+      expect(topComercios.length, 1);
+      expect(topComercios.first['comercio'], 'Newmarket');
+      expect(topComercios.first['visitas'], 3);
+      expect(topComercios.first['total_usd'], 79.80);
+
+      final ultimas = ctx['ultimas_compras'] as List;
+      expect(ultimas.every((u) => u['comercio'] == 'Newmarket'), isTrue);
+
+      final totCat = ctx['totales_categoria'] as Map<String, dynamic>;
+      // $20 + $25 + $24.80 = $69.80 en Alimentación; $10.00 en Higiene (idéntico a Distribución de Gastos)
+      expect(totCat['Alimentación'], 69.80);
+      expect(totCat['Higiene'], 10.00);
+    });
   });
 }

@@ -1,6 +1,8 @@
+import '../core/constants/app_constants.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/models/gasto_model.dart';
 import '../data/models/shopping_item_model.dart';
+import '../domain/finance/periodo_observado.dart';
 import '../domain/finance/savings_health_models.dart';
 import 'chat_signal_selector.dart';
 
@@ -104,25 +106,37 @@ class ChatContextBuilder {
     required int selectedMonth,
     required int cantidadComprasMes,
     required SavingsHealthSnapshot savingsSnapshot,
+    PeriodoObservado? periodoObservado,
+    PeriodoObservado? periodoObservadoMesAnterior,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
     final isCurrentMonth =
         selectedYear == vetNow.year && selectedMonth == vetNow.month;
-    final diasTotalesMes = DateTime(selectedYear, selectedMonth + 1, 0).day;
-    final diasTranscurridos =
-        isCurrentMonth ? vetNow.day.clamp(1, diasTotalesMes) : diasTotalesMes;
-    final diasRestantes = isCurrentMonth
-        ? (diasTotalesMes - diasTranscurridos).clamp(0, diasTotalesMes)
+    final diasTotalesMes = periodoObservado != null
+        ? periodoObservado.diasTotalesMes
+        : DateTime(selectedYear, selectedMonth + 1, 0).day;
+    final diasTranscurridos = periodoObservado != null
+        ? periodoObservado.diasObservados
+        : (isCurrentMonth ? vetNow.day.clamp(1, diasTotalesMes) : diasTotalesMes);
+    final diasRestantes = periodoObservado != null
+        ? periodoObservado.diasRestantesFuturos
+        : (isCurrentMonth
+            ? (diasTotalesMes - diasTranscurridos).clamp(0, diasTotalesMes)
+            : 0);
+    final porcentajeMes = diasTotalesMes > 0
+        ? ((diasTranscurridos / diasTotalesMes) * 100).round().clamp(0, 100)
         : 0;
-    final porcentajeMes =
-        ((diasTranscurridos / diasTotalesMes) * 100).round().clamp(0, 100);
-    final gastoDiarioPromedio = diasTranscurridos > 0
-        ? savingsSnapshot.gastoAcumulado / diasTranscurridos
-        : 0.0;
+    final double gastoDiarioPromedio = periodoObservado != null
+        ? savingsSnapshot.gastoDiarioPromedio
+        : (diasTranscurridos > 0
+            ? savingsSnapshot.gastoAcumulado / diasTranscurridos
+            : 0.0);
 
     String? motivoSinProyeccion;
-    if (!isCurrentMonth) {
+    if (periodoObservado != null) {
+      motivoSinProyeccion = periodoObservado.motivoSinProyeccion;
+    } else if (!isCurrentMonth) {
       motivoSinProyeccion = 'mes_cerrado';
     } else if (diasTranscurridos <= minDaysForReliableProjection) {
       motivoSinProyeccion = 'inicio_de_mes';
@@ -132,10 +146,15 @@ class ChatContextBuilder {
 
     final bool proyeccionConfiable = motivoSinProyeccion == null;
     final double? gastoProyectadoFinMes = proyeccionConfiable
-        ? double.parse((gastoDiarioPromedio * diasTotalesMes).toStringAsFixed(2))
+        ? double.parse(
+            (periodoObservado != null
+                    ? savingsSnapshot.gastoProyectadoFinDeMes
+                    : (gastoDiarioPromedio * diasTotalesMes))
+                .toStringAsFixed(2),
+          )
         : null;
 
-    return {
+    final map = <String, dynamic>{
       'fecha_hoy_ve': formatIsoDate(vetNow),
       'periodo_consultado': formatYearMonth(selectedYear, selectedMonth),
       'es_mes_actual': isCurrentMonth,
@@ -152,6 +171,25 @@ class ChatContextBuilder {
       'gasto_proyectado_fin_mes': gastoProyectadoFinMes,
       'motivo_sin_proyeccion': motivoSinProyeccion,
     };
+
+    if (periodoObservado != null) {
+      map['es_mes_parcial'] = periodoObservado.esMesParcial;
+      map['dias_observados'] = periodoObservado.diasObservados;
+      final inicioObs = periodoObservado.inicioObservacion;
+      if (inicioObs != null) {
+        map['inicio_observacion'] = formatIsoDate(inicioObs);
+      }
+    }
+
+    if (periodoObservadoMesAnterior != null) {
+      final comparable = periodoObservadoMesAnterior.esComparableComoMesAnterior;
+      map['comparativa_disponible'] = comparable;
+      if (!comparable) {
+        map['motivo_sin_comparativa'] = 'mes_anterior_parcial';
+      }
+    }
+
+    return map;
   }
 
   static String _cleanDisplayProductName(String rawName) {
@@ -230,22 +268,116 @@ class ChatContextBuilder {
     }).toList();
   }
 
+  /// Construye un mapa determinista `normKey -> nombre visible canónico` eligiendo
+  /// la grafía formateada más frecuente del usuario (desempate por compra más reciente).
+  static Map<String, String> buildCanonicalCommerceDisplayMap(
+    List<GastoModel> gastos,
+  ) {
+    final Map<String, Map<String, _CommerceDisplayVariant>> variantsByNorm = {};
+
+    for (final g in gastos) {
+      final normKey = DatabaseHelper.normalizeCommerce(g.comercio);
+      if (normKey.isEmpty) continue;
+      final formatted = DatabaseHelper.formatCommerceDisplay(g.comercio);
+      final lower = formatted.toLowerCase();
+      if (formatted.isEmpty || lower == 'otro comercio' || lower == 'varios') {
+        continue;
+      }
+
+      final variants = variantsByNorm.putIfAbsent(normKey, () => {});
+      final existing = variants[formatted];
+      if (existing == null) {
+        variants[formatted] = _CommerceDisplayVariant(
+          display: formatted,
+          count: 1,
+          latestFecha: g.fecha,
+        );
+      } else {
+        existing.count += 1;
+        if (g.fecha.compareTo(existing.latestFecha) > 0) {
+          existing.latestFecha = g.fecha;
+        }
+      }
+    }
+
+    final Map<String, String> result = {};
+    for (final entry in variantsByNorm.entries) {
+      final list = entry.value.values.toList()
+        ..sort((a, b) {
+          final byCount = b.count.compareTo(a.count);
+          if (byCount != 0) return byCount;
+          final byDate = b.latestFecha.compareTo(a.latestFecha);
+          if (byDate != 0) return byDate;
+          return a.display.compareTo(b.display);
+        });
+      if (list.isNotEmpty) {
+        result[entry.key] = list.first.display;
+      }
+    }
+    return result;
+  }
+
+  /// Resuelve el nombre visible unificado de un comercio según el mapa canónico del período.
+  static String resolveCommerceDisplay(
+    String rawComercio,
+    Map<String, String> canonicalDisplayMap,
+  ) {
+    final normKey = DatabaseHelper.normalizeCommerce(rawComercio);
+    if (normKey.isNotEmpty && canonicalDisplayMap.containsKey(normKey)) {
+      return canonicalDisplayMap[normKey]!;
+    }
+    final trimmed = rawComercio.trim();
+    return trimmed.isNotEmpty ? trimmed : 'Compra general';
+  }
+
+  /// Calcula los totales acumulados por categoría en USD replicando exactamente el
+  /// prorrateo por ítems de `DatabaseHelper.getCategoryTotals` (`Distribución de Gastos`).
+  static Map<String, double> buildCategoryTotalsUsd(List<GastoModel> gastos) {
+    final Map<String, double> categoryMap = {};
+    for (final g in gastos) {
+      final double targetTotal = g.totalUsd / 100.0;
+      final String gastoCat = AppConstants.normalizarCategoria(g.categoria);
+      if (g.items.isEmpty) {
+        categoryMap[gastoCat] = (categoryMap[gastoCat] ?? 0.0) + targetTotal;
+      } else {
+        double sumItems = 0.0;
+        for (final item in g.items) {
+          sumItems += item.total / 100.0;
+        }
+        for (final item in g.items) {
+          final rawItemCat = item.categoria.trim();
+          final cat = AppConstants.normalizarCategoria(
+            rawItemCat.isNotEmpty ? rawItemCat : gastoCat,
+          );
+          final itemTotal = item.total / 100.0;
+          final ratio =
+              sumItems > 0 ? (itemTotal / sumItems) : (1.0 / g.items.length);
+          final allocated = ratio * targetTotal;
+          categoryMap[cat] = (categoryMap[cat] ?? 0.0) + allocated;
+        }
+      }
+    }
+    return categoryMap;
+  }
+
   /// Construye el top de comercios del mes ordenados por `total_usd` descendente.
   static List<Map<String, dynamic>> buildTopComercios(
     List<GastoModel> gastos, {
     int limit = 3,
   }) {
+    final canonicalDisplayMap = buildCanonicalCommerceDisplayMap(gastos);
     final Map<String, Map<String, dynamic>> comerciosMap = {};
 
     for (final g in gastos) {
-      final comName = DatabaseHelper.formatCommerceDisplay(g.comercio);
+      final normKey = DatabaseHelper.normalizeCommerce(g.comercio);
+      if (normKey.isEmpty) continue;
+      final comName = canonicalDisplayMap[normKey] ??
+          DatabaseHelper.formatCommerceDisplay(g.comercio);
       final lower = comName.toLowerCase();
       if (comName.isEmpty || lower == 'varios' || lower == 'otro comercio') {
         continue;
       }
-      final normKey = DatabaseHelper.normalizeCommerce(comName);
-      final key = normKey.isNotEmpty ? normKey : lower;
-      final entry = comerciosMap[key] ??
+      final entry = comerciosMap[normKey] ??
           {
             'comercio': comName,
             'visitas': 0,
@@ -253,7 +385,7 @@ class ChatContextBuilder {
           };
       entry['visitas'] = (entry['visitas'] as int) + 1;
       entry['total_usd'] = (entry['total_usd'] as double) + (g.totalUsd / 100.0);
-      comerciosMap[key] = entry;
+      comerciosMap[normKey] = entry;
     }
 
     final sorted = comerciosMap.values.toList()
@@ -291,6 +423,8 @@ class ChatContextBuilder {
     required List<ShoppingItemModel> shoppingItems,
     required ChatSignalSelection selection,
     Map<String, dynamic>? hiddenSignalsJson,
+    PeriodoObservado? periodoObservado,
+    PeriodoObservado? periodoObservadoMesAnterior,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
@@ -299,15 +433,15 @@ class ChatContextBuilder {
       selectedMonth: selectedMonth,
       cantidadComprasMes: gastos.length,
       savingsSnapshot: savingsSnapshot,
+      periodoObservado: periodoObservado,
+      periodoObservadoMesAnterior: periodoObservadoMesAnterior,
       currentDate: vetNow,
     );
 
-    // 1. Totales acumulados por categoría en USD
-    final Map<String, double> totalesCategoria = {};
-    for (final g in gastos) {
-      totalesCategoria[g.categoria] =
-          (totalesCategoria[g.categoria] ?? 0.0) + (g.totalUsd / 100.0);
-    }
+    // 1. Totales acumulados por categoría en USD (prorrateo por ítems alineado con Distribución de Gastos)
+    final Map<String, double> totalesCategoria = buildCategoryTotalsUsd(gastos);
+    final Map<String, String> canonicalCommerceMap =
+        buildCanonicalCommerceDisplayMap(gastos);
 
     // 2. Top 10 productos normalizados (AI-06) ordenados por impacto en USD
     final top10Productos = buildTopProducts(
@@ -316,14 +450,14 @@ class ChatContextBuilder {
       includeQuantity: true,
     );
 
-    // 3. Últimas 5 compras del mes
+    // 3. Últimas 5 compras del mes (con comercio unificado al nombre canónico del período)
     final sortedGastos = List<GastoModel>.from(gastos)
       ..sort((a, b) => b.fecha.compareTo(a.fecha));
     final ultimasCompras = sortedGastos
         .take(5)
         .map((g) => {
               'fecha': g.fecha,
-              'comercio': g.comercio,
+              'comercio': resolveCommerceDisplay(g.comercio, canonicalCommerceMap),
               'categoria': g.categoria,
               'moneda': g.moneda,
               'monto_original':
@@ -353,10 +487,18 @@ class ChatContextBuilder {
 
     final bool proyeccionConfiable =
         temporalContext['proyeccion_confiable'] == true;
-    final String estadoMetaEfectivo = (!proyeccionConfiable &&
-            savingsSnapshot.status == SavingsGoalStatus.enRiesgo)
-        ? SavingsGoalStatus.protegida.name
-        : savingsSnapshot.status.name;
+    final String estadoMetaEfectivo;
+    if (periodoObservado != null &&
+        !proyeccionConfiable &&
+        savingsSnapshot.status != SavingsGoalStatus.sinMeta &&
+        savingsSnapshot.status != SavingsGoalStatus.comprometida) {
+      estadoMetaEfectivo = SavingsGoalStatus.indeterminado.name;
+    } else if (!proyeccionConfiable &&
+        savingsSnapshot.status == SavingsGoalStatus.enRiesgo) {
+      estadoMetaEfectivo = SavingsGoalStatus.protegida.name;
+    } else {
+      estadoMetaEfectivo = savingsSnapshot.status.name;
+    }
 
     final contextMap = <String, dynamic>{
       'fecha_hoy': formatIsoDate(vetNow),
@@ -420,4 +562,16 @@ class ChatContextBuilder {
 
     return contextMap;
   }
+}
+
+class _CommerceDisplayVariant {
+  final String display;
+  int count;
+  String latestFecha;
+
+  _CommerceDisplayVariant({
+    required this.display,
+    required this.count,
+    required this.latestFecha,
+  });
 }

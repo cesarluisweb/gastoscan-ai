@@ -201,9 +201,29 @@ export function isTaxItem(descripcion) {
     );
 }
 
+const COMPACT_COMMERCE_PLACEHOLDERS = new Set([
+    'comprageneral',
+    'otrocomercio',
+    'comercionoespecificado',
+    'comerciodesconocido',
+    'comercio',
+    'varios',
+    'gastogeneral',
+    'sincomercio',
+    'sinnombre',
+]);
+
+function isAsciiDigitChar(ch) {
+    if (!ch) return false;
+    const code = ch.charCodeAt(0);
+    return code >= 0x30 && code <= 0x39;
+}
+
 /**
  * Normaliza el nombre de un comercio para comparaciones deterministas:
- * minúsculas, sin acentos, sin RIF y sin sufijos societarios o de centro comercial (C.A., S.A., C.C.).
+ * minúsculas, sin acentos, sin RIF, sin sufijos societarios o de centro comercial (C.A., S.A., C.C.)
+ * y colapsando espacios entre palabras alfabéticas ("New Market" === "Newmarket", "E.P.A." === "EPA"),
+ * conservando separación únicamente entre dígitos adyacentes.
  */
 export function normalizeCommerce(text) {
     if (!text) return '';
@@ -245,9 +265,24 @@ export function normalizeCommerce(text) {
         });
 
     const filtered = words.filter((w) => !COMMERCE_NOISE_TOKENS.has(w));
-    const result = (filtered.length > 0 ? filtered : words).join(' ').trim();
-    if (GENERIC_COMMERCE_PLACEHOLDERS.has(result)) return '';
-    return result;
+    const effectiveWords = filtered.length > 0 ? filtered : words;
+    const spacedResult = effectiveWords.join(' ').trim();
+    if (GENERIC_COMMERCE_PLACEHOLDERS.has(spacedResult)) return '';
+
+    let compact = '';
+    for (let i = 0; i < effectiveWords.length; i++) {
+        const current = effectiveWords[i];
+        if (i > 0) {
+            const prev = effectiveWords[i - 1];
+            if (isAsciiDigitChar(prev[prev.length - 1]) && isAsciiDigitChar(current[0])) {
+                compact += ' ';
+            }
+        }
+        compact += current;
+    }
+
+    if (COMPACT_COMMERCE_PLACEHOLDERS.has(compact)) return '';
+    return compact;
 }
 
 /**

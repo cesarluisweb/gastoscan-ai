@@ -833,5 +833,136 @@ void main() {
         isTrue,
       );
     });
+
+    test('unifica Newmarket/New Market en gastos_hormiga y alinea categorías con Distribución de Gastos en insight_inicio y comparativa mensual', () async {
+      final fakeDb = FakeDbForSignals()
+        ..prevMonthGastos = [
+          GastoModel(
+            id: 90,
+            uuid: 'prev-1',
+            fecha: '2026-10-10',
+            comercio: 'Unicasa',
+            moneda: 'USD',
+            totalOriginal: 5000,
+            totalUsd: 5000,
+            categoria: 'Alimentación',
+            creadoEn: '2026-10-10T10:00:00',
+          ),
+        ];
+
+      final gastos = [
+        // Factura mixta en Newmarket: cabecera Alimentación ($100), pero $70 Alimentación + $30 Salud
+        GastoModel(
+          id: 1,
+          uuid: 'mix-1',
+          fecha: '2026-11-05',
+          comercio: 'Newmarket',
+          moneda: 'USD',
+          totalOriginal: 10000,
+          totalUsd: 10000,
+          categoria: 'Alimentación',
+          creadoEn: '2026-11-05T10:00:00',
+          items: [
+            ItemGastoModel(
+              descripcion: 'Mercado semanal',
+              cantidad: 1,
+              precioUnitario: 7000,
+              total: 7000,
+              categoria: 'Alimentación',
+            ),
+            ItemGastoModel(
+              descripcion: 'Vitaminas',
+              cantidad: 1,
+              precioUnitario: 3000,
+              total: 3000,
+              categoria: 'Salud',
+            ),
+          ],
+        ),
+        // 4 compras hormiga (< $10): 2 con "Compra general" (no debe salir "Otro comercio"), 1 "Newmarket" y 1 "New Market" (suman 2 visitas unificadas)
+        GastoModel(
+          id: 2,
+          uuid: 'ant-1',
+          fecha: '2026-11-06',
+          comercio: 'Newmarket',
+          moneda: 'USD',
+          totalOriginal: 600,
+          totalUsd: 600,
+          categoria: 'Alimentación',
+          creadoEn: '2026-11-06T10:00:00',
+        ),
+        GastoModel(
+          id: 3,
+          uuid: 'ant-2',
+          fecha: '2026-11-07',
+          comercio: 'New Market',
+          moneda: 'USD',
+          totalOriginal: 700,
+          totalUsd: 700,
+          categoria: 'Alimentación',
+          creadoEn: '2026-11-07T10:00:00',
+        ),
+        GastoModel(
+          id: 4,
+          uuid: 'ant-3',
+          fecha: '2026-11-08',
+          comercio: 'Compra general',
+          moneda: 'USD',
+          totalOriginal: 500,
+          totalUsd: 500,
+          categoria: 'Otros',
+          creadoEn: '2026-11-08T10:00:00',
+        ),
+        GastoModel(
+          id: 5,
+          uuid: 'ant-4',
+          fecha: '2026-11-09',
+          comercio: 'Varios',
+          moneda: 'USD',
+          totalOriginal: 500,
+          totalUsd: 500,
+          categoria: 'Otros',
+          creadoEn: '2026-11-09T10:00:00',
+        ),
+      ];
+
+      final signals = await AiInsightService.computeHiddenSignals(
+        gastos: gastos,
+        selectedYear: 2026,
+        selectedMonth: 11,
+        totalMesUsd: 123.0,
+        totalMesUsdt: 123.0,
+        currentDate: DateTime(2026, 11, 15),
+        dbHelper: fakeDb,
+      );
+
+      expect(signals.antExpenses, isNotNull);
+      expect(signals.antExpenses!['comercio_mas_repetido'], 'Newmarket');
+
+      // Alimentación real por ítems: $70 + $6 + $7 = $83.00 (no $113.00 de cabecera) vs $50.00 oct (+66%)
+      expect(signals.prevMonthComparison, isNotNull);
+      final spike = signals.prevMonthComparison!['categoria_en_alza'] as Map<String, dynamic>;
+      expect(spike['categoria'], 'Alimentación');
+      expect(spike['actual_usd'], 83.0);
+
+      final compact = AiInsightService.buildCompactContextForGemini(
+        gastos: gastos,
+        totalMesUsd: 123.0,
+        presupuestoUsd: 500.0,
+        metaAhorroUsd: 0.0,
+        monedaLente: 'USD',
+        now: DateTime(2026, 11, 15),
+        hiddenSignals: signals,
+      );
+      final catMap = compact['totales_categoria_usd'] as Map<String, dynamic>;
+      expect(catMap['Alimentación'], 83.0);
+      expect(catMap['Salud'], 30.0);
+      expect(catMap['Otros'], 10.0);
+
+      final topCom = compact['top_comercios'] as List;
+      expect(topCom.length, 1);
+      expect(topCom.first['comercio'], 'Newmarket');
+      expect(topCom.first['visitas'], 3);
+    });
   });
 }

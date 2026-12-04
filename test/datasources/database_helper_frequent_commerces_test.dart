@@ -64,12 +64,28 @@ void main() {
         totalOriginal: 2000,
         totalUsd: 2000,
       );
+      await harness.insertGastoFixture(
+        uuid: 'fc-4',
+        fecha: '2026-11-12',
+        comercio: 'Newmarket',
+        moneda: 'USD',
+        totalOriginal: 1200,
+        totalUsd: 1200,
+      );
+      await harness.insertGastoFixture(
+        uuid: 'fc-5',
+        fecha: '2026-11-29',
+        comercio: 'New Market',
+        moneda: 'USD',
+        totalOriginal: 1800,
+        totalUsd: 1800,
+      );
 
       final result = await harness.dbHelper.getFrequentCommerces(
         referenceDate: refDate,
       );
 
-      expect(result, equals(['Farmatodo', 'Excelsior Gama']));
+      expect(result, equals(['New Market', 'Farmatodo', 'Excelsior Gama']));
     });
 
     test('2. Excluye nombres genericos, vacios y gastos eliminados logicamente', () async {

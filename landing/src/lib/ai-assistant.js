@@ -605,12 +605,28 @@ export function buildSemanticChatContext({
     const tasaEur = Number(liveRates?.eur || 0);
     const tasaUsdt = Number(liveRates?.usdt || 0);
 
-    // 1. Totales acumulados por categoría en USD
+    // 1. Totales acumulados por categoría en USD (prorrateo por ítems en paridad con Distribución de Gastos)
     const totalesCategoriaRaw = {};
     for (const g of list) {
-        const cat = normalizarCategoriaCanonica(g.categoria);
-        const usd = Number(g.total_usd || 0) / 100.0;
-        totalesCategoriaRaw[cat] = (totalesCategoriaRaw[cat] || 0) + usd;
+        const targetTotal = Number(g.total_usd || 0) / 100.0;
+        const gastoCat = normalizarCategoriaCanonica(g.categoria);
+        const items = Array.isArray(g.items) ? g.items : [];
+        if (items.length === 0) {
+            totalesCategoriaRaw[gastoCat] = (totalesCategoriaRaw[gastoCat] || 0) + targetTotal;
+        } else {
+            let sumItems = 0;
+            for (const it of items) {
+                sumItems += Number(it?.total || 0) / 100.0;
+            }
+            for (const it of items) {
+                const rawItemCat = typeof it?.categoria === 'string' ? it.categoria.trim() : '';
+                const cat = normalizarCategoriaCanonica(rawItemCat || gastoCat);
+                const itTotal = Number(it?.total || 0) / 100.0;
+                const ratio = sumItems > 0 ? (itTotal / sumItems) : (1.0 / items.length);
+                const allocated = ratio * targetTotal;
+                totalesCategoriaRaw[cat] = (totalesCategoriaRaw[cat] || 0) + allocated;
+            }
+        }
     }
     const totalesCategoria = {};
     for (const [k, v] of Object.entries(totalesCategoriaRaw)) {
@@ -679,13 +695,59 @@ export function buildSemanticChatContext({
             veces_comprado: p.veces_comprado,
         }));
 
-    // 2.1 Top 3 comercios del mes
+    // 2.1 Mapa canónico de comercios (grafía formateada más frecuente, desempate por compra más reciente)
+    const variantsByNorm = new Map();
+    for (const g of list) {
+        const normKey = normalizeCommerce(g.comercio);
+        if (!normKey) continue;
+        const formatted = formatCommerceDisplay(g.comercio);
+        const lower = formatted.toLowerCase();
+        if (!formatted || lower === 'varios' || lower === 'otro comercio') continue;
+        let variants = variantsByNorm.get(normKey);
+        if (!variants) {
+            variants = new Map();
+            variantsByNorm.set(normKey, variants);
+        }
+        const fechaStr = String(g.fecha || '');
+        const existingVar = variants.get(formatted);
+        if (!existingVar) {
+            variants.set(formatted, { display: formatted, count: 1, latestFecha: fechaStr });
+        } else {
+            existingVar.count += 1;
+            if (fechaStr.localeCompare(existingVar.latestFecha) > 0) {
+                existingVar.latestFecha = fechaStr;
+            }
+        }
+    }
+    const canonicalCommerceMap = new Map();
+    for (const [normKey, variants] of variantsByNorm.entries()) {
+        const sortedVars = Array.from(variants.values()).sort(
+            (a, b) =>
+                (b.count - a.count) ||
+                b.latestFecha.localeCompare(a.latestFecha) ||
+                a.display.localeCompare(b.display)
+        );
+        if (sortedVars.length > 0) {
+            canonicalCommerceMap.set(normKey, sortedVars[0].display);
+        }
+    }
+    const resolveCommerceDisplay = (rawComercio) => {
+        const normKey = normalizeCommerce(rawComercio);
+        if (normKey && canonicalCommerceMap.has(normKey)) {
+            return canonicalCommerceMap.get(normKey);
+        }
+        const trimmed = String(rawComercio || '').trim();
+        return trimmed || 'Compra general';
+    };
+
+    // 2.2 Top 3 comercios del mes unificados
     const comerciosMap = new Map();
     for (const g of list) {
-        const comName = formatCommerceDisplay(g.comercio);
+        const normKey = normalizeCommerce(g.comercio);
+        if (!normKey) continue;
+        const comName = canonicalCommerceMap.get(normKey) || formatCommerceDisplay(g.comercio);
         const lower = comName.toLowerCase();
         if (!comName || lower === 'varios' || lower === 'otro comercio') continue;
-        const normKey = normalizeCommerce(comName) || lower;
         const entry = comerciosMap.get(normKey) || { comercio: comName, visitas: 0, total_usd: 0 };
         entry.visitas += 1;
         entry.total_usd += Number(g.total_usd || 0) / 100.0;
@@ -700,13 +762,13 @@ export function buildSemanticChatContext({
             total_usd: Number(c.total_usd.toFixed(2)),
         }));
 
-    // 3. Últimas 5 compras del mes ordenadas por fecha descendente (comparador defensivo)
+    // 3. Últimas 5 compras del mes ordenadas por fecha descendente (con comercio canónico unificado)
     const ultimasCompras = [...list]
         .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')))
         .slice(0, 5)
         .map((g) => ({
             fecha: String(g.fecha || ''),
-            comercio: String(g.comercio || 'Compra general'),
+            comercio: resolveCommerceDisplay(g.comercio),
             categoria: normalizarCategoriaCanonica(g.categoria),
             moneda: normalizarMoneda(g.moneda, 'USD'),
             monto_original: Number((Number(g.total_original || 0) / 100.0).toFixed(2)),

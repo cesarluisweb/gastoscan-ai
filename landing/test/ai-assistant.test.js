@@ -446,3 +446,59 @@ test('AI-11 Etapa 0 Web: paridad de selector, proyección confiable, normalizaci
     assert.equal(tCerrado.motivo_sin_proyeccion, 'mes_cerrado');
     assert.equal(tCerrado.gasto_proyectado_fin_mes, null);
 });
+
+test('buildSemanticChatContext unifica Newmarket y New Market y prorratea totales_categoria por ítems', () => {
+    const gastos = [
+        {
+            fecha: '2026-11-10',
+            comercio: 'Newmarket',
+            categoria: 'Alimentación',
+            moneda: 'USD',
+            total_original: 3000,
+            total_usd: 3000,
+            items: [
+                { descripcion: 'Pollo', cantidad: 1, total: 2000, categoria: 'Alimentación' },
+                { descripcion: 'Champú', cantidad: 1, total: 1000, categoria: 'Higiene' },
+            ],
+        },
+        {
+            fecha: '2026-11-18',
+            comercio: 'NEWMARKET, C.A. J-40123456-7',
+            categoria: 'Alimentación',
+            moneda: 'USD',
+            total_original: 2500,
+            total_usd: 2500,
+            items: [
+                { descripcion: 'Queso', cantidad: 1, total: 2500, categoria: 'Alimentación' },
+            ],
+        },
+        {
+            fecha: '2026-11-24',
+            comercio: 'New Market',
+            categoria: 'Alimentación',
+            moneda: 'USD',
+            total_original: 2480,
+            total_usd: 2480,
+            items: [
+                { descripcion: 'Pan', cantidad: 1, total: 2480, categoria: 'Alimentación' },
+            ],
+        },
+    ];
+
+    const ctx = buildSemanticChatContext({
+        gastos,
+        presupuesto: { general: 550, meta_ahorro: 50, moneda: 'USD', categorias: {} },
+        liveRates: LIVE_RATES,
+        selectedYear: 2026,
+        selectedMonth: 11,
+        todayCaracasIso: '2026-11-25',
+    });
+
+    assert.equal(ctx.top_comercios.length, 1);
+    assert.equal(ctx.top_comercios[0].comercio, 'Newmarket');
+    assert.equal(ctx.top_comercios[0].visitas, 3);
+    assert.equal(ctx.top_comercios[0].total_usd, 79.8);
+    assert.equal(ctx.ultimas_compras.every((u) => u.comercio === 'Newmarket'), true);
+    assert.equal(ctx.totales_categoria['Alimentación'], 69.8);
+    assert.equal(ctx.totales_categoria['Higiene'], 10);
+});
