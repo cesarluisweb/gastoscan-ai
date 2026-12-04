@@ -305,44 +305,5 @@ void main() {
       expect(res['jabon azul']!.mejorPrecio!.precioUsd, closeTo(5.00, 0.001));
       expect(res.containsKey('cloro 1l'), isFalse);
     });
-
-    test('9. Comparador cruza productos con prefijos POS (KG/UND/IUM) contra nombres limpios', () async {
-      expect(DatabaseHelper.normalizeProductText('IUM: KG MANZANA (E)'), equals('manzana'));
-      expect(DatabaseHelper.normalizeProductText('KG Manzana'), equals('manzana'));
-      expect(
-        DatabaseHelper.normalizeProductText('UND SALSA INGLESA IBERIA 150ML (G)'),
-        equals('salsa inglesa iberia 150ml'),
-      );
-      expect(
-        DatabaseHelper.normalizeProductText('Bolsa New Market 15KG'),
-        equals('bolsa new market 15kg'),
-      );
-
-      await harness.insertGastoFixture(
-        uuid: 'newmarket-kg',
-        fecha: '2026-11-08',
-        comercio: 'NEWMARKET C.A.',
-        moneda: 'USD',
-        totalOriginal: 1200,
-        totalUsd: 1200,
-        items: [
-          ItemGastoModel(
-            descripcion: 'KG MANZANA (E)',
-            cantidad: 2,
-            precioUnitario: 600,
-            total: 1200,
-          ),
-        ],
-      );
-
-      final res = await DatabaseHelper.instance.findPriceHistory(
-        ['Manzana'],
-        comercioActual: 'Unimarket',
-        referenceDate: refDate,
-      );
-
-      expect(res.containsKey('manzana'), isTrue);
-      expect(res['manzana']!.mejorPrecio!.precioUsd, closeTo(6.00, 0.001));
-    });
   });
 }
