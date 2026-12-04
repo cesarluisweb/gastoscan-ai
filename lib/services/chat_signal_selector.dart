@@ -554,7 +554,7 @@ class ChatSignalSelector {
     // no cargar resúmenes históricos salvo que sea una pregunta.
     if (!isQuestion &&
         _recordExpenseVerb.hasMatch(normalized) &&
-        !wantsPrevMonth &&
+        !_prevMonthPattern.hasMatch(normalized) &&
         !wantsPrices &&
         !wantsAnt &&
         !wantsFullAnalysis) {
