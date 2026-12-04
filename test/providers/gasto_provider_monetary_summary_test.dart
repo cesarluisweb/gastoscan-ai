@@ -44,6 +44,16 @@ class FakeMonetaryGastoRepository extends Fake implements GastoRepository {
   Future<Map<String, int>?> obtenerUltimoMesConGastos() async => null;
 
   @override
+  Future<List<String>> obtenerCreadoEnEnRango(String startDateIso, String endDateIso) async =>
+      testGastos.map((g) => g.creadoEn).toList();
+
+  @override
+  Future<bool> tieneGastosActivosAntesDe(int anio, int mes) async => false;
+
+  @override
+  Future<int> obtenerConteoGastosActivos() async => testGastos.length;
+
+  @override
   Future<List<GastoModel>> obtenerGastos() async => testGastos;
 
   @override

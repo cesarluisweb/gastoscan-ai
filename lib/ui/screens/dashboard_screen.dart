@@ -16,6 +16,7 @@ import '../../services/ai_insight_service.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/update_service.dart';
 import '../widgets/summary_card.dart';
+import '../widgets/budget_bottom_sheet.dart';
 import '../widgets/category_chart.dart';
 import '../widgets/expense_card.dart';
 import '../widgets/pending_expense_card.dart';
@@ -188,6 +189,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       totalMesUsdt: totalMesUsdt,
       currentDate: effectiveNow,
       dbHelper: widget.dbHelper,
+      periodoObservadoMesAnterior: gastoProvider.periodoObservadoMesAnterior,
     );
 
     if (!mounted || requestId != _insightRequestId) return;
@@ -632,6 +634,148 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 );
               },
             ),
+            if (gastoProvider.presupuestoPropuesto != null) ...[
+              Builder(
+                builder: (bannerContext) {
+                  final propuesta = gastoProvider.presupuestoPropuesto!;
+                  final mesOrigenNombre =
+                      DateFormatter.getMonthName(propuesta.mesOrigen).toLowerCase();
+                  final String tituloBanner = propuesta.general > 0
+                      ? '¿Mantienes tu presupuesto de $mesOrigenNombre (${CurrencyFormatter.formatAmount(propuesta.general, propuesta.moneda)})?'
+                      : '¿Mantienes tus presupuestos de $mesOrigenNombre?';
+
+                  return Container(
+                    key: const Key('budget_proposal_banner'),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFDF5),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.primaryLight, width: 1.2),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  tituloBanner,
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              key: const Key('budget_proposal_dismiss_btn'),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 28,
+                                minHeight: 28,
+                              ),
+                              tooltip: 'Descartar',
+                              onPressed: () {
+                                gastoProvider.descartarPresupuestoPropuesto();
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            ElevatedButton(
+                              key: const Key('budget_proposal_adjust_btn'),
+                              onPressed: () {
+                                BudgetBottomSheet.show(
+                                  bannerContext,
+                                  initialPropuesto: propuesta,
+                                );
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryDark,
+                                foregroundColor: Colors.black,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                minimumSize: const Size(0, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              child: const Text(
+                                'Ajustar',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton(
+                              key: const Key('budget_proposal_keep_btn'),
+                              onPressed: () async {
+                                final ok = await gastoProvider
+                                    .confirmarPresupuestoPropuesto();
+                                if (!mounted || !ok) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Presupuesto aplicado para $mesNombre',
+                                      style: const TextStyle(
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    backgroundColor: AppColors.primaryDark,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: AppColors.surface,
+                                side: const BorderSide(color: AppColors.border),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                minimumSize: const Size(0, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              child: const Text(
+                                'Mantener',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
             SummaryCard(
               totalUsd: gastoProvider.totalMesUsd,
               totalVes: gastoProvider.totalMesVes,
@@ -727,6 +871,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       : null,
                   hiddenSignals: _hiddenSignalsKey == currentInsightKey
                       ? _hiddenSignals
+                      : null,
+                  periodoObservado: gastoProvider.periodoObservado,
+                  savingsSnapshot: gastoProvider.periodoObservado != null
+                      ? gastoProvider.savingsSnapshot
                       : null,
                 ),
                 const SizedBox(height: 16),

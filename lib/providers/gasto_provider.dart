@@ -6,6 +6,7 @@ import '../data/models/gasto_model.dart';
 import '../data/models/item_gasto_model.dart';
 import '../data/repositories/gasto_repository.dart';
 import '../data/datasources/local/database_helper.dart';
+import '../domain/finance/periodo_observado.dart';
 import '../domain/finance/savings_health_models.dart';
 import '../domain/finance/savings_health_calculator.dart';
 import '../services/notification_service.dart';
@@ -15,6 +16,29 @@ import '../services/sync_coordinator.dart';
 import '../services/exchange_rate_service.dart';
 import '../domain/monetary/rate_market.dart';
 import '../domain/monetary/resumen_lente_monetario.dart';
+
+/// Configuración presupuestaria completa proveniente de un mes parcial anterior
+/// que requiere confirmación explícita del usuario antes de aplicarse al mes actual.
+class PresupuestoPropuesto {
+  final int anioOrigen;
+  final int mesOrigen;
+  final double general;
+  final double metaAhorro;
+  final String moneda;
+  final Map<String, double> categorias;
+
+  const PresupuestoPropuesto({
+    required this.anioOrigen,
+    required this.mesOrigen,
+    required this.general,
+    required this.metaAhorro,
+    required this.moneda,
+    required this.categorias,
+  });
+
+  bool get tieneContenido =>
+      general > 0 || metaAhorro > 0 || categorias.isNotEmpty;
+}
 
 class GastoProvider with ChangeNotifier {
   final GastoRepository _repository;
@@ -50,12 +74,22 @@ class GastoProvider with ChangeNotifier {
   double _tasaEur = 0.0;
   bool _hasPendingReplaceBlock = false;
   Map<String, int>? _ultimoMesConGastos;
+  PeriodoObservado? _periodoObservado;
+  PeriodoObservado? _periodoObservadoMesAnterior;
+  PresupuestoPropuesto? _presupuestoPropuesto;
+  DateTime? _nowOverrideForTesting;
   List<String>? _frequentCommercesCache;
   int _frequentCommercesCacheEpoch = 0;
   DateTime _lastUserActivityTime = DateTime.now();
 
   bool get hasPendingReplaceBlock => _hasPendingReplaceBlock;
   Map<String, int>? get ultimoMesConGastos => _ultimoMesConGastos;
+  PeriodoObservado? get periodoObservado => _periodoObservado;
+  PeriodoObservado? get periodoObservadoMesAnterior => _periodoObservadoMesAnterior;
+  PresupuestoPropuesto? get presupuestoPropuesto => _presupuestoPropuesto;
+
+  @visibleForTesting
+  set nowOverrideForTesting(DateTime? value) => _nowOverrideForTesting = value;
 
   void registrarInteraccion() {
     _lastUserActivityTime = DateTime.now();
@@ -169,10 +203,32 @@ class GastoProvider with ChangeNotifier {
       gastoAcumulado = _totalMesUsd;
     }
 
-    final now = DateTime.now();
+    final now = _nowOverrideForTesting ?? DateTime.now();
     final isCurrentMonth = (now.year == _selectedYear && now.month == _selectedMonth);
     final totalDias = DateTime(_selectedYear, _selectedMonth + 1, 0).day;
     final diaActual = isCurrentMonth ? now.day : totalDias;
+
+    final periodo = _periodoObservado;
+    if (periodo != null) {
+      final double gastoEnVentana = periodo.esNormal
+          ? gastoAcumulado
+          : periodo.calcularGastoEnVentana(
+              _gastos,
+              moneda: _monedaPresupuesto,
+              tasaUsd: _tasaUsd,
+              tasaEur: _tasaEur,
+            );
+      return SavingsHealthCalculator.calculate(
+        presupuestoGeneral: _presupuestoGeneral,
+        metaAhorro: _metaAhorro,
+        gastoAcumulado: gastoAcumulado,
+        diaActual: diaActual,
+        diasTotalesMes: totalDias,
+        moneda: _monedaPresupuesto,
+        periodoObservado: periodo,
+        gastoEnVentana: gastoEnVentana,
+      );
+    }
 
     return SavingsHealthCalculator.calculate(
       presupuestoGeneral: _presupuestoGeneral,
@@ -184,6 +240,28 @@ class GastoProvider with ChangeNotifier {
     );
   }
 
+  /// Calcula el gasto dentro de la ventana observada en la moneda del lente activo.
+  double calcularGastoEnVentanaParaLente(
+    String monedaLente, {
+    required double totalMesEnLente,
+    double? tasaUsd,
+    double? tasaEur,
+  }) {
+    final periodo = _periodoObservado;
+    if (periodo == null || periodo.esNormal) {
+      return totalMesEnLente;
+    }
+    if (!periodo.esMesParcial) {
+      return 0.0;
+    }
+    return periodo.calcularGastoEnVentana(
+      _gastos,
+      moneda: monedaLente,
+      tasaUsd: tasaUsd ?? _tasaUsd,
+      tasaEur: tasaEur ?? _tasaEur,
+    );
+  }
+
   GastoProvider({
     GastoRepository? repository,
     SyncService? syncService,
@@ -192,8 +270,87 @@ class GastoProvider with ChangeNotifier {
   })  : _repository = repository ?? GastoRepository(),
         _syncService = syncService ?? SyncService(repository: repository ?? GastoRepository()),
         _syncCoordinator = syncCoordinator ?? SyncCoordinator.instance {
+    _syncCoordinator.stateNotifier.addListener(_onSyncStateChanged);
     if (autoLoad) {
       cargarDatos();
+    }
+  }
+
+  void _onSyncStateChanged() {
+    if (_disposed || _isLoading) return;
+    final periodo = _periodoObservado;
+    if (periodo != null &&
+        periodo.esDesconocido &&
+        _syncCoordinator.lastSuccessfulSync != null) {
+      cargarDatos();
+    }
+  }
+
+  static String _formatIsoDay(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  Future<PeriodoObservado?> _resolverPeriodoObservadoParaMes(
+    int anio,
+    int mes,
+    List<GastoModel> gastosDelMes, {
+    required bool esDesconocido,
+    required DateTime? referenceNow,
+  }) async {
+    try {
+      if (esDesconocido) {
+        return PeriodoObservado.calcular(
+          anio: anio,
+          mes: mes,
+          gastosMes: gastosDelMes,
+          esDesconocido: true,
+          currentDate: referenceNow,
+        );
+      }
+
+      final startMonth = DateTime(anio, mes, 1);
+      final endMonth = DateTime(anio, mes + 1, 0);
+      final mesCandidatesStart = _formatIsoDay(
+        startMonth.subtract(const Duration(days: 1)),
+      );
+      final mesCandidatesEnd = _formatIsoDay(
+        endMonth.add(const Duration(days: 1)),
+      );
+      final prevCandidatesStart = _formatIsoDay(
+        startMonth.subtract(
+          const Duration(days: PeriodoObservado.kMaxBrechaContinuidadDias + 2),
+        ),
+      );
+      final prevCandidatesEnd = _formatIsoDay(
+        startMonth.add(const Duration(days: 1)),
+      );
+
+      final creadoEnMes = await _repository.obtenerCreadoEnEnRango(
+        mesCandidatesStart,
+        mesCandidatesEnd,
+      );
+      final creadoEnAnteriores = await _repository.obtenerCreadoEnEnRango(
+        prevCandidatesStart,
+        prevCandidatesEnd,
+      );
+      final tienePrevios = await _repository.tieneGastosActivosAntesDe(anio, mes);
+
+      return PeriodoObservado.calcular(
+        anio: anio,
+        mes: mes,
+        gastosMes: gastosDelMes,
+        creadoEnCandidatosMes: creadoEnMes,
+        creadoEnCandidatosAnteriores: creadoEnAnteriores,
+        tieneGastosActivosPrevios: tienePrevios,
+        esDesconocido: false,
+        currentDate: referenceNow,
+      );
+    } catch (e) {
+      debugPrint('GastoProvider: Error calculando PeriodoObservado($anio-$mes): $e');
+      return null;
     }
   }
 
@@ -248,6 +405,40 @@ class GastoProvider with ChangeNotifier {
       }
       _gastos = await _repository.obtenerGastosPorMes(_selectedYear, _selectedMonth);
       _ultimoMesConGastos = await _repository.obtenerUltimoMesConGastos();
+
+      try {
+        final user = _syncService.currentUser;
+        final bool sesionAutenticada = user != null && !user.isAnonymous;
+        final int totalActivosLocales = await _repository.obtenerConteoGastosActivos();
+        final bool esDesconocido = sesionAutenticada &&
+            totalActivosLocales == 0 &&
+            _syncCoordinator.lastSuccessfulSync == null;
+
+        _periodoObservado = await _resolverPeriodoObservadoParaMes(
+          _selectedYear,
+          _selectedMonth,
+          _gastos,
+          esDesconocido: esDesconocido,
+          referenceNow: _nowOverrideForTesting,
+        );
+
+        final prevYear = _selectedMonth == 1 ? _selectedYear - 1 : _selectedYear;
+        final prevMonth = _selectedMonth == 1 ? 12 : _selectedMonth - 1;
+        final prevGastos = esDesconocido
+            ? const <GastoModel>[]
+            : await _repository.obtenerGastosPorMes(prevYear, prevMonth);
+        _periodoObservadoMesAnterior = await _resolverPeriodoObservadoParaMes(
+          prevYear,
+          prevMonth,
+          prevGastos,
+          esDesconocido: esDesconocido,
+          referenceNow: _nowOverrideForTesting,
+        );
+      } catch (e) {
+        debugPrint('GastoProvider: Error evaluando periodos observados: $e');
+        _periodoObservado = null;
+        _periodoObservadoMesAnterior = null;
+      }
       
       _resumenUsd = ResumenLenteMonetario.calcular(monedaLente: 'USD', gastos: _gastos);
       _resumenVes = ResumenLenteMonetario.calcular(monedaLente: 'VES', gastos: _gastos);
@@ -269,9 +460,12 @@ class GastoProvider with ChangeNotifier {
       _monedaPresupuesto = await _repository.obtenerMonedaPresupuestoGeneralMes(_selectedYear, _selectedMonth);
       _presupuestosPorCategoria = await _repository.obtenerPresupuestosCategoriasMes(_selectedYear, _selectedMonth);
       _presupuestoEsAdoptado = false;
+      _presupuestoPropuesto = null;
 
       // Si este mes no tiene registros de presupuesto en BD, adoptar en memoria la configuración
-      // del presupuesto más reciente configurado previamente (sin escribir filas fantasmas en SQLite)
+      // del presupuesto más reciente configurado previamente (sin escribir filas fantasmas en SQLite).
+      // Si el mes origen fue un mes parcial tardío (o sin cobertura), exponer como propuesta explícita
+      // en vez de adoptar/consolidar en silencio.
       if (_presupuestoGeneral == 0.0 && _metaAhorro == 0.0 && _presupuestosPorCategoria.isEmpty) {
         final ultimo = await _repository.obtenerUltimoPresupuestoConfigurado(
           antesDeAnio: _selectedYear,
@@ -284,13 +478,61 @@ class GastoProvider with ChangeNotifier {
           final prevMeta = (ultimo['meta_ahorro'] as num?)?.toDouble() ?? 0.0;
           final prevMoneda = (ultimo['moneda'] as String?) ?? 'USD';
           final prevCats = (ultimo['categorias'] as Map<String, double>?) ?? {};
+          final origAnio = (ultimo['anio'] as num?)?.toInt();
+          final origMes = (ultimo['mes'] as num?)?.toInt();
 
           if (prevGeneral > 0 || prevMeta > 0 || prevCats.isNotEmpty) {
-            _presupuestoGeneral = prevGeneral;
-            _metaAhorro = prevMeta;
-            _monedaPresupuesto = prevMoneda;
-            _presupuestosPorCategoria = prevCats;
-            _presupuestoEsAdoptado = true;
+            bool requiereConfirmacion = false;
+            if (origAnio != null && origMes != null && origAnio > 0 && origMes >= 1 && origMes <= 12) {
+              PeriodoObservado? periodoOrigen;
+              final prevPeriodo = _periodoObservadoMesAnterior;
+              if (prevPeriodo != null &&
+                  prevPeriodo.anio == origAnio &&
+                  prevPeriodo.mes == origMes) {
+                periodoOrigen = prevPeriodo;
+              } else if (!(_periodoObservado?.esDesconocido ?? false)) {
+                final gastosOrigen = await _repository.obtenerGastosPorMes(origAnio, origMes);
+                periodoOrigen = await _resolverPeriodoObservadoParaMes(
+                  origAnio,
+                  origMes,
+                  gastosOrigen,
+                  esDesconocido: false,
+                  referenceNow: _nowOverrideForTesting,
+                );
+              }
+              if (periodoOrigen != null && periodoOrigen.requiereConfirmacionDeContinuidad) {
+                requiereConfirmacion = true;
+              }
+            }
+
+            if (requiereConfirmacion && origAnio != null && origMes != null) {
+              bool descartada = false;
+              try {
+                final prefs = _prefsInstance ?? await SharedPreferences.getInstance();
+                descartada = prefs.getBool(
+                      'dismissed_budget_proposal_${_selectedYear}_$_selectedMonth',
+                    ) ==
+                    true;
+              } catch (e) {
+                debugPrint('GastoProvider: Error leyendo bandera de propuesta descartada: $e');
+              }
+              if (!descartada) {
+                _presupuestoPropuesto = PresupuestoPropuesto(
+                  anioOrigen: origAnio,
+                  mesOrigen: origMes,
+                  general: prevGeneral,
+                  metaAhorro: prevMeta,
+                  moneda: prevMoneda,
+                  categorias: Map<String, double>.unmodifiable(prevCats),
+                );
+              }
+            } else {
+              _presupuestoGeneral = prevGeneral;
+              _metaAhorro = prevMeta;
+              _monedaPresupuesto = prevMoneda;
+              _presupuestosPorCategoria = prevCats;
+              _presupuestoEsAdoptado = true;
+            }
           }
         }
       }
@@ -675,6 +917,39 @@ class GastoProvider with ChangeNotifier {
     }
   }
 
+  /// Confirma en un toque el presupuesto propuesto desde un mes parcial anterior,
+  /// preservando general, meta de ahorro y todas las categorías.
+  Future<bool> confirmarPresupuestoPropuesto() async {
+    final propuesta = _presupuestoPropuesto;
+    if (propuesta == null) return false;
+    final ok = await guardarTodoElPresupuesto(
+      propuesta.general,
+      Map<String, double>.from(propuesta.categorias),
+      moneda: propuesta.moneda,
+      metaAhorro: propuesta.metaAhorro,
+    );
+    if (ok) {
+      _presupuestoPropuesto = null;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Descarta el banner de presupuesto propuesto para el mes actualmente seleccionado.
+  Future<void> descartarPresupuestoPropuesto() async {
+    _presupuestoPropuesto = null;
+    try {
+      final prefs = _prefsInstance ?? await SharedPreferences.getInstance();
+      await prefs.setBool(
+        'dismissed_budget_proposal_${_selectedYear}_$_selectedMonth',
+        true,
+      );
+    } catch (e) {
+      debugPrint('GastoProvider: Error guardando descarte de propuesta: $e');
+    }
+    notifyListeners();
+  }
+
   Future<bool> setPresupuestoGeneral(double monto, {String moneda = 'USD'}) async {
     _errorMessage = null;
     try {
@@ -682,6 +957,7 @@ class GastoProvider with ChangeNotifier {
       _presupuestoGeneral = monto >= 0 ? monto : 0.0;
       _monedaPresupuesto = moneda;
       _presupuestoEsAdoptado = false;
+      _presupuestoPropuesto = null;
       notifyListeners();
       _syncCoordinator.notifyLocalChange();
       return true;
@@ -706,6 +982,7 @@ class GastoProvider with ChangeNotifier {
         _presupuestosPorCategoria[categoria] = presupuesto;
       }
       _presupuestoEsAdoptado = false;
+      _presupuestoPropuesto = null;
       notifyListeners();
       _syncCoordinator.notifyLocalChange();
       return true;
@@ -737,6 +1014,7 @@ class GastoProvider with ChangeNotifier {
       _monedaPresupuesto = moneda;
       _presupuestosPorCategoria = Map.from(categorias)..removeWhere((key, value) => value <= 0);
       _presupuestoEsAdoptado = false;
+      _presupuestoPropuesto = null;
       notifyListeners();
       _syncCoordinator.notifyLocalChange();
       return true;
@@ -759,6 +1037,7 @@ class GastoProvider with ChangeNotifier {
       );
       _metaAhorro = meta >= 0 ? meta : 0.0;
       _presupuestoEsAdoptado = false;
+      _presupuestoPropuesto = null;
       notifyListeners();
       _syncCoordinator.notifyLocalChange();
       return true;
@@ -830,6 +1109,7 @@ class GastoProvider with ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _syncCoordinator.stateNotifier.removeListener(_onSyncStateChanged);
     super.dispose();
   }
 

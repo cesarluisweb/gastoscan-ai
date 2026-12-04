@@ -213,6 +213,7 @@ class AnalysisScreen extends StatelessWidget {
                           tasaCambio: settings.tasaCambioVesUsd,
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
+                          periodoObservado: gastoProvider.periodoObservado,
                         ),
                         const SizedBox(height: 16),
 
@@ -341,9 +342,49 @@ class AnalysisScreen extends StatelessWidget {
     final int diasTranscurridos = isCurrentMonth
         ? now.day.clamp(1, totalDays)
         : (isPastMonth ? totalDays : 1);
-    final double promedioDia = diasTranscurridos > 0 ? (spent / diasTranscurridos) : 0.0;
-    final double proyeccion = promedioDia * totalDays;
-    final bool proyectaSuperar = targetBudget > 0 && (proyeccion > targetBudget);
+
+    final periodo = gastoProvider.periodoObservado;
+    final bool mostrarPromedio;
+    final bool mostrarProyeccion;
+    final double promedioDia;
+    final double proyeccion;
+
+    if (periodo != null) {
+      final int diasObservadosEfectivos = periodo.diasObservados;
+      final double gastoBasePromedio = gastoProvider.calcularGastoEnVentanaParaLente(
+        activeMoneda,
+        totalMesEnLente: spent,
+        tasaUsd: settings.tasaCambioVesUsd,
+        tasaEur: settings.tasaCambioVesEur,
+      );
+      mostrarPromedio = !periodo.esDesconocido &&
+          !periodo.esSinCobertura &&
+          !periodo.esMesFuturo &&
+          diasObservadosEfectivos > 0;
+      mostrarProyeccion = isPastMonth || periodo.proyeccionConfiable;
+      promedioDia = diasObservadosEfectivos > 0
+          ? (gastoBasePromedio / diasObservadosEfectivos)
+          : 0.0;
+      if (periodo.proyeccionConfiable) {
+        if (periodo.esNormal &&
+            (gastoBasePromedio - spent).abs() < 1e-9 &&
+            (diasObservadosEfectivos + periodo.diasRestantesFuturos) == totalDays) {
+          proyeccion = promedioDia * totalDays;
+        } else {
+          proyeccion = spent + (promedioDia * periodo.diasRestantesFuturos);
+        }
+      } else {
+        proyeccion = 0.0;
+      }
+    } else {
+      mostrarPromedio = true;
+      mostrarProyeccion = true;
+      promedioDia = diasTranscurridos > 0 ? (spent / diasTranscurridos) : 0.0;
+      proyeccion = promedioDia * totalDays;
+    }
+
+    final bool proyectaSuperar =
+        mostrarProyeccion && !isPastMonth && targetBudget > 0 && (proyeccion > targetBudget);
 
     String formatSecundarioAmount(double amountInLens) {
       final double usdRate =
@@ -735,80 +776,85 @@ class AnalysisScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-
-                  // Fila 2: Promedio gastado por día
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Promedio gastado por día',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
+                  if (mostrarPromedio) ...[
+                    const SizedBox(height: 8),
+                    // Fila 2: Promedio gastado por día
+                    Row(
+                      key: const Key('analysis_daily_average_row'),
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Expanded(
                           child: Text(
-                            '${fmt(promedioDia)} / día',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Fila 3: Ritmo / Proyección o Gasto final
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          isPastMonth
-                              ? 'Gasto final del mes'
-                              : 'Si sigues a este ritmo gastarás en el mes',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 150),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            isPastMonth
-                                ? fmt(spent)
-                                : '${proyectaSuperar ? '↗' : '↘'} ≈ ${fmt(proyeccion)}',
+                            'Promedio gastado por día',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: isPastMonth
-                                  ? (isExceeded ? AppColors.error : const Color(0xFF16A34A))
-                                  : (proyectaSuperar ? AppColors.error : const Color(0xFF16A34A)),
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              '${fmt(promedioDia)} / día',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  if (mostrarProyeccion) ...[
+                    const SizedBox(height: 8),
+                    // Fila 3: Ritmo / Proyección o Gasto final
+                    Row(
+                      key: const Key('analysis_projection_row'),
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            isPastMonth
+                                ? 'Gasto final del mes'
+                                : 'Si sigues a este ritmo gastarás en el mes',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 150),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              isPastMonth
+                                  ? fmt(spent)
+                                  : '${proyectaSuperar ? '↗' : '↘'} ≈ ${fmt(proyeccion)}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: isPastMonth
+                                    ? (isExceeded ? AppColors.error : const Color(0xFF16A34A))
+                                    : (proyectaSuperar ? AppColors.error : const Color(0xFF16A34A)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

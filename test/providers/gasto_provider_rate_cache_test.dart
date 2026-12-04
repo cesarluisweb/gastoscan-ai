@@ -57,6 +57,15 @@ class FakeGastoRepositoryForProvider extends Fake implements GastoRepository {
 
   @override
   Future<Map<String, int>?> obtenerUltimoMesConGastos() async => null;
+
+  @override
+  Future<List<String>> obtenerCreadoEnEnRango(String startDateIso, String endDateIso) async => const [];
+
+  @override
+  Future<bool> tieneGastosActivosAntesDe(int anio, int mes) async => false;
+
+  @override
+  Future<int> obtenerConteoGastosActivos() async => 0;
 }
 
 void main() {

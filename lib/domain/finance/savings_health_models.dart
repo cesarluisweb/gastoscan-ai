@@ -1,6 +1,7 @@
 enum SavingsGoalStatus {
   sinMeta,
   protegida,
+  indeterminado,
   enRiesgo,
   comprometida,
 }
@@ -17,6 +18,8 @@ class SavingsHealthSnapshot {
   final double gastoProyectadoFinDeMes;
   final SavingsGoalStatus status;
   final String moneda;
+  final bool proyeccionConfiable;
+  final String? motivoSinProyeccion;
 
   const SavingsHealthSnapshot({
     required this.presupuestoGeneral,
@@ -30,6 +33,8 @@ class SavingsHealthSnapshot {
     required this.gastoProyectadoFinDeMes,
     required this.status,
     this.moneda = 'USD',
+    this.proyeccionConfiable = true,
+    this.motivoSinProyeccion,
   });
 
   bool get tieneMeta => metaAhorro > 0;

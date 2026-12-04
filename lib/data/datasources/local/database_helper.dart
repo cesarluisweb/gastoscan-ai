@@ -802,8 +802,75 @@ class DatabaseHelper {
         }
       }
       return null;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en getLatestExpenseMonth: $e');
       return null;
+    }
+  }
+
+  /// Devuelve las cadenas crudas `creado_en` (incluyendo registros con soft-delete)
+  /// cuyo prefijo de fecha `YYYY-MM-DD` cae dentro del rango inclusivo `[startDateIso, endDateIso]`.
+  /// Incluir soft-deleted evita que borrar accidentalmente el primer gasto desplace
+  /// el inicio de observación del mes.
+  Future<List<String>> getCreadoEnCandidatesInRange(
+    String startDateIso,
+    String endDateIso,
+  ) async {
+    try {
+      final db = await database;
+      final rows = await db.query(
+        'gastos',
+        columns: ['creado_en'],
+        where:
+            'creado_en IS NOT NULL AND TRIM(creado_en) != ? AND substr(creado_en, 1, 10) >= ? AND substr(creado_en, 1, 10) <= ?',
+        whereArgs: ['', startDateIso, endDateIso],
+      );
+      return rows
+          .map((r) => r['creado_en'])
+          .whereType<String>()
+          .where((s) => s.trim().isNotEmpty)
+          .toList();
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en getCreadoEnCandidatesInRange: $e');
+      return const [];
+    }
+  }
+
+  /// Indica si existe al menos un gasto activo con `fecha` estrictamente anterior al día 1 de `(anio, mes)`.
+  Future<bool> hasActiveExpensesBefore(int anio, int mes) async {
+    try {
+      final db = await database;
+      final startPrefix =
+          '${anio.toString().padLeft(4, '0')}-${mes.toString().padLeft(2, '0')}-01';
+      final rows = await db.query(
+        'gastos',
+        columns: ['id'],
+        where: 'eliminado_en IS NULL AND fecha < ?',
+        whereArgs: [startPrefix],
+        limit: 1,
+      );
+      return rows.isNotEmpty;
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en hasActiveExpensesBefore: $e');
+      return false;
+    }
+  }
+
+  /// Devuelve el número total de gastos activos (`eliminado_en IS NULL`) en la base local.
+  Future<int> getActiveExpensesCount() async {
+    try {
+      final db = await database;
+      final rows = await db.rawQuery(
+        'SELECT COUNT(*) AS cnt FROM gastos WHERE eliminado_en IS NULL',
+      );
+      if (rows.isEmpty) return 0;
+      final raw = rows.first['cnt'];
+      if (raw is int) return raw;
+      if (raw is num) return raw.toInt();
+      return int.tryParse(raw?.toString() ?? '0') ?? 0;
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en getActiveExpensesCount: $e');
+      return 0;
     }
   }
 

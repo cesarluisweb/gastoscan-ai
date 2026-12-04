@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/models/gasto_model.dart';
+import '../../domain/finance/periodo_observado.dart';
 
 /// Tarjeta 2 — Evolución Diaria (Tarjeta independiente en Análisis)
 /// Muestra la curva de gasto acumulado día a día contrastada contra
@@ -18,6 +19,8 @@ class DailyEvolutionCard extends StatelessWidget {
   final double tasaCambio;
   final double tasaEur;
   final double tasaUsdt;
+  final PeriodoObservado? periodoObservado;
+  final DateTime? currentDate;
 
   const DailyEvolutionCard({
     Key? key,
@@ -30,19 +33,34 @@ class DailyEvolutionCard extends StatelessWidget {
     this.tasaCambio = 1.0,
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
+    this.periodoObservado,
+    this.currentDate,
   }) : super(key: key);
 
   String _fmt(double val) => CurrencyFormatter.formatAmount(val, monedaPrincipal);
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final now = currentDate ?? DateTime.now();
     final bool isCurrentMonth = (now.year == anio && now.month == mes);
     final bool isPastMonth = (anio < now.year) || (anio == now.year && mes < now.month);
     final int totalDiasMes = DateTime(anio, mes + 1, 0).day;
     final int maxDia = isCurrentMonth
         ? now.day.clamp(1, totalDiasMes)
         : (isPastMonth ? totalDiasMes : 1);
+
+    final periodo = periodoObservado;
+    final DateTime? inicioObs = periodo?.inicioObservacion;
+    final bool esMesParcial =
+        periodo != null && periodo.esMesParcial && inicioObs != null;
+    final int minDia =
+        (periodo != null && periodo.esMesParcial && inicioObs != null)
+            ? inicioObs.day.clamp(1, totalDiasMes)
+            : 1;
+    final int effectiveMaxDia = maxDia < minDia ? minDia : maxDia;
+    final double chartMinX = (minDia == totalDiasMes && minDia > 1)
+        ? (minDia - 1).toDouble()
+        : minDia.toDouble();
 
     // 1. Agrupar montos convertidos a la moneda activa por día
     final Map<int, double> gastosPorDia = {};
@@ -77,23 +95,30 @@ class DailyEvolutionCard extends StatelessWidget {
       }
     }
 
-    // 2. Curva acumulada día a día
+    // 2. Curva acumulada día a día (desde minDia para no inventar días previos en $0)
     double running = 0.0;
     final List<FlSpot> actualSpots = [];
-    for (int dia = 1; dia <= maxDia; dia++) {
+    for (int dia = minDia; dia <= effectiveMaxDia; dia++) {
       running += (gastosPorDia[dia] ?? 0.0);
       actualSpots.add(FlSpot(dia.toDouble(), running));
     }
 
-    final double gastoActual = totalGastadoMes > 0 ? totalGastadoMes : running;
+    final double gastoActual = esMesParcial
+        ? running
+        : (totalGastadoMes > 0 ? totalGastadoMes : running);
     final bool hasBudget = limitePresupuesto > 0;
-    final bool isExceeded = hasBudget && (gastoActual > limitePresupuesto);
-    final double ritmoEsperado = hasBudget ? (limitePresupuesto / totalDiasMes) * maxDia : 0.0;
-    final bool isOverRhythm = hasBudget && (gastoActual > ritmoEsperado);
+    final bool showIdealLine = hasBudget && !esMesParcial;
+    final bool isExceeded = hasBudget && (totalGastadoMes > limitePresupuesto);
+    final double ritmoEsperado = showIdealLine ? (limitePresupuesto / totalDiasMes) * maxDia : 0.0;
+    final bool isOverRhythm = showIdealLine && (gastoActual > ritmoEsperado);
 
     // 3. Subtítulo dinámico
     final String subtitulo;
-    if (hasBudget) {
+    if (esMesParcial) {
+      subtitulo = isPastMonth
+          ? 'Evolución del gasto registrado en el mes'
+          : 'Gasto acumulado día a día';
+    } else if (hasBudget) {
       if (isPastMonth) {
         subtitulo = isExceeded
             ? 'Cerró por encima del límite presupuestado'
@@ -117,9 +142,9 @@ class DailyEvolutionCard extends StatelessWidget {
         ? AppColors.error
         : const Color(0xFF1E293B); // Tono pizarra oscuro
 
-    // 4. Línea ideal (diagonal punteada de día 1 a fin de mes)
+    // 4. Línea ideal (diagonal punteada de día 1 a fin de mes, solo en meses con cobertura completa)
     final List<LineChartBarData> lines = [];
-    if (hasBudget) {
+    if (showIdealLine) {
       lines.add(
         LineChartBarData(
           spots: [
@@ -137,7 +162,7 @@ class DailyEvolutionCard extends StatelessWidget {
 
     // Línea real acumulativa
     final actualBarData = LineChartBarData(
-      spots: actualSpots.isNotEmpty ? actualSpots : [const FlSpot(1, 0)],
+      spots: actualSpots.isNotEmpty ? actualSpots : [FlSpot(minDia.toDouble(), 0)],
       isCurved: false,
       color: actualLineColor,
       barWidth: 2.8,
@@ -163,9 +188,14 @@ class DailyEvolutionCard extends StatelessWidget {
     lines.add(actualBarData);
 
     final double maxY = math.max(
-      limitePresupuesto,
+      showIdealLine ? limitePresupuesto : 0.0,
       math.max(gastoActual, 10.0),
     ) * 1.15;
+
+    final int spanDias = (totalDiasMes - minDia).clamp(1, totalDiasMes);
+    final double bottomInterval = !esMesParcial
+        ? 5.0
+        : (spanDias <= 7 ? 1.0 : (spanDias <= 15 ? 2.0 : 5.0));
 
     return Container(
       key: const Key('card_daily_evolution'),
@@ -247,7 +277,7 @@ class DailyEvolutionCard extends StatelessWidget {
             height: 175,
             child: LineChart(
               LineChartData(
-                minX: 1,
+                minX: chartMinX,
                 maxX: totalDiasMes.toDouble(),
                 minY: 0,
                 maxY: maxY,
@@ -276,13 +306,24 @@ class DailyEvolutionCard extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 22,
-                      interval: 5,
+                      interval: bottomInterval,
                       getTitlesWidget: (value, meta) {
                         final valInt = value.toInt();
                         final esFinDeMes = valInt == totalDiasMes;
-                        // En meses de 31 días se omite el d30 para evitar el solapamiento visual "d30d31"
-                        final esMultiplo5NoColisionante = (valInt % 5 == 0) && (totalDiasMes - valInt > 1);
-                        if (valInt == 1 || esMultiplo5NoColisionante || esFinDeMes) {
+                        final bool mostrar;
+                        if (!esMesParcial) {
+                          // En meses de 31 días se omite el d30 para evitar el solapamiento visual "d30d31"
+                          final esMultiplo5NoColisionante =
+                              (valInt % 5 == 0) && (totalDiasMes - valInt > 1);
+                          mostrar = valInt == 1 || esMultiplo5NoColisionante || esFinDeMes;
+                        } else {
+                          final step = bottomInterval.toInt();
+                          final esPasoValido = valInt > minDia &&
+                              ((valInt - minDia) % step == 0) &&
+                              (totalDiasMes - valInt >= step);
+                          mostrar = valInt == minDia || esPasoValido || esFinDeMes;
+                        }
+                        if (mostrar) {
                           return Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
@@ -332,7 +373,7 @@ class DailyEvolutionCard extends StatelessWidget {
             ),
           ),
 
-          if (hasBudget) ...[
+          if (showIdealLine) ...[
             const SizedBox(height: 10),
             FittedBox(
               fit: BoxFit.scaleDown,

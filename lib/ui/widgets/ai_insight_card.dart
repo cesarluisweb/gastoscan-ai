@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../data/models/gasto_model.dart';
+import '../../domain/finance/periodo_observado.dart';
+import '../../domain/finance/savings_health_models.dart';
 import '../../providers/chat_provider.dart';
 import '../../services/ai_insight_service.dart';
 import '../screens/chat_screen.dart';
@@ -22,6 +24,8 @@ class AiInsightCard extends StatelessWidget {
   final DateTime? currentDate;
   final String? cachedGeminiText;
   final AiHiddenSignals? hiddenSignals;
+  final PeriodoObservado? periodoObservado;
+  final SavingsHealthSnapshot? savingsSnapshot;
   final ValueChanged<AiDashboardInsight>? onConsultInsight;
 
   const AiInsightCard({
@@ -40,6 +44,8 @@ class AiInsightCard extends StatelessWidget {
     this.currentDate,
     this.cachedGeminiText,
     this.hiddenSignals,
+    this.periodoObservado,
+    this.savingsSnapshot,
     this.onConsultInsight,
   }) : super(key: key);
 
@@ -58,6 +64,8 @@ class AiInsightCard extends StatelessWidget {
       currentDate: currentDate,
       cachedGeminiText: cachedGeminiText,
       hiddenSignals: hiddenSignals,
+      periodoObservado: periodoObservado,
+      savingsSnapshot: savingsSnapshot,
     );
   }
 

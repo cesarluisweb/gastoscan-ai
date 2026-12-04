@@ -11,15 +11,27 @@ import 'category_chart.dart';
 
 class BudgetBottomSheet extends StatefulWidget {
   final String? initialCategory;
+  final PresupuestoPropuesto? initialPropuesto;
 
-  const BudgetBottomSheet({Key? key, this.initialCategory}) : super(key: key);
+  const BudgetBottomSheet({
+    Key? key,
+    this.initialCategory,
+    this.initialPropuesto,
+  }) : super(key: key);
 
-  static Future<void> show(BuildContext context, {String? initialCategory}) {
+  static Future<void> show(
+    BuildContext context, {
+    String? initialCategory,
+    PresupuestoPropuesto? initialPropuesto,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => BudgetBottomSheet(initialCategory: initialCategory),
+      builder: (ctx) => BudgetBottomSheet(
+        initialCategory: initialCategory,
+        initialPropuesto: initialPropuesto,
+      ),
     );
   }
 
@@ -50,11 +62,13 @@ class _BudgetBottomSheetState extends State<BudgetBottomSheet> {
     super.initState();
     _scrollController = ScrollController();
     final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
-    _selectedMoneda = gastoProvider.monedaPresupuesto;
+    final propuesto = widget.initialPropuesto;
+    _selectedMoneda = propuesto != null ? propuesto.moneda : gastoProvider.monedaPresupuesto;
     _baseGeneralMoneda = _selectedMoneda;
     _baseSavingsMoneda = _selectedMoneda;
 
-    final currentGeneral = gastoProvider.presupuestoGeneral;
+    final currentGeneral =
+        propuesto != null ? propuesto.general : gastoProvider.presupuestoGeneral;
     _baseGeneralAmount = currentGeneral > 0 ? currentGeneral : null;
     _generalBudgetCtrl = TextEditingController(
       text: currentGeneral > 0
@@ -65,7 +79,8 @@ class _BudgetBottomSheetState extends State<BudgetBottomSheet> {
     );
     _generalBudgetCtrl.addListener(_onGeneralChanged);
 
-    final currentMeta = gastoProvider.metaAhorro;
+    final currentMeta =
+        propuesto != null ? propuesto.metaAhorro : gastoProvider.metaAhorro;
     _baseSavingsAmount = currentMeta > 0 ? currentMeta : null;
     _savingsGoalCtrl = TextEditingController(
       text: currentMeta > 0
@@ -79,7 +94,21 @@ class _BudgetBottomSheetState extends State<BudgetBottomSheet> {
     for (final cat in AppConstants.categorias) {
       _categoryFocusNodes[cat] = FocusNode();
       _categoryKeys[cat] = GlobalKey();
-      final currentBudget = gastoProvider.getPresupuestoCategoria(cat);
+      final double currentBudget;
+      if (propuesto != null) {
+        double found = propuesto.categorias[cat] ?? 0.0;
+        if (found == 0.0) {
+          for (final entry in propuesto.categorias.entries) {
+            if (entry.key.toLowerCase().trim() == cat.toLowerCase().trim()) {
+              found = entry.value;
+              break;
+            }
+          }
+        }
+        currentBudget = found;
+      } else {
+        currentBudget = gastoProvider.getPresupuestoCategoria(cat);
+      }
       _baseCategoryAmounts[cat] = currentBudget > 0 ? currentBudget : null;
       _baseCategoryMonedas[cat] = _selectedMoneda;
       final ctrl = TextEditingController(

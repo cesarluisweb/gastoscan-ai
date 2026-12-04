@@ -77,6 +77,21 @@ class GastoRepository {
     return _dbHelper.getLatestExpenseMonth();
   }
 
+  Future<List<String>> obtenerCreadoEnEnRango(
+    String startDateIso,
+    String endDateIso,
+  ) {
+    return _dbHelper.getCreadoEnCandidatesInRange(startDateIso, endDateIso);
+  }
+
+  Future<bool> tieneGastosActivosAntesDe(int anio, int mes) {
+    return _dbHelper.hasActiveExpensesBefore(anio, mes);
+  }
+
+  Future<int> obtenerConteoGastosActivos() {
+    return _dbHelper.getActiveExpensesCount();
+  }
+
   Future<Map<String, double>> obtenerTotalesMes(int year, int month) {
     return _dbHelper.getMonthlyTotals(year, month);
   }

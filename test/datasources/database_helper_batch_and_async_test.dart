@@ -113,6 +113,16 @@ class MockMemoryBudgetRepository extends GastoRepository {
 
   @override
   Future<List<GastoModel>> obtenerGastosPorMes(int year, int month) async => [];
+
+  @override
+  Future<List<String>> obtenerCreadoEnEnRango(String startDateIso, String endDateIso) async =>
+      const ['2026-09-01T10:00:00'];
+
+  @override
+  Future<bool> tieneGastosActivosAntesDe(int anio, int mes) async => true;
+
+  @override
+  Future<int> obtenerConteoGastosActivos() async => 1;
 }
 
 void main() {
