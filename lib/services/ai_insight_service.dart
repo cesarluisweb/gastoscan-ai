@@ -7,7 +7,6 @@ import '../core/utils/date_formatter.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/datasources/remote/gemini_service.dart';
 import '../data/models/gasto_model.dart';
-import '../domain/finance/periodo_observado.dart';
 import '../domain/finance/savings_health_calculator.dart';
 import '../domain/finance/savings_health_models.dart';
 import 'chat_context_builder.dart';
@@ -245,7 +244,6 @@ class AiInsightService {
     bool includeAntExpenses = true,
     bool includePrevMonthComparison = true,
     bool includePriceFindings = true,
-    PeriodoObservado? periodoObservadoMesAnterior,
   }) async {
     final now = ChatContextBuilder.resolveVenezuelaDate(currentDate: currentDate);
     final isCurrentMonth = selectedYear == now.year && selectedMonth == now.month;
@@ -320,11 +318,8 @@ class AiInsightService {
     final db = dbHelper ?? DatabaseHelper.instance;
 
     // 3. Señal SQLite: Comparativa vs. mes anterior a la misma altura del mes (días 1..hoy)
-    final bool canComparePrevMonth = includePrevMonthComparison &&
-        (periodoObservadoMesAnterior == null ||
-            periodoObservadoMesAnterior.esComparableComoMesAnterior);
     Map<String, dynamic>? prevMonthComparison;
-    if (canComparePrevMonth) {
+    if (includePrevMonthComparison) {
       try {
         final prevYear = selectedMonth == 1 ? selectedYear - 1 : selectedYear;
         final prevMonth = selectedMonth == 1 ? 12 : selectedMonth - 1;
@@ -675,8 +670,6 @@ class AiInsightService {
     DateTime? currentDate,
     String? cachedGeminiText,
     AiHiddenSignals? hiddenSignals,
-    PeriodoObservado? periodoObservado,
-    SavingsHealthSnapshot? savingsSnapshot,
   }) {
     final now = currentDate ?? DateTime.now();
     final targetYear = anio ?? now.year;
@@ -706,24 +699,6 @@ class AiInsightService {
         );
       }
 
-      if (isCurrentMonth &&
-          (periodoObservado == null || !periodoObservado.esDesconocido)) {
-        if (now.day >= 21) {
-          return const AiDashboardInsight(
-            source: 'welcome',
-            text:
-                'Registra tus compras de esta semana con el botón **+** y cierra el mes con tus gastos claros.',
-          );
-        }
-        if (now.day >= 11) {
-          return const AiDashboardInsight(
-            source: 'welcome',
-            text:
-                'Registra tus compras de estos días con el botón **+** y empieza a ver en qué se te va el dinero.',
-          );
-        }
-      }
-
       return const AiDashboardInsight(
         source: 'welcome',
         text:
@@ -745,15 +720,6 @@ class AiInsightService {
           source: 'alert',
           text:
               'En $mesActualNombre superaste tu ${hasSavingsGoal ? "límite" : "presupuesto"} por **$formattedExceso**. Toca **Consultar** si quieres revisar qué compras impulsaron ese desfase.',
-        );
-      } else if (periodoObservado != null &&
-          (periodoObservado.esMesParcial || periodoObservado.esSinCobertura)) {
-        final formattedSpent =
-            CurrencyFormatter.formatAmount(totalGastadoMes, monedaPresupuesto);
-        return AiDashboardInsight(
-          source: 'partial_month_closed',
-          text:
-              'En $mesActualNombre registraste **$formattedSpent** en tus días activos. Como el mes tuvo un registro parcial, el saldo no refleja el mes completo.',
         );
       } else {
         final rem = limiteParaGastar - totalGastadoMes;
@@ -786,38 +752,28 @@ class AiInsightService {
       }
     }
 
-    // 4. Caso: Meta de ahorro en riesgo por ritmo proyectado (una sola fuente de verdad)
+    // 4. Caso: Meta de ahorro en riesgo por ritmo proyectado
     if (presupuestoGeneral > 0 && hasSavingsGoal) {
-      final bool puedeEvaluarRiesgoProyectado =
-          periodoObservado == null || periodoObservado.proyeccionConfiable;
-      if (puedeEvaluarRiesgoProyectado) {
-        final effectiveSnapshot = savingsSnapshot ??
-            SavingsHealthCalculator.calculate(
-              presupuestoGeneral: presupuestoGeneral,
-              metaAhorro: metaAhorro,
-              gastoAcumulado: totalGastadoMes,
-              diaActual: now.day,
-              diasTotalesMes: diasEnMes,
-              moneda: monedaPresupuesto,
-              periodoObservado: periodoObservado,
-            );
+      final savingsSnapshot = SavingsHealthCalculator.calculate(
+        presupuestoGeneral: presupuestoGeneral,
+        metaAhorro: metaAhorro,
+        gastoAcumulado: totalGastadoMes,
+        diaActual: now.day,
+        diasTotalesMes: diasEnMes,
+        moneda: monedaPresupuesto,
+      );
 
-        if (effectiveSnapshot.status == SavingsGoalStatus.enRiesgo &&
-            effectiveSnapshot.proyeccionConfiable) {
-          final formattedProy = CurrencyFormatter.formatAmount(
-            effectiveSnapshot.gastoProyectadoFinDeMes,
-            effectiveSnapshot.moneda,
-          );
-          final formattedMeta = CurrencyFormatter.formatAmount(
-            effectiveSnapshot.metaAhorro,
-            effectiveSnapshot.moneda,
-          );
-          return AiDashboardInsight(
-            source: 'alert',
-            text:
-                'A tu ritmo actual proyectas cerrar en **$formattedProy**, lo que comprometería tu meta de **$formattedMeta**. Modera tus compras no esenciales los próximos días.',
-          );
-        }
+      if (savingsSnapshot.status == SavingsGoalStatus.enRiesgo) {
+        final formattedProy = CurrencyFormatter.formatAmount(
+          savingsSnapshot.gastoProyectadoFinDeMes,
+          monedaPresupuesto,
+        );
+        final formattedMeta = CurrencyFormatter.formatAmount(metaAhorro, monedaPresupuesto);
+        return AiDashboardInsight(
+          source: 'alert',
+          text:
+              'A tu ritmo actual proyectas cerrar en **$formattedProy**, lo que comprometería tu meta de **$formattedMeta**. Modera tus compras no esenciales los próximos días.',
+        );
       }
     }
 
@@ -849,12 +805,9 @@ class AiInsightService {
       );
     }
 
-    // 8. Usuario con presupuesto saludable y poco historial aún: alterna ritmo diario limpio y consejos de valor.
-    // En meses parciales o sin observación completa no se sugiere un ritmo diario basado en saldo incompleto.
-    final bool puedeSugerirRitmoDiario =
-        periodoObservado == null || periodoObservado.esNormal;
+    // 8. Usuario con presupuesto saludable y poco historial aún: alterna ritmo diario limpio y consejos de valor
     final dayOfYear = _dayOfYearUtc(now);
-    if (puedeSugerirRitmoDiario && dayOfYear.isOdd) {
+    if (dayOfYear.isOdd) {
       final disponible = limiteParaGastar - totalGastadoMes;
       final ritmoDiario = disponible / diasRestantes;
       final formattedRitmo = CurrencyFormatter.formatAmount(ritmoDiario, monedaPresupuesto);

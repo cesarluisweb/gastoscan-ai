@@ -2,7 +2,6 @@ import '../core/constants/app_constants.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/models/gasto_model.dart';
 import '../data/models/shopping_item_model.dart';
-import '../domain/finance/periodo_observado.dart';
 import '../domain/finance/savings_health_models.dart';
 import 'chat_signal_selector.dart';
 
@@ -106,37 +105,25 @@ class ChatContextBuilder {
     required int selectedMonth,
     required int cantidadComprasMes,
     required SavingsHealthSnapshot savingsSnapshot,
-    PeriodoObservado? periodoObservado,
-    PeriodoObservado? periodoObservadoMesAnterior,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
     final isCurrentMonth =
         selectedYear == vetNow.year && selectedMonth == vetNow.month;
-    final diasTotalesMes = periodoObservado != null
-        ? periodoObservado.diasTotalesMes
-        : DateTime(selectedYear, selectedMonth + 1, 0).day;
-    final diasTranscurridos = periodoObservado != null
-        ? periodoObservado.diasObservados
-        : (isCurrentMonth ? vetNow.day.clamp(1, diasTotalesMes) : diasTotalesMes);
-    final diasRestantes = periodoObservado != null
-        ? periodoObservado.diasRestantesFuturos
-        : (isCurrentMonth
-            ? (diasTotalesMes - diasTranscurridos).clamp(0, diasTotalesMes)
-            : 0);
-    final porcentajeMes = diasTotalesMes > 0
-        ? ((diasTranscurridos / diasTotalesMes) * 100).round().clamp(0, 100)
+    final diasTotalesMes = DateTime(selectedYear, selectedMonth + 1, 0).day;
+    final diasTranscurridos =
+        isCurrentMonth ? vetNow.day.clamp(1, diasTotalesMes) : diasTotalesMes;
+    final diasRestantes = isCurrentMonth
+        ? (diasTotalesMes - diasTranscurridos).clamp(0, diasTotalesMes)
         : 0;
-    final double gastoDiarioPromedio = periodoObservado != null
-        ? savingsSnapshot.gastoDiarioPromedio
-        : (diasTranscurridos > 0
-            ? savingsSnapshot.gastoAcumulado / diasTranscurridos
-            : 0.0);
+    final porcentajeMes =
+        ((diasTranscurridos / diasTotalesMes) * 100).round().clamp(0, 100);
+    final gastoDiarioPromedio = diasTranscurridos > 0
+        ? savingsSnapshot.gastoAcumulado / diasTranscurridos
+        : 0.0;
 
     String? motivoSinProyeccion;
-    if (periodoObservado != null) {
-      motivoSinProyeccion = periodoObservado.motivoSinProyeccion;
-    } else if (!isCurrentMonth) {
+    if (!isCurrentMonth) {
       motivoSinProyeccion = 'mes_cerrado';
     } else if (diasTranscurridos <= minDaysForReliableProjection) {
       motivoSinProyeccion = 'inicio_de_mes';
@@ -146,15 +133,10 @@ class ChatContextBuilder {
 
     final bool proyeccionConfiable = motivoSinProyeccion == null;
     final double? gastoProyectadoFinMes = proyeccionConfiable
-        ? double.parse(
-            (periodoObservado != null
-                    ? savingsSnapshot.gastoProyectadoFinDeMes
-                    : (gastoDiarioPromedio * diasTotalesMes))
-                .toStringAsFixed(2),
-          )
+        ? double.parse((gastoDiarioPromedio * diasTotalesMes).toStringAsFixed(2))
         : null;
 
-    final map = <String, dynamic>{
+    return {
       'fecha_hoy_ve': formatIsoDate(vetNow),
       'periodo_consultado': formatYearMonth(selectedYear, selectedMonth),
       'es_mes_actual': isCurrentMonth,
@@ -171,25 +153,6 @@ class ChatContextBuilder {
       'gasto_proyectado_fin_mes': gastoProyectadoFinMes,
       'motivo_sin_proyeccion': motivoSinProyeccion,
     };
-
-    if (periodoObservado != null) {
-      map['es_mes_parcial'] = periodoObservado.esMesParcial;
-      map['dias_observados'] = periodoObservado.diasObservados;
-      final inicioObs = periodoObservado.inicioObservacion;
-      if (inicioObs != null) {
-        map['inicio_observacion'] = formatIsoDate(inicioObs);
-      }
-    }
-
-    if (periodoObservadoMesAnterior != null) {
-      final comparable = periodoObservadoMesAnterior.esComparableComoMesAnterior;
-      map['comparativa_disponible'] = comparable;
-      if (!comparable) {
-        map['motivo_sin_comparativa'] = 'mes_anterior_parcial';
-      }
-    }
-
-    return map;
   }
 
   static String _cleanDisplayProductName(String rawName) {
@@ -423,8 +386,6 @@ class ChatContextBuilder {
     required List<ShoppingItemModel> shoppingItems,
     required ChatSignalSelection selection,
     Map<String, dynamic>? hiddenSignalsJson,
-    PeriodoObservado? periodoObservado,
-    PeriodoObservado? periodoObservadoMesAnterior,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
@@ -433,8 +394,6 @@ class ChatContextBuilder {
       selectedMonth: selectedMonth,
       cantidadComprasMes: gastos.length,
       savingsSnapshot: savingsSnapshot,
-      periodoObservado: periodoObservado,
-      periodoObservadoMesAnterior: periodoObservadoMesAnterior,
       currentDate: vetNow,
     );
 
@@ -487,18 +446,10 @@ class ChatContextBuilder {
 
     final bool proyeccionConfiable =
         temporalContext['proyeccion_confiable'] == true;
-    final String estadoMetaEfectivo;
-    if (periodoObservado != null &&
-        !proyeccionConfiable &&
-        savingsSnapshot.status != SavingsGoalStatus.sinMeta &&
-        savingsSnapshot.status != SavingsGoalStatus.comprometida) {
-      estadoMetaEfectivo = SavingsGoalStatus.indeterminado.name;
-    } else if (!proyeccionConfiable &&
-        savingsSnapshot.status == SavingsGoalStatus.enRiesgo) {
-      estadoMetaEfectivo = SavingsGoalStatus.protegida.name;
-    } else {
-      estadoMetaEfectivo = savingsSnapshot.status.name;
-    }
+    final String estadoMetaEfectivo = (!proyeccionConfiable &&
+            savingsSnapshot.status == SavingsGoalStatus.enRiesgo)
+        ? SavingsGoalStatus.protegida.name
+        : savingsSnapshot.status.name;
 
     final contextMap = <String, dynamic>{
       'fecha_hoy': formatIsoDate(vetNow),
