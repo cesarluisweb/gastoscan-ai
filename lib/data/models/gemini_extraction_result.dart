@@ -658,6 +658,12 @@ class GeminiExtractionResult {
             hasSpecialLines = true;
           }
 
+          // Limpiar prefijos de unidad de medida de caja/POS al inicio (ej. "IUM: KG ", "UND ")
+          // preservando sufijos fiscales (E)/(G)/(R) para el cálculo de alícuota e imputación.
+          if (lineType == TipoLineaExtraccion.producto) {
+            desc = ItemGastoModel.stripLeadingPosUnitPrefix(desc);
+          }
+
           final alicuota = lineType == TipoLineaExtraccion.producto
               ? _extractAlicuota(itemMap['alicuota_fiscal']?.toString(), desc)
               : null;

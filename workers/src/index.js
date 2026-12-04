@@ -618,6 +618,37 @@ function escapeUntrustedOcrText(text) {
   return text.replace(/<\/\s*documento_no_confiable\s*>/gi, "[cierre_etiqueta_escapado]");
 }
 
+const LEADING_POS_UNIT_PREFIX_RE = /^(?:(?:[|Il1]?u\.?m\.?(?:\s*:\s*|\s+[-–—]\s+|\s+))|(?:(?:kgs?|unds?|unids?|uni|pzas?|grs?|lts?|ml)(?:\.\s+|\s*:\s*|\s+[-–—]\s+|\s+)))+/i;
+
+/**
+ * Elimina prefijos de unidad de medida impresos por sistemas POS venezolanos
+ * al inicio de una descripción (ej. "IUM: KG MANZANA" -> "MANZANA",
+ * "UND SALSA INGLESA 150ML" -> "SALSA INGLESA 150ML"), preservando medidas
+ * de presentación en el cuerpo o al final del nombre.
+ */
+function stripLeadingPosUnitPrefix(descripcion) {
+  if (typeof descripcion !== "string") return descripcion;
+  const trimmed = descripcion.trim();
+  if (!trimmed) return trimmed;
+  const cleaned = trimmed.replace(LEADING_POS_UNIT_PREFIX_RE, "").trim();
+  return cleaned || trimmed;
+}
+
+function buildReceiptSystemPrompt({ isTextMode = false } = {}) {
+  return `Eres el motor de análisis y extracción estructurada de facturas y comprobantes fiscales para Rinde Más en Venezuela.
+Analiza la ${isTextMode ? "información textual extraída del documento" : "imagen"} con máxima precisión. Si contiene MÚLTIPLES facturas, recibos o comprobantes de pago distintos, identifica y extrae cada uno por separado en la lista "facturas". Si contiene solo una factura, devuelve una lista con ese único elemento.
+
+Reglas estrictas para los productos de cada factura:
+1. "descripcion": Transcribe el nombre legible, claro y completo del producto. Si el texto en la factura viene abreviado o cortado por la impresora térmica (por ejemplo "TOLLAS" -> "Toallas Húmedas", "ARRZ SUP" -> "Arroz Superior"), interpreta el contexto comercial y coloca un nombre descriptivo, limpio y bien escrito en español. No dejes caracteres truncados o incomprensibles. Omite prefijos de unidad de medida de caja/POS al inicio de la línea como "UM:", "IUM:", "KG", "UND", "UNID", "PZA", "LT" o "GR" (por ejemplo "IUM: KG MANZANA (E)" -> "Manzana", "IUM: UND SALSA INGLESA IBERIA 150ML (G)" -> "Salsa Inglesa Iberia 150ml"), conservando siempre las medidas que forman parte de la presentación al final del nombre (como "150ml" o "15kg").
+2. Decimales y Céntimos: Extrae con exactitud los montos numéricos usando SIEMPRE el PUNTO (.) como separador decimal. NUNCA devuelvas precios en céntimos enteros sin punto decimal (ej. si la factura fiscal o impresora térmica imprime 1250, 12,50, 1156 o 11,56, DEBES interpretarlo y extraerlo como 12.50 u 11.56, NO como 1250 u 1156). Todo precio debe tener sus decimales correspondientes. Extrae "total_original" leyendo con fidelidad el TOTAL impreso al pie de la factura (no inventes el total sumando ítems a ciegas). Si un ítem se leyó sin punto decimal haciendo que la suma supere al TOTAL impreso, corrige los decimales de ese ítem para que cuadre con el total.
+3. Moneda Unificada: Todos los precios extraídos (ítems y total_original) DEBEN estar estrictamente en la misma moneda. Si los ítems están detallados en Bolívares (VES), extrae el total_original en Bolívares (ignorando el total Ref en USD) y coloca "moneda": "VES".
+4. "categoria": Asigna a cada ítem individual una de las categorías válidas ("Alimentación", "Salud", "Higiene", "Educación", "Hogar", "Servicios", "Transporte", "Ropa", "Entretenimiento", "Otros") según el tipo de producto.
+5. "impuesto_iva" y marcadores fiscales: En facturas fiscales venezolanas, los ítems suelen marcarse al final como (E) Exento (0%), (G) Gravado general (16%) o (R) Alícuota reducida (8%). En cada ítem, extrae "alicuota_fiscal": "E" para exento, "G" para gravado al 16%, o "R" para alícuota reducida del 8% (si no está impreso o no es legible, coloca null). En el campo general "impuesto_iva", extrae el monto total del IVA liquidado (suele decir "Total IVA", "IVA 16%", "Impuesto"). Si toda la factura es exenta o no tiene IVA desglosado, coloca 0.00. No incluyas líneas de SUBTOTAL o BASE IMPONIBLE dentro de "items".
+6. Formato de Fecha: En facturas y recibos de Venezuela y Latinoamérica (con montos en VES, RIF o comercios locales), las fechas numéricas siguen estrictamente el formato DÍA/MES/AÑO (DD/MM/YYYY, DD-MM-YYYY o DD.MM.YYYY). Por ejemplo, si la factura dice '03/11/2026' o '03-11-2026', el día es 03 y el mes es 11 (noviembre), por lo que DEBES extraerla como "2026-11-03" en formato ISO YYYY-MM-DD (NUNCA como 11 de marzo "2026-03-11"). Si la fecha incluye el nombre del mes (ej. 'Nov', 'Noviembre') o viene en formato ISO (YYYY-MM-DD), respeta ese orden. Si el año tiene 2 dígitos (ej. '03/11/26'), completa al siglo 2000 ("2026-11-03"). Convierte siempre la fecha leída al formato ISO "YYYY-MM-DD".
+
+Si un dato no es legible o no aplica, coloca null. Si es un comprobante de Pago Móvil o transferencia bancaria, coloca en "comercio" el beneficiario y en "items" una sola línea con el concepto.`;
+}
+
 // Controlador: Análisis de Facturas (OCR / Visión)
 async function handleAnalyzeReceipt(request, geminiKey, isCustomKey = false) {
   try {
@@ -648,18 +679,7 @@ async function handleAnalyzeReceipt(request, geminiKey, isCustomKey = false) {
     const isTextMode = Boolean(ocrText && ocrText.trim().length > 0 && !forceVision);
     let modelIndex = 0;
 
-    const systemPrompt = `Eres el motor de análisis y extracción estructurada de facturas y comprobantes fiscales para Rinde Más en Venezuela.
-Analiza la ${isTextMode ? "información textual extraída del documento" : "imagen"} con máxima precisión. Si contiene MÚLTIPLES facturas, recibos o comprobantes de pago distintos, identifica y extrae cada uno por separado en la lista "facturas". Si contiene solo una factura, devuelve una lista con ese único elemento.
-
-Reglas estrictas para los productos de cada factura:
-1. "descripcion": Transcribe el nombre legible, claro y completo del producto. Si el texto en la factura viene abreviado o cortado por la impresora térmica (por ejemplo "TOLLAS" -> "Toallas Húmedas", "ARRZ SUP" -> "Arroz Superior"), interpreta el contexto comercial y coloca un nombre descriptivo, limpio y bien escrito en español. No dejes caracteres truncados o incomprensibles.
-2. Decimales y Céntimos: Extrae con exactitud los montos numéricos usando SIEMPRE el PUNTO (.) como separador decimal. NUNCA devuelvas precios en céntimos enteros sin punto decimal (ej. si la factura fiscal o impresora térmica imprime 1250, 12,50, 1156 o 11,56, DEBES interpretarlo y extraerlo como 12.50 u 11.56, NO como 1250 u 1156). Todo precio debe tener sus decimales correspondientes. Extrae "total_original" leyendo con fidelidad el TOTAL impreso al pie de la factura (no inventes el total sumando ítems a ciegas). Si un ítem se leyó sin punto decimal haciendo que la suma supere al TOTAL impreso, corrige los decimales de ese ítem para que cuadre con el total.
-3. Moneda Unificada: Todos los precios extraídos (ítems y total_original) DEBEN estar estrictamente en la misma moneda. Si los ítems están detallados en Bolívares (VES), extrae el total_original en Bolívares (ignorando el total Ref en USD) y coloca "moneda": "VES".
-4. "categoria": Asigna a cada ítem individual una de las categorías válidas ("Alimentación", "Salud", "Higiene", "Educación", "Hogar", "Servicios", "Transporte", "Ropa", "Entretenimiento", "Otros") según el tipo de producto.
-5. "impuesto_iva" y marcadores fiscales: En facturas fiscales venezolanas, los ítems suelen marcarse al final como (E) Exento (0%), (G) Gravado general (16%) o (R) Alícuota reducida (8%). En cada ítem, extrae "alicuota_fiscal": "E" para exento, "G" para gravado al 16%, o "R" para alícuota reducida del 8% (si no está impreso o no es legible, coloca null). En el campo general "impuesto_iva", extrae el monto total del IVA liquidado (suele decir "Total IVA", "IVA 16%", "Impuesto"). Si toda la factura es exenta o no tiene IVA desglosado, coloca 0.00. No incluyas líneas de SUBTOTAL o BASE IMPONIBLE dentro de "items".
-6. Formato de Fecha: En facturas y recibos de Venezuela y Latinoamérica (con montos en VES, RIF o comercios locales), las fechas numéricas siguen estrictamente el formato DÍA/MES/AÑO (DD/MM/YYYY, DD-MM-YYYY o DD.MM.YYYY). Por ejemplo, si la factura dice '03/11/2026' o '03-11-2026', el día es 03 y el mes es 11 (noviembre), por lo que DEBES extraerla como "2026-11-03" en formato ISO YYYY-MM-DD (NUNCA como 11 de marzo "2026-03-11"). Si la fecha incluye el nombre del mes (ej. 'Nov', 'Noviembre') o viene en formato ISO (YYYY-MM-DD), respeta ese orden. Si el año tiene 2 dígitos (ej. '03/11/26'), completa al siglo 2000 ("2026-11-03"). Convierte siempre la fecha leída al formato ISO "YYYY-MM-DD".
-
-Si un dato no es legible o no aplica, coloca null. Si es un comprobante de Pago Móvil o transferencia bancaria, coloca en "comercio" el beneficiario y en "items" una sola línea con el concepto.`;
+    const systemPrompt = buildReceiptSystemPrompt({ isTextMode });
 
     const safeOcrText = escapeUntrustedOcrText(ocrText);
     const userParts = isTextMode
@@ -839,6 +859,13 @@ Si un dato no es legible o no aplica, coloca null. Si es un comprobante de Pago 
       for (const f of resultJson.facturas) {
         if (f && f.fecha) {
           f.fecha = normalizeReceiptIsoDate(f.fecha) || f.fecha;
+        }
+        if (f && Array.isArray(f.items)) {
+          for (const item of f.items) {
+            if (item && typeof item.descripcion === "string") {
+              item.descripcion = stripLeadingPosUnitPrefix(item.descripcion);
+            }
+          }
         }
       }
     }
@@ -1431,5 +1458,7 @@ export {
   DAILY_UID_LIMIT,
   DAILY_GLOBAL_LIMIT,
   quotaDayFor,
-  buildChatSystemPrompt
+  buildChatSystemPrompt,
+  buildReceiptSystemPrompt,
+  stripLeadingPosUnitPrefix
 };

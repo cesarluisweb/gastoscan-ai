@@ -1176,5 +1176,58 @@ void main() {
       expect(result.items[1].tasaIvaPct, equals(0));
       expect(result.items.last.descripcion, equals('Impuesto IVA'));
     });
+
+    test('Limpia prefijos POS de unidad de medida (UM/IUM/KG/UND) sin perder alícuota ni medidas al final', () {
+      final result = GeminiExtractionResult.fromJson({
+        'comercio': 'NEWMARKET C.A.',
+        'fecha': '2026-11-30',
+        'moneda': 'VES',
+        'total_original': 2879.49,
+        'impuesto_iva': 21.52,
+        'items': [
+          {
+            'descripcion': 'IUM: KG MANZANA (E)',
+            'cantidad': 0.23,
+            'precio_unitario': 5042.03,
+            'categoria': 'Alimentación',
+          },
+          {
+            'descripcion': 'KG LECHUGA CRIOLLA (E)',
+            'cantidad': 0.33,
+            'precio_unitario': 3240.64,
+            'categoria': 'Alimentación',
+          },
+          {
+            'descripcion': 'IUM: UND BOLSA NEW MARKET 15KG (G)',
+            'cantidad': 4,
+            'precio_unitario': 33.63,
+            'categoria': 'Hogar',
+          },
+          {
+            'descripcion': 'UND SALSA INGLESA IBERIA 150ML (E)',
+            'cantidad': 1,
+            'precio_unitario': 494.37,
+            'categoria': 'Alimentación',
+          },
+        ],
+      });
+
+      expect(result.items[0].descripcion, equals('MANZANA'));
+      expect(result.items[0].tasaIvaPct, equals(0));
+      expect(result.items[1].descripcion, equals('LECHUGA CRIOLLA'));
+      expect(result.items[1].tasaIvaPct, equals(0));
+      expect(result.items[2].descripcion, equals('BOLSA NEW MARKET 15KG'));
+      expect(result.items[2].tasaIvaPct, equals(16));
+      expect(result.items[3].descripcion, equals('SALSA INGLESA IBERIA 150ML'));
+      expect(result.items[3].tasaIvaPct, equals(0));
+    });
+
+    test('ItemGastoModel.stripLeadingPosUnitPrefix preserva nombres válidos y presentaciones', () {
+      expect(ItemGastoModel.stripLeadingPosUnitPrefix('IUM: UND 1/2 CARTON DE HUEVO (E)'), equals('1/2 CARTON DE HUEVO (E)'));
+      expect(ItemGastoModel.stripLeadingPosUnitPrefix('Harina PAN 1KG'), equals('Harina PAN 1KG'));
+      expect(ItemGastoModel.stripLeadingPosUnitPrefix('Umbrella Paraguas'), equals('Umbrella Paraguas'));
+      expect(ItemGastoModel.stripLeadingPosUnitPrefix('Uni-ball Lapicero'), equals('Uni-ball Lapicero'));
+      expect(ItemGastoModel.stripLeadingPosUnitPrefix('KG'), equals('KG'));
+    });
   });
 }

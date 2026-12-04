@@ -932,7 +932,7 @@ class DatabaseHelper {
   }
 
   static String normalizeProductText(String text) {
-    return text
+    return ItemGastoModel.stripLeadingPosUnitPrefix(text)
         .replaceAll(RegExp(r'\s*\([GERgerExX]+\)\s*$', caseSensitive: false), '')
         .replaceAll(RegExp(r'\s*-(G|E|R)\s*$', caseSensitive: false), '')
         .toLowerCase()

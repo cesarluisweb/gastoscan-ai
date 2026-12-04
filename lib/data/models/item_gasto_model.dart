@@ -238,6 +238,22 @@ class ItemGastoModel {
     ).hasMatch(clean);
   }
 
+  static final RegExp _leadingPosUnitPrefixRegex = RegExp(
+    r'^(?:(?:[|Il1]?u\.?m\.?(?:\s*:\s*|\s+[-–—]\s+|\s+))|(?:(?:kgs?|unds?|unids?|uni|pzas?|grs?|lts?|ml)(?:\.\s+|\s*:\s*|\s+[-–—]\s+|\s+)))+',
+    caseSensitive: false,
+  );
+
+  /// Elimina prefijos de unidad de medida impresos por sistemas POS venezolanos
+  /// al inicio de una descripción (ej. "IUM: KG MANZANA (E)" -> "MANZANA (E)",
+  /// "UND SALSA INGLESA 150ML" -> "SALSA INGLESA 150ML"), preservando medidas
+  /// que forman parte de la presentación al final del nombre (ej. "150ML", "15KG").
+  static String stripLeadingPosUnitPrefix(String descripcion) {
+    final trimmed = descripcion.trim();
+    if (trimmed.isEmpty) return trimmed;
+    final cleaned = trimmed.replaceFirst(_leadingPosUnitPrefixRegex, '').trim();
+    return cleaned.isEmpty ? trimmed : cleaned;
+  }
+
   /// Calcula la categoría dominante de una factura sumando `precio * cantidad` (`total`)
   /// de los ítems no impositivos agrupados por categoría canónica, eligiendo la de mayor
   /// monto acumulado y usando `'Otros'` solo como fallback si no hay ítems previos.
