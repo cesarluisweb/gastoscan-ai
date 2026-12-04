@@ -171,6 +171,20 @@ describe("Notificación diaria de tasa de cambio (Worker Cron + FCM HTTP v1)", (
     assert.equal(empty, null);
   });
 
+  test("buildDailyRatesMessage omite android.notification.channel_id cuando usa anuncios_generales (compatibilidad v1.5.0)", () => {
+    const now = new Date("2026-11-25T12:30:00Z");
+    const msg = buildDailyRatesMessage(
+      { usd: 919.82, usdt: 1100.93 },
+      { now, topic: "anuncios_generales" }
+    );
+
+    assert.ok(msg);
+    assert.equal(msg.message.topic, "anuncios_generales");
+    assert.equal(msg.message.android.notification.channel_id, undefined);
+    assert.equal(msg.message.android.notification.tag, DAILY_RATES_CHANNEL_ID);
+    assert.equal(msg.message.data.payload, DAILY_RATES_PAYLOAD);
+  });
+
   test("signServiceAccountJwt genera firma RS256 verificable con Web Crypto", async () => {
     const { publicKey, serviceAccountJson } = await generateTestRsaServiceAccount();
     const sa = parseServiceAccount(serviceAccountJson);
@@ -307,6 +321,37 @@ describe("Notificación diaria de tasa de cambio (Worker Cron + FCM HTTP v1)", (
     assert.equal(res.reason, "fcm_http_error");
     assert.equal(res.status, 500);
     assert.equal(fakeDb._store.size, 0, "No debe registrar dedupe si FCM falló");
+  });
+
+  test("sendDailyRatesPush respeta env.DAILY_RATES_TOPIC para alcanzar v1.5.0 sin channel_id dedicado", async () => {
+    const { serviceAccountJson } = await generateTestRsaServiceAccount();
+    let capturedPayload = null;
+
+    const fakeFetch = async (url, options) => {
+      if (url === "https://oauth2.googleapis.com/token") {
+        return new Response(JSON.stringify({ access_token: "ya29.fake" }), { status: 200 });
+      }
+      capturedPayload = JSON.parse(options.body);
+      return new Response(JSON.stringify({ name: "projects/gastoscan-ai/messages/999" }), { status: 200 });
+    };
+
+    const res = await sendDailyRatesPush(
+      {
+        FIREBASE_PROJECT_ID: "gastoscan-ai",
+        DAILY_RATES_TOPIC: "anuncios_generales",
+        FIREBASE_SERVICE_ACCOUNT_JSON: serviceAccountJson,
+      },
+      {
+        getRates: async () => ({ usd: 919.82, usdt: 1100.93 }),
+        fetchImpl: fakeFetch,
+        now: new Date("2026-11-26T12:30:00Z"),
+      }
+    );
+
+    assert.equal(res.sent, true);
+    assert.equal(res.topic, "anuncios_generales");
+    assert.equal(capturedPayload.message.topic, "anuncios_generales");
+    assert.equal(capturedPayload.message.android.notification.channel_id, undefined);
   });
 
   test("worker.scheduled delega el envío mediante ctx.waitUntil", async () => {

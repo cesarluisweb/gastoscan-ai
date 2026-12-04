@@ -47,6 +47,7 @@ description: "Consultar al modificar montos, monedas (VES/USD/EUR/USDT), tasas d
   Prohibido inventar categorías fuera de este catálogo en la web o en código móvil (como 'Comida' o 'Aseo').
 - **Valor por Defecto Neutro:** Todo formulario de creación manual de gastos debe preseleccionar por defecto la categoría `'Otros'` si no proviene de una clasificación contextual de IA, evitando distorsionar reportes si el usuario omite el selector.
 - **Normalización Defensiva en Deserialización:** Toda capa de entrada (Firestore, SQLite, `GastoModel.fromMap`, respuestas del chat o voz) DEBE invocar `AppConstants.normalizarCategoria` (y su función homóloga en JavaScript) para transformar sinónimos heredados a su categoría canónica oficial.
+- **Normalización Compacta de Comercios (Móvil y Web):** `DatabaseHelper.normalizeCommerce` y su homólogo web `landing/src/lib/price-comparator.js` deben colapsar espacios entre palabras alfabéticas tras limpiar acentos, RIF y sufijos societarios (`New Market` = `Newmarket`, `Farma Todo` = `Farmatodo`, `E.P.A.` = `EPA`), preservando separación únicamente entre dígitos adyacentes. En reportes y contexto de IA (`top_comercios`, `ultimas_compras`, `gastos_hormiga` y autocompletado), agrupar por esa clave y mostrar la grafía formateada más frecuente del usuario.
 
 ## 4. Presupuestos Mensuales
 - **Aislamiento por Mes:** Los presupuestos se aíslan por año y mes `(anio, mes)` en SQLite. Modificar el presupuesto de un mes nunca debe alterar meses anteriores ni posteriores.

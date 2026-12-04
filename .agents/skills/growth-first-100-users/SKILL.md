@@ -72,6 +72,17 @@ Para evitar que los evaluadores desinstalen la app o sientan saturación de mens
 * **Días 4 a 5 (Mensaje de balance y consignas concretas):** Enviar un correo al grupo de Google agradeciendo el feedback, anunciando próximas actualizaciones menores y dando tareas prácticas que incentiven el uso real (ej. probar el gasto por voz, el escáner de facturas, la Calculadora de tasas o la Lista de compras en la pestaña Más).
 * **Recordatorio de Reseñas Privadas en Play Store:** Pedir a los evaluadores dejar una calificación o comentario breve dentro de la ficha de Google Play. Estas opiniones solo las ve el desarrollador, pero demuestran a los revisores de Google que hubo interacción humana genuina.
 
+### Auditoría Pre-Solicitud y Prevención de Rechazo ("More testing required")
+Antes de presionar **Solicitar acceso a producción**, verificar en Play Console:
+1. **Actividad real en ambas semanas (`Aumentar usuarios > Dispositivos activos`):** El *opt-in* y la actualización automática en segundo plano no bastan. Evitar semanas en 0 plano; mantener actividad cada 2–3 días durante los 14 días completos.
+2. **Base instalada real (`Estadísticas > Base instalada > por Versión`):** Confirmar que haya **≥ 12 dispositivos instalados reales** en la versión reciente (no solo 12 inscritos en el grupo).
+3. **Responder comentarios dentro de Play Console (`Supervisa y mejora > Calificaciones y opiniones > Comentarios sobre pruebas`):** Activar notificaciones en *Gestionar preferencias* y responder directamente desde la consola (máx. 350 caracteres) a cada comentario privado indicando qué versión resolvió o registró la sugerencia.
+4. **Informe previo al lanzamiento (`Prueba y lanza > Pruebas > Informe previo al lanzamiento`):** Verificar 0 bloqueos (crashes) ni fallas graves en la última compilación.
+5. **Iteración real dentro de la ventana:** Publicar al menos 1–2 actualizaciones reales (`.aab`) en la pista cerrada durante los 14 días.
+6. **Canales y dosificación:** Coordinar por WhatsApp directo (no solo correo de Google Groups) y usar máximo **4 avisos push espaciados cada 3 días** con una micro-tarea concreta por función (evitar avisos cada 1–2 días para no provocar desinstalaciones).
+7. **Regla de no desinstalación:** Nunca fijar como fecha de desinstalación el Día 14; la revisión de Google tarda hasta 7 días adicionales. Pedir mantener la app instalada *hasta confirmar la aprobación pública*.
+8. **Rigor en el cuestionario de producción:** No convertir *"Sin datos"* en Android vitals en *"0% de fallos"*; reportar únicamente hechos verificables y comparar explícitamente el uso de los testers con el uso esperado en producción.
+
 ### Tiempos de Revisión y Regla de Lanzamiento
 * **Primera versión:** La revisión inicial de una app nueva en Google Play suele demorar entre 3 y 7 días hábiles.
 * **Actualizaciones posteriores:** Suelen aprobarse en cuestión de 1 a 2 horas.
@@ -189,6 +200,7 @@ De los modelos clásicos de distribución de software, Rinde Más adopta un enfo
 * **Notas de Acceso de Prueba (App Access):** Indicar claramente en la consola que la app funciona 100% en modo local sin registro obligatorio y proporcionar instrucciones para probar la sincronización opcional con Google.
 * **Declaración Financiera sin Solicitud Bancaria:** Aclarar en los formularios de la consola que la app no es una entidad financiera ni solicita credenciales bancarias.
 * **Cobro Exclusivo con Google Play Billing:** Para la venta de suscripciones digitales (Rinde Más Pro), utilizar estrictamente el sistema de facturación de Google Play.
+* **Estado de Operador (DSA / UE):** Declarar **No operador** en *Gestionar cuenta > Información sobre ti* (y confirmar en *Contenido de la aplicación*) mientras no exista monetización comercial en EEE/Reino Unido, protegiendo la privacidad de dirección física y teléfono personal.
 
 ---
 

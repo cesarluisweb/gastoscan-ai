@@ -1,6 +1,6 @@
 # Notificación Diaria de Tasa de Cambio (RET-02)
 
-> **Estado:** `Implementada 🔧` (pendiente verificación de CI, despliegue del Worker con secreto FCM y validación en dispositivo por César).
+> **Estado:** `Pendiente de validación 🧪` (CI en verde: run `45450349971`, build `737`, SHA `47f661f`, `v1.6.0`; Worker desplegado `566a8c79-6efc-4389-bcbc-83773bd67594` con secreto `FIREBASE_SERVICE_ACCOUNT_JSON` cargado y primer envío FCM real confirmado el 25/11/2026 `projects/gastoscan-ai/messages/6137537734076172547` a `anuncios_generales` para cubrir `v1.5.0`; falta confirmación de César en dispositivo).
 
 ## 1. Resumen Ejecutivo
 
@@ -38,6 +38,7 @@ flowchart LR
 - **Cuerpo (2.ª línea):** `USDT P2P Bs. 279,40 · Toca para calcular`
 - **Degradación elegante:** si falta una de las dos monedas (`USD BCV` o `USDT P2P`), muestra la disponible en la 1.ª línea y `Toca para abrir la calculadora.` en la 2.ª. Si faltan ambas, el Worker omite el envío.
 - **Protección contra tasas viejas:** `ttl: 28800s` (8 horas) y `collapse_key: daily_rates` (reemplaza cualquier aviso anterior sin apilar).
+- **Transición `v1.5.0` → `v1.6.0` (`DAILY_RATES_TOPIC` en `workers/wrangler.toml`):** mientras los evaluadores sigan en `v1.5.0`, el Worker apunta temporalmente a `anuncios_generales` y omite `android.notification.channel_id` (para evitar descartes en Android 8+). Al publicar `v1.6.0` en Google Play (`REL-03`), basta cambiar `DAILY_RATES_TOPIC = "tasa_diaria"` y correr `wrangler deploy` sin recompilar la app.
 
 ## 5. Activación en Cloudflare Workers (Paso Único de César)
 
@@ -58,7 +59,7 @@ El Worker omite el envío sin error si todavía no existe el secreto `FIREBASE_S
 
 ## 6. Guía de Pruebas en Dispositivo Físico
 
-> **Artefacto a probar:** commit `1106d4f` (`v1.6.0+5`, run `45442129304`, build `735`). En este run pasaron `flutter analyze`, 828/828 pruebas y `app-release-aab`, pero el runner de GitHub se desconectó en el paso #19 (`rindemas-dev-apk`). Re-ejecuta el run en GitHub Actions para descargar `rindemas-dev-apk`.
+> **Artefacto a probar:** commit `47f661f` (`v1.6.0`, run `45450349971`, build `737` — artefacto `rindemas-dev-apk` en verde; Worker desplegado `0a387358-367f-4425-91da-07cdc4a87077`).
 
 ### Controles reales verificados en `lib/ui/`
 - Entrada al grupo de preferencias: pestaña **Más** → `Preferencias y datos` (`Key('more_group_preferences')`, [`lib/ui/screens/more_screen.dart:860-873`](../lib/ui/screens/more_screen.dart)).

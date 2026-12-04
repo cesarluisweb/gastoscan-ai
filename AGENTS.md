@@ -95,6 +95,7 @@
 - **Montos, monedas, tasas y presupuestos:** [`.agents/rules/dinero-datos.md`](./.agents/rules/dinero-datos.md).
 - **OCR, prompts y voz:** [`.agents/rules/ia-ocr-voz.md`](./.agents/rules/ia-ocr-voz.md).
 - **Auth, Firestore, SQLite y privacidad:** [`.agents/rules/privacidad-seguridad.md`](./.agents/rules/privacidad-seguridad.md).
+- **Resiliencia offline, caché de avatar y clientes HTTP:** [`.agents/rules/resiliencia-offline.md`](./.agents/rules/resiliencia-offline.md).
 - **Textos de interfaz y microcopy:** [`.agents/rules/marca-terminologia.md`](./.agents/rules/marca-terminologia.md).
 - **Comunidad, soporte y marketing:** [`.agents/rules/comunicacion-marketing.md`](./.agents/rules/comunicacion-marketing.md) y [`.agents/skills/respuestas-comunidad/SKILL.md`](./.agents/skills/respuestas-comunidad/SKILL.md).
 - **Cuotas de Gemini y modelos:** [`docs/GATEWAY.md`](./docs/GATEWAY.md).

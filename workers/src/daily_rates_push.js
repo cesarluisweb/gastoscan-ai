@@ -91,6 +91,15 @@ export function buildDailyRatesMessage(rates, { now = new Date(), topic = DAILY_
     : "Toca para abrir la calculadora.";
   const apnsExpiration = String(Math.floor(now.getTime() / 1000) + DAILY_RATES_TTL_SECONDS);
 
+  const androidNotification = {
+    tag: DAILY_RATES_CHANNEL_ID,
+  };
+  // Solo fijar channel_id cuando el destino es el topic dedicado `tasa_diaria` (v1.6.0+).
+  // En `anuncios_generales` (v1.5.0) ese canal no existe todavía y Android 8+ descartaría el aviso.
+  if (topic === DAILY_RATES_TOPIC) {
+    androidNotification.channel_id = DAILY_RATES_CHANNEL_ID;
+  }
+
   return {
     message: {
       topic,
@@ -103,10 +112,7 @@ export function buildDailyRatesMessage(rates, { now = new Date(), topic = DAILY_
         priority: "NORMAL",
         ttl: `${DAILY_RATES_TTL_SECONDS}s`,
         collapse_key: DAILY_RATES_CHANNEL_ID,
-        notification: {
-          channel_id: DAILY_RATES_CHANNEL_ID,
-          tag: DAILY_RATES_CHANNEL_ID,
-        },
+        notification: androidNotification,
       },
       apns: {
         headers: {
@@ -295,12 +301,18 @@ export async function sendDailyRatesPush(
     getRates,
     fetchImpl = fetch,
     now = new Date(),
-    topic = DAILY_RATES_TOPIC,
+    topic,
     force = false,
     timeoutMs = 10000,
   } = {}
 ) {
   const day = vetDayIso(now);
+  const envTopic = env && typeof env.DAILY_RATES_TOPIC === "string"
+    ? env.DAILY_RATES_TOPIC.trim()
+    : "";
+  const resolvedTopic = (typeof topic === "string" && topic.trim().length > 0)
+    ? topic.trim()
+    : (envTopic || DAILY_RATES_TOPIC);
 
   if (!env || !env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     console.warn(JSON.stringify({
@@ -338,7 +350,7 @@ export async function sendDailyRatesPush(
   }
 
   const rates = await getRates();
-  const payload = buildDailyRatesMessage(rates, { now, topic });
+  const payload = buildDailyRatesMessage(rates, { now, topic: resolvedTopic });
   if (!payload) {
     console.warn(JSON.stringify({
       event: "daily_rates_push_skipped",
@@ -398,7 +410,7 @@ export async function sendDailyRatesPush(
     console.log(JSON.stringify({
       event: "daily_rates_push_sent",
       day,
-      topic,
+      topic: resolvedTopic,
       messageName,
       usd: rates.usd ?? null,
       eur: rates.eur ?? null,
@@ -409,7 +421,7 @@ export async function sendDailyRatesPush(
       sent: true,
       skipped: false,
       day,
-      topic,
+      topic: resolvedTopic,
       messageName,
       title: payload.message.notification.title,
       body: payload.message.notification.body,

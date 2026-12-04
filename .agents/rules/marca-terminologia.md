@@ -40,3 +40,11 @@ Para garantizar coherencia y precisión en la experiencia de usuario, los térmi
 - **Prohibición de "Binance" y Marcas Comerciales:** Queda terminantemente prohibido utilizar nombres comerciales como "Binance" en la interfaz gráfica de tasas (`USDT Binance`, `Dólar de Binance`). Su uso expone la app a rechazos en Google Play Store por infracción de propiedad intelectual y suplantación de marca.
 - **Prohibición del Término "Dólar Paralelo":** Prohibido usar "dólar paralelo" en microcopy de tasas debido a la connotación informal de DolarToday y a que USDT es un activo digital indexado, no divisa fiat en efectivo. Utilizar siempre `USDT P2P` o `Dólar digital`.
 - **Nomenclatura Corta para Espacios Compactos:** Cuando el espacio físico no permita los nombres completos (ej. filas estrechas de 4 botones, chips en formularios o modales de gastos), se deben utilizar exclusivamente los códigos canónicos de 3-4 letras: `USD`, `VES`, `USDT`, `EUR`.
+
+## 5. Redacción de Notificaciones Push (Pantalla de Bloqueo 360 dp)
+- **Dato accionable en la 1.ª línea:** El título en negrita de Android se trunca cerca de 34–38 caracteres. En avisos diarios de tasa de cambio, colocar la tasa principal directamente en el título (`Tasa de hoy · USD BCV Bs. X`) y la referencia secundaria al inicio del cuerpo (`USDT P2P Bs. Y · Toca para calcular`), omitiendo `EUR BCV` para lectura inmediata sin truncamiento.
+
+## 6. Avisos de Discrepancia No Bloqueante (Anti-Parálisis)
+- **Confirmar primero el dato seguro:** Ante descuadres parciales que no impiden guardar (ej. IVA por revisar en facturas), indicar explícitamente que el total del gasto se guardará exacto.
+- **Tono neutro sin culpa:** Evitar títulos o estados alarmistas (*"El IVA no cuadra"*, *"Error"*). Preferir fórmulas accionables (*"IVA por revisar"*, *"Guardar con IVA aparte"*).
+- **Acción principal hacia adelante:** En diálogos de confirmación no bloqueante, el botón primario debe completar el guardado (`Guardar factura`) y el secundario abrir directo la hoja de ajuste (`Revisar IVA` → `Ajustar IVA por artículo`), nunca cerrar a ciegas.
