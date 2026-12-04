@@ -6,6 +6,41 @@ class ChatProvider with ChangeNotifier {
   static const String initialGreeting =
       '¡Hola! Puedo analizar tus finanzas, darte consejos para ahorrar, registrar gastos o agregar productos a tu lista de compras. ¿Por dónde empezamos?';
 
+  /// Tope de mensajes de historial enviados a `/chat-analyst` (el Worker acepta hasta 50).
+  static const int maxApiMessages = 20;
+
+  /// Tope aproximado de caracteres del historial enviado a `/chat-analyst`.
+  static const int maxApiChars = 8000;
+
+  /// Construye el historial que se envía a la IA con ventana acotada por cantidad y tamaño.
+  ///
+  /// Recorre desde el mensaje más reciente hacia atrás y se detiene al llegar a
+  /// [maxMessages] o al superar [maxChars]. El mensaje más reciente siempre se incluye.
+  /// Omite el saludo inicial y los textos vacíos. Conserva el orden cronológico.
+  static List<Map<String, String>> buildApiHistory(
+    List<Map<String, dynamic>> messages, {
+    int maxMessages = maxApiMessages,
+    int maxChars = maxApiChars,
+  }) {
+    final selected = <Map<String, String>>[];
+    var usedChars = 0;
+
+    for (var i = messages.length - 1; i >= 0; i--) {
+      if (selected.length >= maxMessages) break;
+
+      final text = messages[i]['text']?.toString().trim() ?? '';
+      if (text.isEmpty || text == initialGreeting) continue;
+
+      if (selected.isNotEmpty && usedChars + text.length > maxChars) break;
+
+      final role = messages[i]['role']?.toString() == 'assistant' ? 'assistant' : 'user';
+      selected.add({'role': role, 'text': text});
+      usedChars += text.length;
+    }
+
+    return selected.reversed.toList();
+  }
+
   final List<Map<String, dynamic>> _messages = [];
   bool _isLoading = false;
   String? _pendingInsightDeepDive;

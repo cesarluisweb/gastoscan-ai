@@ -495,8 +495,11 @@ void main() {
       // Comprobar que no se envió gastos_mes (que consumía miles de tokens redundantes)
       expect(contextData.containsKey('gastos_mes'), isFalse);
 
-      // Comprobar ventana deslizante de mensajes <= 5
-      expect(fakeGeminiService.lastMessages!.length, lessThanOrEqualTo(5));
+      // Comprobar historial acotado: el saludo inicial no se envía y solo viaja la pregunta
+      expect(fakeGeminiService.lastMessages!.length, lessThanOrEqualTo(ChatProvider.maxApiMessages));
+      expect(fakeGeminiService.lastMessages!.length, 1);
+      expect(fakeGeminiService.lastMessages!.single['role'], 'user');
+      expect(fakeGeminiService.lastMessages!.single['text'], '¿Cuál es el producto que más compré?');
     });
 
     testWidgets('preserves chat conversation in ChatProvider across screen rebuilds', (tester) async {

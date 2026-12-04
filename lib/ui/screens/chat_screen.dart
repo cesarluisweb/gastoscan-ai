@@ -181,15 +181,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             };
 
-      final allMsgs = chatProvider.messages;
-      final recentMessages = allMsgs.length > 4
-          ? allMsgs.sublist(allMsgs.length - 4)
-          : allMsgs;
+      // Historial acotado por cantidad y tamaño; deja un cupo para la instrucción de profundización.
       final apiMessages = <Map<String, String>>[
-        ...recentMessages.map((m) => {
-              'role': m['role']?.toString() ?? 'user',
-              'text': m['text']?.toString() ?? '',
-            }),
+        ...ChatProvider.buildApiHistory(
+          chatProvider.messages,
+          maxMessages: ChatProvider.maxApiMessages - 1,
+        ),
         {
           'role': 'user',
           'text':
@@ -674,15 +671,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         hiddenSignals: hiddenSignals,
       );
 
-      // Ventana deslizante: enviar a la API solo los últimos 5 mensajes para proteger tokens
-      final allMsgs = chatProvider.messages;
-      final recentMessages = allMsgs.length > 5
-          ? allMsgs.sublist(allMsgs.length - 5)
-          : allMsgs;
-      final chatMessages = recentMessages.map((m) => {
-        'role': m['role']?.toString() ?? 'user',
-        'text': m['text']?.toString() ?? '',
-      }).toList();
+      // Historial acotado: hasta 20 mensajes o ~8.000 caracteres, para que la IA recuerde la conversación.
+      final chatMessages = ChatProvider.buildApiHistory(chatProvider.messages);
 
       final responseMap = await _geminiService.chatWithAnalyst(
         messages: chatMessages,

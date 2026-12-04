@@ -128,4 +128,95 @@ void main() {
       expect(provider.pendingInsightDeepDive, isNull);
     });
   });
+
+  group('ChatProvider.buildApiHistory', () {
+    Map<String, dynamic> msg(String role, String text) => {'role': role, 'text': text};
+
+    test('recuerda el dato dado varios turnos atrás (caso reportado)', () {
+      final messages = [
+        msg('assistant', ChatProvider.initialGreeting),
+        msg('user', 'Gasté 12 dólares en harina y café en el Central Madeirense'),
+        msg('assistant', '¿Quieres que lo registre?'),
+        msg('user', 'como?'),
+        msg('assistant', 'Puedo registrarlo como gasto o en tu lista. ¿Qué tienes en mente?'),
+        msg('user', 'como gasto'),
+        msg('assistant', 'Entendido. ¿Qué compraste, en qué comercio y cuánto pagaste?'),
+        msg('user', 'lo que te dije antes'),
+      ];
+
+      final history = ChatProvider.buildApiHistory(messages);
+
+      expect(history.length, 7);
+      expect(history.first['text'], contains('Central Madeirense'));
+      expect(history.last['text'], 'lo que te dije antes');
+    });
+
+    test('omite el saludo inicial y los textos vacíos', () {
+      final history = ChatProvider.buildApiHistory([
+        msg('assistant', ChatProvider.initialGreeting),
+        msg('assistant', '   '),
+        msg('user', 'Hola'),
+      ]);
+
+      expect(history, [
+        {'role': 'user', 'text': 'Hola'},
+      ]);
+    });
+
+    test('respeta el tope de mensajes y conserva el orden cronológico', () {
+      final messages = List.generate(30, (i) => msg(i.isEven ? 'user' : 'assistant', 'm$i'));
+
+      final history = ChatProvider.buildApiHistory(messages);
+
+      expect(history.length, ChatProvider.maxApiMessages);
+      expect(history.first['text'], 'm10');
+      expect(history.last['text'], 'm29');
+    });
+
+    test('corta por tamaño sin saltar mensajes intermedios', () {
+      final history = ChatProvider.buildApiHistory(
+        [
+          msg('user', 'antiguo corto'),
+          msg('assistant', 'x' * 60),
+          msg('user', 'reciente'),
+        ],
+        maxChars: 50,
+      );
+
+      expect(history, [
+        {'role': 'user', 'text': 'reciente'},
+      ]);
+    });
+
+    test('siempre incluye el mensaje más reciente aunque supere el tope de tamaño', () {
+      final largo = 'y' * 9000;
+      final history = ChatProvider.buildApiHistory([
+        msg('user', 'previo'),
+        msg('user', largo),
+      ]);
+
+      expect(history.length, 1);
+      expect(history.single['text'], largo);
+    });
+
+    test('conserva un mensaje inicial del asistente (análisis de Consultar)', () {
+      final history = ChatProvider.buildApiHistory([
+        msg('assistant', 'Sobre el análisis de hoy:\n\nPagaste más por Café.'),
+        msg('assistant', 'Desglose detallado.'),
+        msg('user', '¿Y cómo lo reduzco?'),
+      ]);
+
+      expect(history.length, 3);
+      expect(history.first['role'], 'assistant');
+      expect(history.first['text'], contains('Sobre el análisis de hoy'));
+    });
+
+    test('normaliza roles desconocidos a user', () {
+      final history = ChatProvider.buildApiHistory([
+        {'role': null, 'text': 'sin rol'},
+      ]);
+
+      expect(history.single['role'], 'user');
+    });
+  });
 }
