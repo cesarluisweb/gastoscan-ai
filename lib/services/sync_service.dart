@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/app_constants.dart';
 import '../data/datasources/remote/firestore_gastos_remote_data_source.dart';
 import '../data/datasources/remote/gastos_remote_data_source.dart';
+import '../data/models/firestore_parse_utils.dart';
 import '../data/models/gasto_firestore_mapper.dart';
 import '../data/models/presupuesto_remoto_model.dart';
 import '../data/repositories/gasto_repository.dart';
@@ -57,21 +58,27 @@ class SyncRunReport {
       (gastosPullAborted ? 1 : 0) +
       (presupuestosPullAborted ? 1 : 0);
 
+  int get pullErrors => gastosPullErrors + presupuestosPullErrors;
+  int get pushErrors => gastosPushErrors + presupuestosPushErrors;
+
   bool get hasErrors => totalErrors > 0;
   bool get isPermissionDenied => primaryErrorCode == 'permission-denied';
   bool get isPartialError =>
       hasErrors && !gastosPullAborted && !presupuestosPullAborted && !isPermissionDenied;
+  bool get isPullOnlyPartialError => isPartialError && pushErrors == 0 && pullErrors > 0;
 }
 
 class _SyncPhaseResult {
   final int processed;
   final int errors;
   final String? errorCode;
+  final Set<String>? remoteIds;
 
   const _SyncPhaseResult({
     this.processed = 0,
     this.errors = 0,
     this.errorCode,
+    this.remoteIds,
   });
 }
 
@@ -279,11 +286,13 @@ class SyncService {
 
       // Fase 1: Gastos (si falla el pull completo, se omite el push por seguridad anónimo->cuenta)
       bool gastosPullCompleted = false;
+      Set<String>? knownRemoteGastoIds;
       try {
         final pullRes = await _syncFromFirestoreWithReport(user);
         gastosPulled = pullRes.processed;
         gastosPullErrors = pullRes.errors;
         primaryErrorCode = _mergeErrorCode(primaryErrorCode, pullRes.errorCode);
+        knownRemoteGastoIds = pullRes.remoteIds;
         gastosPullCompleted = true;
       } catch (e) {
         gastosPullAborted = true;
@@ -293,7 +302,11 @@ class SyncService {
 
       if (gastosPullCompleted) {
         try {
-          final pushRes = await _syncToFirestoreWithReport(user, dryRun: dryRun);
+          final pushRes = await _syncToFirestoreWithReport(
+            user,
+            dryRun: dryRun,
+            knownRemoteIds: knownRemoteGastoIds,
+          );
           gastosPushed = pushRes.processed;
           gastosPushErrors = pushRes.errors;
           primaryErrorCode = _mergeErrorCode(primaryErrorCode, pushRes.errorCode);
@@ -355,7 +368,11 @@ class SyncService {
     await _syncToFirestoreWithReport(user, dryRun: dryRun);
   }
 
-  Future<_SyncPhaseResult> _syncToFirestoreWithReport(User user, {bool dryRun = false}) async {
+  Future<_SyncPhaseResult> _syncToFirestoreWithReport(
+    User user, {
+    bool dryRun = false,
+    Set<String>? knownRemoteIds,
+  }) async {
     final rds = _remoteDataSource;
     if (rds == null) return const _SyncPhaseResult();
 
@@ -380,16 +397,23 @@ class SyncService {
         continue;
       }
 
+      final cleanUuid = gasto.uuid.trim();
+      final bool hasValidUuid = cleanUuid.isNotEmpty && !cleanUuid.contains('/');
+
       if (gasto.eliminadoEn != null) {
-        if (gasto.firestoreId == null) {
-          // Gasto fantasma nunca subido a la nube: purga puramente local
+        final bool existsInRemote =
+            knownRemoteIds == null ? gasto.firestoreId != null : knownRemoteIds.contains(cleanUuid);
+        if (!hasValidUuid || gasto.firestoreId == null || !existsInRemote) {
+          // Gasto fantasma o ya inexistente en la nube: purga puramente local.
+          // Evita que softDeleteGasto (merge: true) dispare allow create en firestore.rules.
           if (gasto.id != null) {
             await _repository.eliminarGastoFisico(gasto.id!);
           }
           processed++;
         } else {
           try {
-            await rds.softDeleteGasto(user.uid, gasto.uuid, gasto.eliminadoEn!);
+            final safeTs = FirestoreParseUtils.truncate(gasto.eliminadoEn!.trim(), 40);
+            await rds.softDeleteGasto(user.uid, cleanUuid, safeTs);
             if (gasto.id != null) {
               await _repository.eliminarGastoFisico(gasto.id!);
             }
@@ -401,6 +425,12 @@ class SyncService {
           }
         }
       } else {
+        if (!hasValidUuid) {
+          errors++;
+          errorCode = _mergeErrorCode(errorCode, 'invalid-argument');
+          debugPrint("SyncService: Gasto local id=${gasto.id} omitido por uuid inválido ('${gasto.uuid}').");
+          continue;
+        }
         try {
           await rds.upsertGasto(user.uid, gasto);
           if (gasto.id != null) {
@@ -408,13 +438,13 @@ class SyncService {
             final updated = await _repository.marcarGastoSincronizadoCondicional(
               gasto.id!,
               expectedActualizadoEn,
-              firestoreId: gasto.uuid,
+              firestoreId: cleanUuid,
             );
             if (updated == 0) {
               debugPrint("SyncService: Gasto ${gasto.uuid} fue modificado localmente en vuelo; se mantiene synced = 0");
             }
           } else {
-            final syncedGasto = gasto.copyWith(firestoreId: gasto.uuid, synced: 1);
+            final syncedGasto = gasto.copyWith(firestoreId: cleanUuid, synced: 1);
             await _repository.actualizarGastoSyncStatus(syncedGasto);
           }
           processed++;
@@ -439,7 +469,8 @@ class SyncService {
 
     // Si falla la descarga completa (red/auth), debe propagarse para bloquear el push
     final remoteDocs = await rds.fetchAllGastos(user.uid);
-    if (remoteDocs.isEmpty) return const _SyncPhaseResult();
+    final remoteIds = remoteDocs.map((d) => d.id).toSet();
+    if (remoteDocs.isEmpty) return _SyncPhaseResult(remoteIds: remoteIds);
 
     final localGastos = await _repository.obtenerTodosLosGastosConBorrados();
     final localMap = {for (var g in localGastos) g.uuid: g};
@@ -556,7 +587,12 @@ class SyncService {
       debugPrint("SyncService: Error reconciliando fotos de comprobantes: $e");
     }
 
-    return _SyncPhaseResult(processed: processed, errors: errors, errorCode: errorCode);
+    return _SyncPhaseResult(
+      processed: processed,
+      errors: errors,
+      errorCode: errorCode,
+      remoteIds: remoteIds,
+    );
   }
 
   Future<void> syncPresupuestosToFirestore(User user) async {
@@ -578,25 +614,39 @@ class SyncService {
     String? errorCode;
 
     for (var pres in presupuestos) {
-      final anio = pres['anio'] as int;
-      final mes = pres['mes'] as int;
-      final general = (pres['presupuesto_general'] as num?)?.toDouble() ?? 0.0;
-      final metaAhorro = (pres['meta_ahorro'] as num?)?.toDouble() ?? 0.0;
-      final moneda = AppConstants.normalizarMoneda(pres['moneda'] as String?);
+      final anio = FirestoreParseUtils.asInt(pres['anio']);
+      final mes = FirestoreParseUtils.asInt(pres['mes']);
+      if (anio < 2020 || anio > 2100 || mes < 1 || mes > 12) {
+        continue;
+      }
+      final general = FirestoreParseUtils.sanitizeDouble(
+        FirestoreParseUtils.asDouble(pres['presupuesto_general']),
+      );
+      final metaAhorro = FirestoreParseUtils.sanitizeDouble(
+        FirestoreParseUtils.asDouble(pres['meta_ahorro']),
+      );
+      final moneda = AppConstants.normalizarMoneda(
+        FirestoreParseUtils.asString(pres['moneda']),
+      );
       final Map<String, double> categorias = {};
       if (pres['categorias'] is Map) {
         (pres['categorias'] as Map).forEach((k, v) {
-          final monto = (v as num?)?.toDouble() ?? 0.0;
+          final monto = FirestoreParseUtils.asDouble(v);
           if (monto > 0) {
             final canon = AppConstants.normalizarCategoria(k.toString());
-            categorias[canon] = (categorias[canon] ?? 0.0) + monto;
+            categorias[canon] = FirestoreParseUtils.sanitizeDouble(
+              (categorias[canon] ?? 0.0) + monto,
+            );
           }
         });
       }
-      final rawActualizado = pres['actualizado_en'] as String?;
-      final actualizadoEn = rawActualizado ??
-          pres['creado_en'] as String? ??
-          DateTime.fromMillisecondsSinceEpoch(0).toIso8601String();
+      final rawActualizado = FirestoreParseUtils.asIsoTimestamp(pres['actualizado_en']);
+      final actualizadoEn = FirestoreParseUtils.truncate(
+        rawActualizado ??
+            FirestoreParseUtils.asIsoTimestamp(pres['creado_en']) ??
+            DateTime.fromMillisecondsSinceEpoch(0).toIso8601String(),
+        40,
+      );
 
       // Omitir filas vacías sin marca explícita de actualización
       if (general <= 0 && metaAhorro <= 0 && categorias.isEmpty && rawActualizado == null) {

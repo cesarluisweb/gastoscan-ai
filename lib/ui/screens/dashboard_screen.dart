@@ -493,7 +493,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               valueListenable: gastoProvider.syncStateListenable,
               builder: (builderContext, syncState, _) {
                 final syncKey =
-                    '${syncState.errorCode ?? 'unknown'}:${syncState.consecutiveFailures}:${syncState.errorMessage ?? ''}';
+                    '${syncState.errorCode ?? 'unknown'}:${syncState.errorMessage ?? ''}';
                 final showBanner = !gastoProvider.hasPendingReplaceBlock &&
                     syncState.shouldShowBanner &&
                     syncKey != _dismissedSyncKey;

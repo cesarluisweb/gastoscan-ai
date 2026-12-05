@@ -329,5 +329,25 @@ void main() {
       expect(coordinator.state.consecutiveFailures, equals(0));
       expect(coordinator.state.shouldShowBanner, isFalse);
     });
+
+    test('10. Error parcial solo de pull informa lectura remota sin decir fallo de respaldo', () async {
+      mockSync.nextReport = const SyncRunReport(
+        gastosPulled: 5,
+        gastosPullErrors: 1,
+        primaryErrorCode: 'unknown',
+      );
+
+      final coordinator = SyncCoordinator(
+        syncService: mockSync,
+        repository: mockRepo,
+        connectivityService: connectivityService,
+        nowProvider: () => currentTime,
+      );
+
+      await coordinator.request(SyncTrigger.manual, forzar: true);
+      expect(coordinator.state.status, equals(SyncStatus.error));
+      expect(coordinator.state.errorMessage, contains('no se pudo leer'));
+      expect(coordinator.state.errorMessage, isNot(contains('no se pudo respaldar')));
+    });
   });
 }

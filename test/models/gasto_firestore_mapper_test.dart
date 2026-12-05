@@ -231,5 +231,101 @@ void main() {
       expect(gasto.items[0].descripcion, equals('Pago de Luz'));
       expect(gasto.items[0].categoria, equals('Servicios'));
     });
+
+    test('fromPayload tolera formatos heredados (Timestamp, synced bool, numeros String, items corruptos)', () {
+      final fakeTs = _FakeFirestoreTimestamp(DateTime.utc(2026, 11, 15, 14, 30));
+      final remoteData = <String, dynamic>{
+        'id': 'legacy-id-str',
+        'uuid': 'legacy-doc-1',
+        'fecha': fakeTs,
+        'comercio': 12345,
+        'moneda': 'bs',
+        'total_original': '4500',
+        'total_usd': '100',
+        'tasa_cambio': '45.0',
+        'categoria': 'comida',
+        'creado_en': fakeTs,
+        'actualizado_en': fakeTs,
+        'synced': true,
+        'items': [
+          null,
+          'entrada-basura',
+          {
+            'descripcion': 'Café',
+            'cantidad': '2.5',
+            'precio_unitario': '1800',
+            'total': '4500',
+            'categoria': 'comida',
+          },
+        ],
+      };
+
+      final gasto = GastoFirestoreMapper.fromPayload(remoteData, 'legacy-doc-1');
+
+      expect(gasto.uuid, equals('legacy-doc-1'));
+      expect(gasto.firestoreId, equals('legacy-doc-1'));
+      expect(gasto.synced, equals(1));
+      expect(gasto.fecha, equals('2026-11-15'));
+      expect(gasto.comercio, equals('12345'));
+      expect(gasto.moneda, equals('VES'));
+      expect(gasto.totalOriginal, equals(4500));
+      expect(gasto.totalUsd, equals(100));
+      expect(gasto.tasaCambio, equals(45.0));
+      expect(gasto.creadoEn, equals('2026-11-15T14:30:00.000Z'));
+      expect(gasto.actualizadoEn, equals('2026-11-15T14:30:00.000Z'));
+      expect(gasto.items.length, equals(1));
+      expect(gasto.items.first.descripcion, equals('Café'));
+      expect(gasto.items.first.cantidad, equals(2.5));
+      expect(gasto.items.first.total, equals(4500));
+
+      // items como string no-JSON tampoco debe lanzar TypeError
+      final gastoItemsStr = GastoFirestoreMapper.fromPayload(
+        {'uuid': 'doc-2', 'items': 'no-es-lista'},
+        'doc-2',
+      );
+      expect(gastoItemsStr.items, isEmpty);
+    });
+
+    test('toPayload sanea NaN, fechas invalidas, centavos negativos y longitudes maximas', () {
+      final gasto = GastoModel(
+        uuid: 'sanitize-uuid-1',
+        fecha: 'fecha-mala',
+        comercio: 'A' * 350,
+        moneda: 'Bs.',
+        totalOriginal: -50,
+        totalUsd: -10,
+        tasaCambio: double.nan,
+        tasaUsdt: double.infinity,
+        categoria: 'comida',
+        creadoEn: '2026-11-20T10:00:00.000Z',
+        items: [
+          ItemGastoModel(
+            descripcion: 'Item',
+            cantidad: double.nan,
+            precioUnitario: -100,
+            total: -100,
+          ),
+        ],
+      );
+
+      final payload = GastoFirestoreMapper.toPayload(gasto);
+
+      expect(payload['fecha'], equals('2026-11-20'));
+      expect((payload['comercio'] as String).length, equals(300));
+      expect(payload['moneda'], equals('VES'));
+      expect(payload['total_original'], equals(0));
+      expect(payload['total_usd'], equals(0));
+      expect(payload['tasa_cambio'], equals(1.0));
+      expect(payload.containsKey('tasa_usdt'), isFalse);
+      final items = payload['items'] as List<dynamic>;
+      expect((items.first as Map)['cantidad'], equals(1.0));
+      expect((items.first as Map)['total'], equals(0));
+    });
   });
+}
+
+class _FakeFirestoreTimestamp {
+  final DateTime _dt;
+  const _FakeFirestoreTimestamp(this._dt);
+  DateTime toDate() => _dt;
 }

@@ -59,6 +59,7 @@ class FakeGastoRepository extends Fake implements GastoRepository {
   final List<int> markedPendingIds = [];
   final List<int> physicallyDeletedIds = [];
   final Map<int, String> repairedFirestoreIds = {};
+  String? failOnSaveUuid;
   bool reemplazarDatosLocalesCalled = false;
   List<GastoModel>? replacedGastos;
   List<PresupuestoRemotoModel>? replacedPresupuestos;
@@ -115,6 +116,9 @@ class FakeGastoRepository extends Fake implements GastoRepository {
 
   @override
   Future<int> guardarGasto(GastoModel gasto, List<ItemGastoModel> items) async {
+    if (failOnSaveUuid != null && gasto.uuid == failOnSaveUuid) {
+      throw Exception('Simulated SQLite failure on ${gasto.uuid}');
+    }
     final newId = (localGastos.length + 1);
     localGastos.add(gasto.copyWith(id: newId, items: items));
     return newId;
@@ -585,13 +589,21 @@ void main() {
       expect(fakeRepo.physicallyDeletedIds, isEmpty);
     });
 
-    test('11. Un documento remoto corrupto en pull no aborta los demás ni bloquea el push', () async {
+    test('11. Un documento remoto que falla en pull no aborta los demás ni bloquea el push', () async {
+      fakeRepo.failOnSaveUuid = 'doc-corrupto';
       fakeRemote.remoteGastos = [
         const RemoteGasto(
           id: 'doc-corrupto',
           data: {
             'uuid': 'doc-corrupto',
-            'items': 'no-es-lista', // Fuerza TypeError en fromPayload
+            'fecha': '2026-11-19',
+            'comercio': 'Fallido',
+            'moneda': 'USD',
+            'total_original': 500,
+            'total_usd': 500,
+            'tasa_cambio': 45.0,
+            'categoria': 'Otros',
+            'creado_en': '2026-11-19T10:00:00.000Z',
           },
         ),
         const RemoteGasto(
@@ -745,6 +757,61 @@ void main() {
       final oct = fakeRemote.upsertedPresupuestos.firstWhere((p) => p['docId'] == '2026_10');
       expect(oct['presupuesto_general'], equals(0.0));
       expect((oct['categorias'] as Map).isEmpty, isTrue);
+    });
+
+    test('15. Gasto borrado localmente cuyo doc ya no existe en Firestore se purga sin llamar softDeleteGasto', () async {
+      fakeRemote.remoteGastos = [];
+      fakeRepo.localGastos = [
+        GastoModel(
+          id: 15,
+          uuid: 'borrado-fantasma-15',
+          firestoreId: 'borrado-fantasma-15',
+          fecha: '2026-11-20',
+          comercio: 'Kiosco',
+          moneda: 'USD',
+          totalOriginal: 500,
+          totalUsd: 500,
+          tasaCambio: 45.0,
+          categoria: 'Otros',
+          creadoEn: '2026-11-20T10:00:00.000Z',
+          eliminadoEn: '2026-11-21T10:00:00.000Z',
+          synced: 0,
+        ),
+      ];
+
+      final report = await syncService.syncBidirectional();
+
+      expect(report.hasErrors, isFalse);
+      expect(fakeRemote.softDeletedUuids, isEmpty);
+      expect(fakeRepo.physicallyDeletedIds, contains(15));
+    });
+
+    test('16. Documento remoto con campos legacy (synced bool e items texto) se sincroniza con 0 errores', () async {
+      fakeRemote.remoteGastos = [
+        const RemoteGasto(
+          id: 'legacy-16',
+          data: {
+            'id': 'legacy-str',
+            'uuid': 'legacy-16',
+            'fecha': '2026-11-20',
+            'comercio': 'Bodega Legacy',
+            'moneda': 'USD',
+            'total_original': '1200',
+            'total_usd': '1200',
+            'tasa_cambio': '45.0',
+            'categoria': 'comida',
+            'creado_en': '2026-11-20T10:00:00.000Z',
+            'synced': true,
+            'items': 'no-es-lista',
+          },
+        ),
+      ];
+
+      final report = await syncService.syncBidirectional();
+
+      expect(report.hasErrors, isFalse);
+      expect(report.gastosPulled, equals(1));
+      expect(fakeRepo.localGastos.any((g) => g.uuid == 'legacy-16'), isTrue);
     });
   });
 }

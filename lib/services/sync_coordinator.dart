@@ -322,8 +322,14 @@ class SyncCoordinator {
     if (report.primaryErrorCode == 'unavailable') {
       return 'Sin conexión estable. Tus gastos siguen seguros en este teléfono.';
     }
+    if (report.isPullOnlyPartialError) {
+      final n = report.pullErrors;
+      return n == 1
+          ? '1 registro antiguo en la nube no se pudo leer. Tus gastos nuevos siguen respaldándose.'
+          : '$n registros antiguos en la nube no se pudieron leer. Tus gastos nuevos siguen respaldándose.';
+    }
     if (report.isPartialError) {
-      final n = report.totalErrors;
+      final n = report.pushErrors > 0 ? report.pushErrors : report.totalErrors;
       return n == 1
           ? '1 registro no se pudo respaldar en la nube. Toca Reintentar.'
           : '$n registros no se pudieron respaldar en la nube. Toca Reintentar.';

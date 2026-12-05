@@ -26,7 +26,12 @@ Al editar o crear gastos en la app móvil, los cambios no se reflejaban en el pa
 - **`lib/providers/gasto_provider.dart`:** expone `syncState` y `syncStateListenable`.
 - **`lib/ui/screens/review_expense_screen.dart`:** preserva `firestoreId` y `ocrText` al editar un gasto existente.
 - **`lib/ui/screens/more_screen.dart`:** primera tarjeta de cuenta vinculada conectada en vivo a `syncStateListenable`, con dos botones circulares parejos (`34×34`: `btn_sincronizar_cuenta` y `btn_ajustes_cuenta`) y caja compacta de error con CTA (`Reintentar` / `Google Play`).
-- **`lib/ui/screens/dashboard_screen.dart`:** AppBar intacto; banner `dashboard_sync_error_banner` solo ante fallo persistente o `permission-denied`; `RefreshIndicator` muestra `SnackBar` si falla la sincronización manual.
+- **`lib/ui/screens/dashboard_screen.dart`:** AppBar intacto; banner `dashboard_sync_error_banner` solo ante fallo persistente o `permission-denied`; `RefreshIndicator` muestra `SnackBar` si falla la sincronización manual; `syncKey` excluye `consecutiveFailures` para que "Ocultar" no reaparezca en bucle ante el mismo error.
+- **`lib/data/models/firestore_parse_utils.dart`, `gasto_firestore_mapper.dart`, `presupuesto_remoto_model.dart` y `lib/services/sync_service.dart` (cierre de bucle por registro veneno):**
+  - Coerción segura en pull para tipos heredados (`Timestamp`, `synced: bool`, números como `String`, `items` JSON o con nulos/basura).
+  - Saneamiento defensivo en push (`NaN`/`Infinity`, centavos negativos, fechas no ISO, longitudes máximas según `firestore.rules`, `uuid` inválido).
+  - Purga local directa de gastos con `eliminadoEn != null` cuyo documento ya no existe en Firestore (evita `softDeleteGasto` con `merge: true` disparando `allow create`).
+  - `SyncCoordinator` diferencia errores parciales solo de pull (*"no se pudo leer"*) vs push (*"no se pudo respaldar"*).
 - **`landing/src/pages/panel.astro`:** botón `Actualizar` (`btn-refresh-dashboard`) junto a `Hoy` y auto-refresco al volver a la pestaña (`visibilitychange`, throttle 30 s) con cola segura `pendingDashboardReload` ante cambios rápidos de mes.
 
 ## 3. Guía de Pruebas en Dispositivo (Checklist)

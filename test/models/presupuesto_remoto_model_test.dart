@@ -55,5 +55,38 @@ void main() {
       final model2 = PresupuestoRemotoModel.fromFirestore(docDataEmpty, '2026_8');
       expect(model2.actualizadoEn, equals(DateTime.fromMillisecondsSinceEpoch(0).toIso8601String()));
     });
+
+    test('fromFirestore tolera Timestamp en actualizado_en y valores numericos como String', () {
+      final fakeTs = _FakeTimestamp(DateTime.utc(2026, 12, 1, 9, 0));
+      final docData = <String, dynamic>{
+        'anio': '2026',
+        'mes': '12',
+        'presupuesto_general': '550.0',
+        'meta_ahorro': '50',
+        'moneda': 'bs',
+        'actualizado_en': fakeTs,
+        'categorias': {
+          'comida': '200.5',
+          'Salud': 100,
+        },
+      };
+
+      final model = PresupuestoRemotoModel.fromFirestore(docData, '2026_12');
+
+      expect(model.anio, equals(2026));
+      expect(model.mes, equals(12));
+      expect(model.general, equals(550.0));
+      expect(model.metaAhorro, equals(50.0));
+      expect(model.moneda, equals('VES'));
+      expect(model.actualizadoEn, equals('2026-12-01T09:00:00.000Z'));
+      expect(model.categorias['Alimentación'], equals(200.5));
+      expect(model.categorias['Salud'], equals(100.0));
+    });
   });
+}
+
+class _FakeTimestamp {
+  final DateTime _dt;
+  const _FakeTimestamp(this._dt);
+  DateTime toDate() => _dt;
 }

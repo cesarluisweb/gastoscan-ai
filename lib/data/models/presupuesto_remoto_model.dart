@@ -1,4 +1,5 @@
 import '../../core/constants/app_constants.dart';
+import 'firestore_parse_utils.dart';
 
 /// Modelo tipado para normalizar documentos de presupuestos provenientes de Firestore.
 class PresupuestoRemotoModel {
@@ -22,9 +23,10 @@ class PresupuestoRemotoModel {
 
   /// Parsea y normaliza un documento de presupuesto de Firestore.
   /// Si el timestamp actualizado_en falta, usa creado_en o la época Unix (nunca DateTime.now()).
+  /// Tolera tipos heredados (`Timestamp`, números como `String`, etc.) sin lanzar `TypeError`.
   factory PresupuestoRemotoModel.fromFirestore(Map<String, dynamic> data, String docId) {
-    int parsedAnio = (data['anio'] as num?)?.toInt() ?? 0;
-    int parsedMes = (data['mes'] as num?)?.toInt() ?? 0;
+    int parsedAnio = FirestoreParseUtils.asInt(data['anio']);
+    int parsedMes = FirestoreParseUtils.asInt(data['mes']);
 
     // Si anio o mes no vienen en el mapa, intentar extraerlos del docId (ej. "2026_10")
     if ((parsedAnio == 0 || parsedMes == 0) && docId.contains('_')) {
@@ -38,23 +40,24 @@ class PresupuestoRemotoModel {
     final cats = <String, double>{};
     if (data['categorias'] is Map) {
       (data['categorias'] as Map).forEach((k, v) {
-        if (v is num && v.toDouble() > 0) {
+        final monto = FirestoreParseUtils.asNullableDouble(v);
+        if (monto != null && monto > 0) {
           final catNorm = AppConstants.normalizarCategoria(k.toString());
-          cats[catNorm] = v.toDouble();
+          cats[catNorm] = (cats[catNorm] ?? 0.0) + monto;
         }
       });
     }
 
-    final actEn = data['actualizado_en'] as String? ??
-        data['creado_en'] as String? ??
+    final actEn = FirestoreParseUtils.asIsoTimestamp(data['actualizado_en']) ??
+        FirestoreParseUtils.asIsoTimestamp(data['creado_en']) ??
         DateTime.fromMillisecondsSinceEpoch(0).toIso8601String();
 
     return PresupuestoRemotoModel(
       anio: parsedAnio,
       mes: parsedMes,
-      general: (data['presupuesto_general'] as num?)?.toDouble() ?? 0.0,
-      metaAhorro: (data['meta_ahorro'] as num?)?.toDouble() ?? 0.0,
-      moneda: (data['moneda'] as String?) ?? 'USD',
+      general: FirestoreParseUtils.asDouble(data['presupuesto_general']),
+      metaAhorro: FirestoreParseUtils.asDouble(data['meta_ahorro']),
+      moneda: AppConstants.normalizarMoneda(FirestoreParseUtils.asString(data['moneda'])),
       categorias: cats,
       actualizadoEn: actEn,
     );
