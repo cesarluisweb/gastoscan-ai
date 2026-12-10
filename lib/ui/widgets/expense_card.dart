@@ -241,21 +241,34 @@ class _ExpenseCardState extends State<ExpenseCard> {
 
     final String tasaStr = CurrencyFormatter.formatVes(tasa).replaceAll('Bs. ', '');
 
+    final bool hasOtrosMarker = widget.gasto.items.any(
+      (it) => AppConstants.isOtrosArticulosMarker(cleanItemDescription(it.descripcion)),
+    );
+    final int namedItemsCount = widget.gasto.items
+        .where((it) => !AppConstants.isOtrosArticulosMarker(cleanItemDescription(it.descripcion)))
+        .length;
+
+    String formatItemsCountLabel() {
+      if (hasOtrosMarker) {
+        if (namedItemsCount == 0) return AppConstants.otrosArticulosMarker;
+        final base = namedItemsCount == 1 ? '1 artículo' : '$namedItemsCount artículos';
+        return '$base + otros';
+      }
+      final count = widget.gasto.items.length;
+      return count == 1 ? '1 artículo' : '$count artículos';
+    }
+
     final String subtitleText;
     if (!widget.showDirectItemBreakdown) {
       final fechaStr = DateFormatter.formatDate(widget.gasto.fecha);
       if (widget.gasto.items.isNotEmpty) {
-        final count = widget.gasto.items.length;
-        final artStr = count == 1 ? '1 artículo' : '$count artículos';
-        subtitleText = '$fechaStr • $artStr';
+        subtitleText = '$fechaStr • ${formatItemsCountLabel()}';
       } else {
         subtitleText = fechaStr;
       }
     } else {
-      if (widget.gasto.items.length > 1) {
-        subtitleText = '${widget.gasto.items.length} artículos • Tasa $tasaStr';
-      } else if (widget.gasto.items.length == 1) {
-        subtitleText = '1 artículo • Tasa $tasaStr';
+      if (widget.gasto.items.isNotEmpty) {
+        subtitleText = '${formatItemsCountLabel()} • Tasa $tasaStr';
       } else {
         subtitleText = 'Tasa $tasaStr';
       }
@@ -467,10 +480,59 @@ class _ExpenseCardState extends State<ExpenseCard> {
                     itemsToShow = widget.gasto.items;
                   }
 
+                  final bool hasExpenseTotal =
+                      widget.gasto.totalOriginal > 0 || widget.gasto.totalUsd > 0;
+                  final bool allItemsUnpriced = hasExpenseTotal &&
+                      widget.gasto.items.isNotEmpty &&
+                      widget.gasto.items.every(
+                        (it) => it.total <= 0 && it.precioUnitario <= 0,
+                      );
+                  final bool someItemsUnpriced = hasExpenseTotal &&
+                      !allItemsUnpriced &&
+                      widget.gasto.items.any(
+                        (it) => it.total <= 0 && it.precioUnitario <= 0,
+                      );
+
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (allItemsUnpriced || someItemsUnpriced)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.cardLighter,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                size: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  allItemsUnpriced
+                                      ? 'Solo se registró el total general'
+                                      : 'Algunos artículos sin precio individual',
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ...itemsToShow.map((it) {
+                        final bool isItemUnpriced =
+                            hasExpenseTotal && it.total <= 0 && it.precioUnitario <= 0;
                         final double itemRatio = (widget.gasto.totalOriginalDisplay > 0)
                             ? (it.totalDisplay / widget.gasto.totalOriginalDisplay)
                             : (widget.gasto.items.isNotEmpty ? (1.0 / widget.gasto.items.length) : 0.0);
@@ -517,9 +579,14 @@ class _ExpenseCardState extends State<ExpenseCard> {
                         }
 
                         final String itemText = CurrencyFormatter.formatAmount(itemDisplay, widget.monedaPrincipal);
-                        final itCatColor = AppColors.categoryColors[it.categoria] ?? AppColors.textSecondary;
-                        final itCatIcon = AppConstants.getCategoryIcon(it.categoria);
                         final cleanDesc = cleanItemDescription(it.descripcion);
+                        final bool isOtherMarker = AppConstants.isOtrosArticulosMarker(cleanDesc);
+                        final Color itCatColor = isOtherMarker
+                            ? (AppColors.categoryColors['Otros'] ?? AppColors.textSecondary)
+                            : (AppColors.categoryColors[it.categoria] ?? AppColors.textSecondary);
+                        final IconData itCatIcon = isOtherMarker
+                            ? Icons.more_horiz_rounded
+                            : AppConstants.getCategoryIcon(it.categoria);
 
                         final double itemSecondaryDisplay = (widget.monedaPrincipal.toUpperCase() == 'VES')
                             ? itemUsd
@@ -529,8 +596,9 @@ class _ExpenseCardState extends State<ExpenseCard> {
                             : 'VES';
                         final String secondaryItemText = CurrencyFormatter.formatAmount(itemSecondaryDisplay, secondaryCurrency);
 
+                        final bool showUnitSubtext = it.cantidad > 1 && !isItemUnpriced;
                         final String unitPriceSubtext;
-                        if (it.cantidad > 1) {
+                        if (showUnitSubtext) {
                           final double unitPrimary = itemDisplay / it.cantidad;
                           final double unitSecondary = itemSecondaryDisplay / it.cantidad;
                           final String cantStr = it.cantidad.toStringAsFixed(it.cantidad % 1 == 0 ? 0 : 2);
@@ -567,16 +635,23 @@ class _ExpenseCardState extends State<ExpenseCard> {
                                 children: [
                                   _buildHighlightedText(
                                     cleanDesc,
-                                    prefix: '${it.cantidad.toStringAsFixed(it.cantidad % 1 == 0 ? 0 : 2)}x ',
+                                    prefix: isOtherMarker
+                                        ? ''
+                                        : '${it.cantidad.toStringAsFixed(it.cantidad % 1 == 0 ? 0 : 2)}x ',
                                     query: widget.searchQuery,
-                                    style: const TextStyle(
-                                      color: AppColors.textPrimary,
+                                    style: TextStyle(
+                                      color: isOtherMarker
+                                          ? AppColors.textSecondary
+                                          : AppColors.textPrimary,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
+                                      fontStyle: isOtherMarker
+                                          ? FontStyle.italic
+                                          : FontStyle.normal,
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
-                                  if (it.cantidad > 1) ...[
+                                  if (showUnitSubtext) ...[
                                     const SizedBox(height: 2),
                                     Text(
                                       unitPriceSubtext,
@@ -591,40 +666,52 @@ class _ExpenseCardState extends State<ExpenseCard> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 130),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerRight,
-                                    child: Text(
-                                      itemText,
-                                      style: const TextStyle(
-                                        color: AppColors.textPrimary,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                            if (!allItemsUnpriced) ...[
+                              const SizedBox(width: 8),
+                              if (isItemUnpriced)
+                                const Text(
+                                  'Sin precio',
+                                  style: TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerRight,
-                                    child: Text(
-                                      secondaryItemText,
-                                      style: const TextStyle(
-                                        color: AppColors.textSecondary,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.normal,
+                                )
+                              else
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 130),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          itemText,
+                                          style: const TextStyle(
+                                            color: AppColors.textPrimary,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
                                       ),
-                                    ),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text(
+                                          secondaryItemText,
+                                          style: const TextStyle(
+                                            color: AppColors.textSecondary,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ],
-                              ),
-                            ),
+                                ),
+                            ],
                           ],
                         );
 

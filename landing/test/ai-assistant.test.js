@@ -643,3 +643,76 @@ test('buildSemanticChatContext unifica Newmarket y New Market y prorratea totale
     assert.equal(ctx.totales_categoria['Alimentación'], 69.8);
     assert.equal(ctx.totales_categoria['Higiene'], 10);
 });
+
+test('registrar_gasto con varios ítems sin precio_unitario mantiene 0.00 y hereda categoría en Otros artículos', () => {
+    const result = prepareChatExtractions({
+        callArgs: {
+            comercio: 'La Colonial',
+            fecha: '2026-12-09',
+            moneda: 'USD',
+            monto_original: 22.4,
+            total_usd: 22.4,
+            categoria: 'Alimentación',
+            items: [
+                { descripcion: 'Tomate', cantidad: 1 },
+                { descripcion: 'Naranjas', cantidad: 3 },
+                { descripcion: 'Otros artículos', cantidad: 1 },
+            ],
+        },
+        rawUserText: 'Compré tomate, 3 naranjas y otras cosas en La Colonial por 22.40 dólares',
+        liveRates: LIVE_RATES,
+        todayCaracasIso: '2026-12-09',
+    });
+
+    assert.equal(result.type, 'extractions');
+    const prefills = result.prefills;
+    assert.equal(prefills.length, 1);
+    assert.equal(prefills[0].totalOriginal, 22.4);
+    assert.equal(prefills[0].items.length, 3);
+    assert.equal(prefills[0].items[0].precio, '0.00');
+    assert.equal(prefills[0].items[1].precio, '0.00');
+    assert.equal(prefills[0].items[2].descripcion, 'Otros artículos');
+    assert.equal(prefills[0].items[2].precio, '0.00');
+    assert.equal(prefills[0].items[2].categoria, 'Alimentación');
+});
+
+test('buildSemanticChatContext excluye ítems en 0 y Otros artículos de top_productos_mes', () => {
+    const gastos = [
+        {
+            fecha: '2026-12-09',
+            comercio: 'La Colonial',
+            categoria: 'Alimentación',
+            moneda: 'USD',
+            total_original: 2240,
+            total_usd: 2240,
+            items: [
+                { descripcion: 'Tomate', cantidad: 1, total: 0, categoria: 'Alimentación' },
+                { descripcion: 'Otros artículos', cantidad: 1, total: 0, categoria: 'Alimentación' },
+            ],
+        },
+        {
+            fecha: '2026-12-08',
+            comercio: 'Farmatodo',
+            categoria: 'Salud',
+            moneda: 'USD',
+            total_original: 850,
+            total_usd: 850,
+            items: [
+                { descripcion: 'Acetaminofén', cantidad: 1, total: 850, categoria: 'Salud' },
+            ],
+        },
+    ];
+
+    const ctx = buildSemanticChatContext({
+        gastos,
+        presupuesto: { general: 300, meta_ahorro: 0, moneda: 'USD', categorias: {} },
+        liveRates: LIVE_RATES,
+        selectedYear: 2026,
+        selectedMonth: 12,
+        todayCaracasIso: '2026-12-10',
+    });
+
+    assert.equal(ctx.top_productos_mes.length, 1);
+    assert.equal(ctx.top_productos_mes[0].producto, 'Acetaminofén');
+    assert.equal(ctx.totales_categoria['Alimentación'], 22.4);
+});

@@ -354,5 +354,100 @@ void main() {
       final jabonText = tester.widget<Text>(find.text('1x Jabón'));
       expect(jabonText.textSpan, isNull);
     });
+
+    testWidgets('all-unpriced purchase with Otros artículos hides 0.00/c/u and shows clean note', (tester) async {
+      final unpricedGasto = GastoModel(
+        id: 10,
+        uuid: 'test-uuid-la-colonial',
+        comercio: 'La Colonial',
+        fecha: '2026-12-09',
+        moneda: 'USD',
+        totalOriginal: 2240,
+        totalUsd: 2240,
+        tasaCambio: 937.35,
+        categoria: 'Alimentación',
+        creadoEn: '2026-12-09T11:30:00',
+        items: [
+          ItemGastoModel(descripcion: 'Tomate', cantidad: 1.0, precioUnitario: 0, total: 0, categoria: 'Alimentación'),
+          ItemGastoModel(descripcion: 'Naranjas', cantidad: 3.0, precioUnitario: 0, total: 0, categoria: 'Alimentación'),
+          ItemGastoModel(descripcion: 'Otros artículos', cantidad: 1.0, precioUnitario: 0, total: 0, categoria: 'Alimentación'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ExpenseCard(
+                gasto: unpricedGasto,
+                onDelete: () {},
+                onEdit: () {},
+                showDirectItemBreakdown: false,
+                initiallyExpanded: true,
+                monedaPrincipal: 'USD',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Contador de cabecera: 2 artículos nombrados + otros
+      expect(find.textContaining('2 artículos + otros'), findsOneWidget);
+      // Nota superior única
+      expect(find.text('Solo se registró el total general'), findsOneWidget);
+      // No muestra $ 0,00 ni c/u ni "Sin precio" repetido por fila
+      expect(find.text(r'$ 0,00'), findsNothing);
+      expect(find.textContaining('c/u'), findsNothing);
+      expect(find.text('Sin precio'), findsNothing);
+      // Marcador "Otros artículos" sin prefijo 1x y con ícono neutro
+      expect(find.text('Otros artículos'), findsOneWidget);
+      expect(find.text('1x Otros artículos'), findsNothing);
+      expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
+    });
+
+    testWidgets('mixed priced and unpriced purchase shows Sin precio only on unpriced rows', (tester) async {
+      final mixedGasto = GastoModel(
+        id: 11,
+        uuid: 'test-uuid-mixed',
+        comercio: 'Automercado Luz',
+        fecha: '2026-12-10',
+        moneda: 'USD',
+        totalOriginal: 1500,
+        totalUsd: 1500,
+        tasaCambio: 937.35,
+        categoria: 'Alimentación',
+        creadoEn: '2026-12-10T10:00:00',
+        items: [
+          ItemGastoModel(descripcion: 'Harina P.A.N.', cantidad: 2.0, precioUnitario: 140, total: 280, categoria: 'Alimentación'),
+          ItemGastoModel(descripcion: 'Naranjas', cantidad: 3.0, precioUnitario: 0, total: 0, categoria: 'Alimentación'),
+          ItemGastoModel(descripcion: 'Otros artículos', cantidad: 1.0, precioUnitario: 0, total: 0, categoria: 'Alimentación'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ExpenseCard(
+                gasto: mixedGasto,
+                onDelete: () {},
+                onEdit: () {},
+                showDirectItemBreakdown: true,
+                initiallyExpanded: true,
+                monedaPrincipal: 'USD',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Algunos artículos sin precio individual'), findsOneWidget);
+      expect(find.text(r'$ 2,80'), findsOneWidget);
+      expect(find.textContaining('2x a \$ 1,40'), findsOneWidget);
+      expect(find.text('Sin precio'), findsNWidgets(2));
+      expect(find.text(r'$ 0,00'), findsNothing);
+    });
   });
 }

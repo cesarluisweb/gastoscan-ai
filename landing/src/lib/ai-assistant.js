@@ -15,6 +15,13 @@ import { parseAmount } from './currency-calculator.js';
 
 export const DEFAULT_GATEWAY_URL = 'https://rindemas-gateway.cesarluispuntocom.workers.dev';
 
+export const OTROS_ARTICULOS_MARKER = 'Otros artículos';
+
+export function isOtrosArticulosMarker(descripcion) {
+    const clean = String(descripcion || '').trim().toLowerCase();
+    return clean === 'otros artículos' || clean === 'otros articulos';
+}
+
 export const INITIAL_CHAT_GREETING =
     '¡Hola! Puedo analizar tus gastos del mes, darte consejos para estirar tu presupuesto o preparar compras para registrarlas. ¿Por dónde empezamos?';
 
@@ -924,7 +931,7 @@ export function buildSingleMonthSummary({ year, month, gastos = [] }) {
         const taxCtx = summarizeExpenseTaxContext(items, { totalsInCents: true });
         for (const item of items) {
             const rawName = String(item?.descripcion || '').trim();
-            if (!rawName || isTaxItem(rawName)) continue;
+            if (!rawName || isTaxItem(rawName) || isOtrosArticulosMarker(rawName) || Number(item?.total || 0) <= 0) continue;
             const key = normalizeProductText(rawName) || rawName.toLowerCase();
             const display = rawName.replace(TRAILING_FISCAL_SUFFIX_RE, '').trim() || rawName;
             const hasBase = item?.base_imponible_original !== null && item?.base_imponible_original !== undefined;
@@ -1147,7 +1154,7 @@ export function buildSemanticChatContext({
 
         for (const item of items) {
             const rawName = String(item?.descripcion || '').trim();
-            if (!rawName || isTaxItem(rawName)) continue;
+            if (!rawName || isTaxItem(rawName) || isOtrosArticulosMarker(rawName) || Number(item?.total || 0) <= 0) continue;
 
             knownProductNames.push(rawName);
             const norm = normalizeProductText(rawName);
@@ -1485,22 +1492,24 @@ function mapSingleGastoToPrefill({ gastoData, rawUserText, liveRates, todayCarac
     }
 
     const rawItems = Array.isArray(gastoData?.items) ? gastoData.items : [];
-    const items = rawItems
-        .filter((it) => it && typeof it === 'object')
-        .map((it) => {
+    const validRawItems = rawItems.filter((it) => it && typeof it === 'object');
+    const items = validRawItems.map((it) => {
             const desc = String(it.descripcion || '').trim() || 'Artículo';
+            const isOtherMarker = isOtrosArticulosMarker(desc);
             const cantRaw = parseAmount(it.cantidad);
             const cant = cantRaw !== null && cantRaw > 0 ? cantRaw : 1.0;
 
             const precioArg = parseAmount(it.precio_unitario);
             let precioUnit = precioArg !== null && precioArg >= 0 ? precioArg : null;
             if (precioUnit === null) {
-                precioUnit = cant > 0 ? totalOrigVal / cant : totalOrigVal;
+                precioUnit = (validRawItems.length === 1 && !isOtherMarker)
+                    ? (cant > 0 ? totalOrigVal / cant : totalOrigVal)
+                    : 0;
             }
             const itemTotal = precioUnit * cant;
             const precioFinal = cant > 0 ? itemTotal / cant : itemTotal;
 
-            const catClasificada = clasificarCategoria(desc);
+            const catClasificada = isOtherMarker ? null : clasificarCategoria(desc);
             const catItem = it.categoria
                 ? normalizarCategoriaCanonica(it.categoria)
                 : (catClasificada || categoriaGasto);

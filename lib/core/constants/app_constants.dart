@@ -263,6 +263,16 @@ class AppConstants {
   static const String privacidadUrl = 'https://rindemas.cesarluis.com/privacidad';
   static const String terminosUrl = 'https://rindemas.cesarluis.com/terminos';
 
+  // Marcador para artículos no detallados en compras dictadas ("y otras cosas")
+  static const String otrosArticulosMarker = 'Otros artículos';
+
+  /// Indica si la descripción corresponde al marcador genérico "Otros artículos".
+  static bool isOtrosArticulosMarker(String? descripcion) {
+    if (descripcion == null) return false;
+    final clean = descripcion.trim().toLowerCase();
+    return clean == 'otros artículos' || clean == 'otros articulos';
+  }
+
   // Autenticación Google OAuth Web Client ID
   static const String googleWebClientId =
       '758679432067-p4lll1b5vfia32fndd68gjif6bmfmvel.apps.googleusercontent.com';

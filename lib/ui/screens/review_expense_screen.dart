@@ -3756,6 +3756,49 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  Builder(builder: (context) {
+                    if (_items.isEmpty) return const SizedBox.shrink();
+                    final totalOrig = tryParseAmount(_totalOriginalCtrl.text, isPrice: false) ?? 0.0;
+                    if (totalOrig <= 0) return const SizedBox.shrink();
+                    final allUnpriced = _items.every((it) => it.total <= 0 && it.precioUnitario <= 0);
+                    final someUnpriced = !allUnpriced && _items.any((it) => it.total <= 0 && it.precioUnitario <= 0);
+                    if (!allUnpriced && !someUnpriced) return const SizedBox.shrink();
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardLighter,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.info_outline_rounded,
+                              size: 15,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              allUnpriced
+                                  ? 'Solo se registró el total general. Puedes dejar los precios vacíos: el total se conserva exacto.'
+                                  : 'Algunos artículos no tienen precio individual. Puedes dejarlos así: el total general se conserva exacto.',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                   if (_items.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),

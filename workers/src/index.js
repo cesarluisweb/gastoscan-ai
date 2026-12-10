@@ -955,6 +955,8 @@ REGLAS DE EXTRACCIÓN DE PRODUCTOS (ESTRICTO):
    - Si el usuario dice el precio total pagado por una fracción o cantidad (ej. "medio kilo de jamón por 4 dólares"), el "precio_unitario" es el precio POR KILO o por unidad: monto / cantidad (4.00 / 0.5 = 8.00). Así, cantidad * precio_unitario da exactamente los 4.00 dólares.
    - Si dice "3 harinas en 4 dólares", el subtotal del renglón es 4 y precio_unitario = 4 / 3 = 1.33.
    - Si el usuario NO mencionó precio o monto para un producto (ej. "Compré 5 kg de queso en New Market"): DEBES colocar precio_unitario = 0 y monto_original = 0 (o total_usd = 0). NUNCA inventes un precio ni asumas la cantidad o el peso como si fuera dinero.
+   - Si el usuario dictó varios productos pero solo dijo el total general de la compra (ej. "Compré tomate, cebolla y papas por 22.40 dólares"): coloca monto_original = 22.40 (y total_usd = 22.40), y coloca precio_unitario = 0 en cada artículo sin precio individual. NUNCA repartas el total entre los ítems ni asignes el total completo a un solo ítem.
+   - Artículos no detallados ("Otros artículos"): ÚNICAMENTE si el usuario indica explícitamente que compró cosas adicionales sin nombrarlas (ej. "y otras cosas", "y varias cosas más", "entre otras cosas", "y otras cositas", "y algo más"), agrega un ítem final con descripcion: "Otros artículos", cantidad: 1.0 y precio_unitario: 0. NO agregues "Otros artículos" si el usuario no mencionó artículos adicionales.
 4. Categorización Canónica:
    - Asigna a cada ítem y al gasto general una de las 10 categorías canónicas oficiales: "Alimentación", "Salud", "Higiene", "Educación", "Hogar", "Servicios", "Transporte", "Ropa", "Entretenimiento", "Otros".
    - Por ejemplo: queso, carne, pollo, pan, leche, comida, víveres -> "Alimentación"; medicinas, pastillas -> "Salud"; champú, jabón -> "Higiene"; pasaje, gasolina -> "Transporte".
@@ -1029,7 +1031,8 @@ Regla para registrar gastos por voz:
 - En "total_usd" envía el equivalente estimado en dólares (si fue en bolívares, puedes dividirlo por la tasa BCV aproximada del contexto o enviarlo igual para que el cliente lo convierta). Si no se mencionó precio, usa 0.
 - Si el usuario te dicta registrar un gasto con precios en múltiples monedas mezcladas, unifica todos los precios a una sola moneda antes de llamar a registrar_gasto.
 - Si el usuario menciona o dicta compras realizadas en MÚLTIPLES comercios, establecimientos o lugares distintos (ejemplo: "compré en la farmacia tal cosa en tanto y compré en el supermercado tal cosa en tanto"): DEBES desglosar cada compra por separado en el array "gastos". Cada elemento en "gastos" debe contener su propio comercio, fecha, moneda, monto_original, total_usd, metodo_liquidacion (si aplica), categoría adecuada e items.
-- Si el usuario menciona múltiples productos dentro del MISMO comercio o compra general, regístralo como un solo gasto con los productos en "items".
+- Si el usuario menciona múltiples productos dentro del MISMO comercio o compra general, regístralo como un solo gasto con los productos en "items". Si solo dijo el total general y no el precio de cada producto, coloca precio_unitario = 0 en cada ítem sin precio (NUNCA repartas el total ni lo asignes completo a cada ítem).
+- Si el usuario indica explícitamente artículos adicionales no detallados ("y otras cosas", "y varias cosas más", "entre otras cosas", "y otras cositas"), agrega un ítem final con descripcion: "Otros artículos", cantidad: 1.0 y precio_unitario: 0. NO lo agregues si no insinuó artículos adicionales.
 
 REGLAS DE CONTEXTO TEMPORAL Y SEÑALES (ESTRICTO):
 - Usa 'periodo_consultado' como el mes analizado. Si 'contexto_temporal.proyeccion_confiable' es false o 'gasto_proyectado_fin_mes' es null, NUNCA extrapoles ni estimes el cierre del mes; explica con claridad que aún faltan días o compras suficientes (o que el mes ya cerró).
@@ -1124,7 +1127,7 @@ async function handleChatAnalyst(request, geminiKey, isCustomKey = false) {
                 cantidad: { type: "number", description: "Cantidad numérica. Si se dictaron gramos o fracciones de kilo/litro, conviértelo a decimales de kilogramo/litro (ej. '500 gramos' o 'medio kilo' -> 0.5, '250 gramos' o 'un cuarto' -> 0.25, 'kilo y medio' -> 1.5). Si no se dijo cantidad, usa 1.0." },
                 precio_unitario: { type: "number", description: "Precio unitario o precio por kilo/litro si se compró por peso o volumen: monto_pagado / cantidad. Si no se mencionó precio, usa 0." }
               },
-              required: ["descripcion", "cantidad"]
+              required: ["descripcion", "cantidad", "precio_unitario"]
             }
           },
           gastos: {
@@ -1154,7 +1157,7 @@ async function handleChatAnalyst(request, geminiKey, isCustomKey = false) {
                       cantidad: { type: "number", description: "Cantidad numérica en unidades, kg o litros." },
                       precio_unitario: { type: "number", description: "Precio unitario o por kilo/litro (monto_pagado / cantidad). Si no se mencionó, usa 0." }
                     },
-                    required: ["descripcion", "cantidad"]
+                    required: ["descripcion", "cantidad", "precio_unitario"]
                   }
                 }
               },

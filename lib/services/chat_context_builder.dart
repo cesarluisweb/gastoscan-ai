@@ -176,7 +176,12 @@ class ChatContextBuilder {
       final double gastoUsd = g.totalUsd / 100.0;
       for (final item in g.items) {
         final rawName = item.descripcion.trim();
-        if (rawName.isEmpty || DatabaseHelper.isTaxItem(rawName)) continue;
+        if (rawName.isEmpty ||
+            DatabaseHelper.isTaxItem(rawName) ||
+            AppConstants.isOtrosArticulosMarker(rawName) ||
+            item.total <= 0) {
+          continue;
+        }
 
         final norm = DatabaseHelper.normalizeProductText(rawName);
         final key = norm.isNotEmpty ? norm : rawName.toLowerCase();

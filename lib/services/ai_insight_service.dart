@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/constants/app_constants.dart';
 import '../core/utils/currency_formatter.dart';
 import '../core/utils/date_formatter.dart';
 import '../data/datasources/local/database_helper.dart';
@@ -430,7 +431,12 @@ class AiInsightService {
         for (final g in gastos) {
           for (final item in g.items) {
             final clean = item.descripcion.trim();
-            if (clean.length <= 2 || DatabaseHelper.isTaxItem(clean)) continue;
+            if (clean.length <= 2 ||
+                DatabaseHelper.isTaxItem(clean) ||
+                AppConstants.isOtrosArticulosMarker(clean) ||
+                item.total <= 0) {
+              continue;
+            }
             final norm = DatabaseHelper.normalizeProductText(clean);
             if (norm.length > 2 && !normToDisplayName.containsKey(norm)) {
               normToDisplayName[norm] = clean;

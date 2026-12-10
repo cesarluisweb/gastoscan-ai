@@ -514,12 +514,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
 
     final List itemsList = gastoData['items'] as List? ?? [];
-    final List<ItemGastoModel> itemsGasto = itemsList.whereType<Map>().map((item) {
+    final List<Map> validItems = itemsList.whereType<Map>().toList();
+    final List<ItemGastoModel> itemsGasto = validItems.map((item) {
       final double cant = (item['cantidad'] as num?)?.toDouble() ?? 1.0;
-      final double precioUnit = (item['precio_unitario'] as num?)?.toDouble() ?? (cant > 0 ? totalOrigVal / cant : totalOrigVal);
+      final String desc = item['descripcion']?.toString() ?? 'Artículo';
+      final num? rawPrecio = item['precio_unitario'] as num?;
+      final double precioUnit = rawPrecio != null
+          ? rawPrecio.toDouble()
+          : (validItems.length == 1 && !AppConstants.isOtrosArticulosMarker(desc)
+              ? (cant > 0 ? totalOrigVal / cant : totalOrigVal)
+              : 0.0);
       final String catItemRaw = item['categoria']?.toString().trim() ?? categoria;
       return ItemGastoModel(
-        descripcion: item['descripcion']?.toString() ?? 'Artículo',
+        descripcion: desc,
         cantidad: cant,
         precioUnitario: (precioUnit * 100).round(),
         total: (precioUnit * cant * 100).round(),

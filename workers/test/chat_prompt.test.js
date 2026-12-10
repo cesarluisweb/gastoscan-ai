@@ -66,4 +66,30 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
 
     assert.match(prompt, /La fecha de hoy es estrictamente "\d{4}-\d{2}-\d{2}"/);
   });
+
+  test("modo dictado_gasto incluye regla de Otros artículos y prohíbe repartir el total general", () => {
+    const prompt = buildChatSystemPrompt({
+      modo: "dictado_gasto",
+      contextData: { fecha_hoy: "2026-12-10", moneda_principal: "USD" },
+      defaultMoneda: "USD",
+      fechaReferenciaHoy: "2026-12-10"
+    });
+
+    assert.match(prompt, /Otros artículos/);
+    assert.match(prompt, /y otras cosas/);
+    assert.match(prompt, /precio_unitario = 0/);
+    assert.match(prompt, /NUNCA repartas el total/);
+  });
+
+  test("chat normal incluye regla de Otros artículos y precio_unitario = 0 para compras con total general", () => {
+    const prompt = buildChatSystemPrompt({
+      modo: undefined,
+      contextData: { fecha_hoy: "2026-12-10", moneda_principal: "USD" },
+      defaultMoneda: "USD",
+      fechaReferenciaHoy: "2026-12-10"
+    });
+
+    assert.match(prompt, /Otros artículos/);
+    assert.match(prompt, /precio_unitario = 0/);
+  });
 });
