@@ -82,11 +82,18 @@ Antes de presionar **Solicitar acceso a producción**, verificar en Play Console
 6. **Canales y dosificación:** Coordinar por WhatsApp directo (no solo correo de Google Groups) y usar máximo **4 avisos push espaciados cada 3 días** con una micro-tarea concreta por función (evitar avisos cada 1–2 días para no provocar desinstalaciones).
 7. **Regla de no desinstalación:** Nunca fijar como fecha de desinstalación el Día 14; la revisión de Google tarda hasta 7 días adicionales. Pedir mantener la app instalada *hasta confirmar la aprobación pública*.
 8. **Rigor en el cuestionario de producción:** No convertir *"Sin datos"* en Android vitals en *"0% de fallos"*; reportar únicamente hechos verificables y comparar explícitamente el uso de los testers con el uso esperado en producción.
+9. **Lectura correcta de métricas:** Las gráficas de *Base instalada* y *Aumentar usuarios* tienen un retraso de **3 a 5 días**. Evaluar el total de **Dispositivos activos al mes (MAU)** (≥ 12), no el promedio diario (DAU).
+10. **Subida de `.aab` > 50 MiB y paso final a Producción:** La automatización del navegador tiene tope de 50 MiB por archivo; copiar el `.aab` a `Downloads/` para subida manual. Tras recibir el correo de acceso aprobado a Producción, la app aún no es pública: ejecutar **`Promocionar versión → Producción`** en *Prueba cerrada* y enviar a revisión.
 
 ### Tiempos de Revisión y Regla de Lanzamiento
 * **Primera versión:** La revisión inicial de una app nueva en Google Play suele demorar entre 3 y 7 días hábiles.
 * **Actualizaciones posteriores:** Suelen aprobarse en cuestión de 1 a 2 horas.
 * **Regla de oro:** No anunciar fechas de lanzamiento públicas ni iniciar campañas en redes hasta contar con la aprobación definitiva en la consola.
+
+### Transición Post-Publicación (Producción Abierta)
+* **Conservar el Grupo de Google:** No eliminar `rinde-mas-evaluadores@googlegroups.com` ni la pista cerrada tras salir a Producción; sirve como canal beta para probar cambios críticos futuros (pagos Pro, migraciones SQLite).
+* **Convertir evaluadores en reseñas públicas:** Tras publicar, los evaluadores siguen viendo `(beta)` en Play Store. Pedirles tocar **"Salir"** del programa beta en la ficha, esperar unos minutos y publicar su reseña pública con estrellas.
+* **Países en Producción y estado de No operador:** Distribuir en los 20 países de América (Venezuela, Latinoamérica, EE. UU. y Canadá) excluyendo EEE y Reino Unido protege la privacidad de dirección/teléfono personal bajo la ley europea (DSA).
 
 ---
 
@@ -208,5 +215,6 @@ De los modelos clásicos de distribución de software, Rinde Más adopta un enfo
 
 * **Actualización Anual de Target SDK (`targetSdkVersion`):** Google exige actualizar anualmente el nivel de API de destino de Android. Si no se actualiza, la app deja de mostrarse a nuevos usuarios en versiones modernas del sistema operativo.
 * **Monitoreo de Políticas:** Revisar periódicamente las advertencias de la consola de Google Play para resolver requerimientos de privacidad o seguridad antes de que venzan los plazos.
+* **Requisitos de Producto Google Play (Plazo 15/02/2027):** Verificar en *Explorador de App Bundles* si el código DEX supera 10 MB (exige ≥ 25% de optimización/reducción) y vigilar las métricas P90 de memoria (RSS/swap y bitmaps) en Android vitals.
 
 

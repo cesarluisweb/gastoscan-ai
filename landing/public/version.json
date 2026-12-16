@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
-  "buildNumber": 1,
+  "version": "1.6.0",
+  "buildNumber": 749,
   "isMajor": false,
-  "releaseNotes": "Rinde Más - Aplicación oficial de finanzas personales para Venezuela.",
-  "apkUrl": "https://rindemas.cesarluis.com"
+  "releaseNotes": "Lanzamiento oficial en Google Play: duplicar gastos con un toque, notificación diaria de tasa BCV/USDT, calculadora cambiaria y mejoras de escaneo.",
+  "apkUrl": "https://play.google.com/store/apps/details?id=com.cesarluis.rindemas"
 }

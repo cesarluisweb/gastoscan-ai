@@ -9,28 +9,28 @@ Este documento registra los datos, interacciones y cambios técnicos ocurridos d
 * **Identificador de la App:** `com.cesarluis.rindemas` (Rinde Más: Control de Gastos).
 * **Pista de prueba:** Cerrada (Closed Testing).
 * **Grupo de evaluadores:** `rinde-mas-evaluadores@googlegroups.com` (Google Groups).
-* **Fecha de inicio (Día 1 con 12 evaluadores aceptados):** 20 de octubre de 2026.
-* **Fecha objetivo (Día 14 cumplido):** 3 de noviembre de 2026 (Completado con 12 evaluadores sin interrupciones).
-* **Fecha de envío de solicitud a producción:** 4 de noviembre de 2026, 07:42 AM.
-* **Estado actual:** En revisión por el equipo de Google Play (estimado: 7 días o menos).
+* **Fecha de inicio (Ronda 1, Día 1 con 12 evaluadores aceptados):** 20 de octubre de 2026.
+* **Rondas completadas:** 3 ciclos de prueba cerrada (20/10–04/11, 05/11–20/11 y 21/11–09/12/2026).
+* **Fecha de envío de la 3.ª solicitud (aprobada):** 9 de diciembre de 2026, 10:41 AM.
+* **Estado actual:** **APROBADA ✅ el 10 de diciembre de 2026, 11:33 AM** (~25 horas de revisión). Pendiente promover `749 (1.6.0)` a Producción (`REL-05` en `ROADMAP.md`).
 
 ---
 
-## 2. Respuestas Oficiales Enviadas en Google Play Console
+## 2. Respuestas Oficiales Aprobadas en Google Play Console (3.ª Solicitud — 09/12/2026)
 
 ### Sección 1: Información sobre tu prueba cerrada
 
 1. **¿Cómo reclutaste usuarios para tu prueba cerrada?**
-   > Recluté evaluadores mediante dos canales: familiares y amigos en Venezuela con distintos teléfonos Android y comunidades técnicas de desarrolladores en Reddit, coordinados vía un Grupo de Google.
+   > Recluté familiares, amigos, contactos por WhatsApp y usuarios en Reddit residentes en Venezuela que manejan gastos en bolívares y dólares. Participaron con distintos teléfonos Android coordinados mediante un Grupo de Google. No contraté servicios de testers.
 
 2. **¿Cómo de fácil te ha resultado reclutar testers para tu aplicación?**
    > *Opción seleccionada:* Ni difícil ni fácil.
 
 3. **Describe las interacciones que has recibido de los testers durante la prueba cerrada:**
-   > Los evaluadores usaron las funciones principales: registro manual bimonetario (VES/USD), escaneo de facturas con IA, cálculo de tasa oficial BCV y listas de compras. Su uso fue coherente con un usuario real, registrando gastos cotidianos 2 a 3 veces por semana y probando el modo sin conexión.
+   > Participaron 17 dispositivos activos usando registro en Bs/USD, escaneo de facturas, presupuestos, calculadora cambiaria, lista de compras y el asistente. Actualizaron a v1.5.0 (739) y v1.6.0 (749). El uso se acercó al cotidiano, con más atención a validar mejoras.
 
 4. **Resume los comentarios que has recibido de los testers e indica cómo los has recogido:**
-   > Recogí comentarios por reseñas privadas de Play Store, correo de soporte y el Grupo de Google. Solicitaron admitir tasas históricas antiguas (<50 Bs/USD en 2023), aclaraciones sobre privacidad (datos locales en el teléfono sin acceso bancario) y ajustes de contraste en modo claro.
+   > Recogí comentarios por reseñas privadas de Play Store (5 recibidas y respondidas en consola), WhatsApp, Grupo de Google y correo. Pidieron separar USD BCV y USDT, función para duplicar gastos repetitivos, corrección de fechas/IVA en facturas y un aviso diario de tasa.
 
 ---
 
@@ -50,38 +50,26 @@ Este documento registra los datos, interacciones y cambios técnicos ocurridos d
 ### Sección 3: Preparación para producción
 
 1. **¿Qué cambios has realizado en tu aplicación basándote en lo que has aprendido durante tu prueba cerrada?**
-   > Ajusté la validación para admitir tasas históricas pasadas, optimicé el contraste en modo claro, mejoré la visualización de presupuestos mensuales con un medidor de saldo disponible intuitivo y reforcé la extracción de fechas en el escaneo de facturas para evitar discrepancias de formato.
+   > Publiqué v1.5.0 (739) y v1.6.0 (749) en prueba cerrada: agregué Duplicar gasto (pedido por un tester), notificación diaria de tasa BCV/USDT, calculadora cambiaria, consejos en Inicio, corrección de IVA en facturas largas y compatibilidad de pantalla en el manifiesto.
 
 2. **¿Cómo decidiste que tu aplicación estaba lista para pasar a producción?**
-   > Por estabilidad técnica: 0% de bloqueos (crashes) y ANRs en Play Console durante los 14 días, suite automatizada con más de 580 pruebas en verde en cada versión, funcionamiento sin conexión 100% verificado en SQLite y confirmación de los evaluadores en los flujos de escaneo y presupuesto.
+   > Tras 3 ciclos de prueba cerrada con actividad sostenida en las últimas semanas, 5 comentarios privados atendidos en consola y tasa de fallos percibidos en 0,00% en Play Console. La v1.6.0 supera pruebas automáticas en CI y el modo sin conexión fue validado en dispositivo.
 
 ---
 
-## 3. Registro Cronológico de Novedades y Feedback
+### Sección 4: Pruebas adicionales
 
-| Día | Fecha | Hito / Feedback recibido | Acción técnica o correctiva |
+1. **¿Qué has hecho de forma diferente esta vez?**
+   > Amplié el grupo activo a 17 dispositivos, coordiné uso real por WhatsApp y avisos en la app, respondí los 5 comentarios privados en Play Console y publiqué 2 versiones nuevas (739 y 749) con mejoras pedidas por los testers (Duplicar gasto y aviso diario de tasa BCV).
+
+---
+
+## 3. Registro Cronológico Completo (3 Rondas → Aprobación)
+
+| Ronda / Hito | Fecha | Métricas / Resultado | Acción técnica o correctiva |
 | :--- | :--- | :--- | :--- |
-| **Día 1** | 20/10/2026 | Se alcanzó el umbral de 12 evaluadores aceptados en Play Console. | Se activó el temporizador de 14 días. |
-| **Día 2** | 21/10/2026 | Validación de tasas históricas (< 50 Bs en 2023) y caché de serie de cambio. | Build 530 verificado en CI. |
-| **Día 4-5** | 24/10/2026 | Check-in intermedio con evaluadores por Google Groups. Foco en cálculo BCV, voz y compras. | Refuerzo de guía de reseñas privadas en Google Play. |
-| **Día 6-13** | 25/10 - 02/11 | Optimización visual de presupuestos ("Tanque que se vacía") y triple escudo de fechas OCR. | Builds 640 y 641 en CI con 587 tests en verde. Despliegue web en producción. |
-| **Día 14** | 03/11/2026 | Cumplidos 14 días ininterrumpidos con 12 evaluadores activos. Se habilitó botón de acceso a producción. | Cero crashes, cero ANRs en consola. |
-| **Hito** | 04/11/2026 | Cuestionario completado y solicitud de acceso a producción enviada formalmente (07:42 AM). | Espera de revisión de Google (7 días o menos). |
-
----
-
-## 4. Estado Verificado en Play Console (05/11/2026)
-
-**Comprobación directa del panel** (`Panel de control → Producción`):
-
-- **Producción:** `Inactivo`. La app sigue distribuida únicamente por prueba cerrada.
-- **Mensaje literal de la consola:**
-  > *"Hemos recibido tu solicitud de acceso a producción. Estamos revisando tu formulario de solicitud. Enviaremos un correo al propietario de la cuenta con las novedades. Este proceso suele tardar 7 días o menos, pero en ocasiones puede llevar más tiempo."*
-- **Fecha de la solicitud:** miércoles 04/11/2026, 07:42.
-- **Correo de notificación:** se enviará a la cuenta propietaria del proyecto (César).
-
-### Qué implica mientras dure la revisión
-1. **No se puede crear un release de producción**: el botón de producción permanece bloqueado hasta la aprobación.
-2. El AAB `1.5.0` (código de versión `669`, run de CI `42091003101`) se sube a **prueba cerrada** con normalidad; la revisión de acceso a producción no se reinicia por subir builds a ese canal.
-3. Cuando Google apruebe, se **promociona el mismo artefacto** a producción (sin recompilar). Se recomienda despliegue escalonado (20% → 100%).
-4. La ficha de Play, la política de privacidad y la declaración de Seguridad de los Datos ya están publicadas y no requieren cambios para esta versión.
+| **Ronda 1** | 20/10 – 04/11/2026 | 14 días con 12 evaluadores en `1.0.4 (534)`. 1.ª solicitud enviada el 04/11. | Rechazada el 05/11 (*"necesita más pruebas"*): sin actualizaciones publicadas dentro de la pista cerrada. |
+| **Ronda 2** | 05/11 – 20/11/2026 | Se subió `1.5.0 (669)` el 05/11. Base instalada cayó a 7–8; **0 dispositivos activos del 14 al 20 nov**; 3 comentarios sin responder en consola. | 2.ª solicitud enviada el 20/11; rechazada el 21/11 (*"Testers were not engaged"*). |
+| **Ronda 3 (Semana 1)** | 21/11 – 30/11/2026 | Subida `1.5.0 (739)` el 23/11; reclutamiento por WhatsApp y Canal oficial; 5/5 comentarios privados respondidos en consola (2 nuevos en `739`: Yonathan Rengel y José Marcano); 4 avisos push espaciados + alerta diaria BCV. | Pico de 7–8 dispositivos activos diarios; base instalada subió a 16–19 dispositivos; tasa de fallos percibidos `0,00%`. |
+| **Ronda 3 (Semana 2)** | 01/12 – 09/12/2026 | Subida `1.6.0 (749)` el 02/12 con **Duplicar gasto** (petición de Andrés), aviso diario BCV (`RET-02`), rescate IVA (`AI-06`) y `REL-03`. Actividad diaria continua del 1 al 8 dic (3–6/día); **17 dispositivos activos al mes (`+31%`)**; **0 pendientes** en Contenido de la aplicación. | 3.ª solicitud enviada el **09/12/2026 (10:41 AM)**. |
+| **Aprobación ✅** | **10/12/2026 (11:33 AM)** | **Google Play otorgó acceso a Producción** (*"Your app has been granted Google Play production access"*). | Siguiente paso: promover `749 (1.6.0)` a Producción (`REL-05` en `ROADMAP.md`). |
