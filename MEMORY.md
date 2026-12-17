@@ -46,7 +46,7 @@
 - Barra de totales anclada al borde físico para proteger el viewport del teclado (`DESIGN.md` 4.7).
 - Toda aceptación exige CI en verde; la inspección estática no sustituye pruebas.
 - Comparador de precios: compara por unidad comprada en ticket (`total / cant`), no por peso/volumen (kg/L pendiente en Fase 8).
-- Redes: bio con Canal de WhatsApp; colab con `@lili9077p`; ganchos: ceguera del Pago Móvil y memoria histórica (exámenes/repuestos).
+- Redes: `@rindemas.app` en Instagram (`https://www.instagram.com/rindemas.app/`) y TikTok (`https://www.tiktok.com/@rindemas.app`); bio con Canal de WhatsApp; colab con `@lili9077p`; ganchos: ceguera del Pago Móvil y memoria histórica.
 - Estilo ASD-STE100 en período de prueba; retirar si genera fricción.
 
 ## Errores a Evitar
