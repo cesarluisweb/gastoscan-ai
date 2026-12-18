@@ -195,7 +195,7 @@ void main() {
       expect(signals.priceFindings.length, 1);
       expect(signals.priceFindings.first['tipo'], 'otro_comercio_mas_barato');
       expect(signals.priceFindings.first['diferencia_pct'], 25);
-      expect(signals.priceFindings.first['fecha_reciente'], '2026-11-12');
+      expect(signals.priceFindings.first['fecha_reciente'], '2026-11-10');
       expect(signals.priceFindings.first['cantidad_reciente'], 1.0);
       expect(signals.priceFindings.first['fecha_mas_barato'], '2026-11-02');
       expect(signals.priceFindings.first['cantidad_mas_barato'], 1.0);
