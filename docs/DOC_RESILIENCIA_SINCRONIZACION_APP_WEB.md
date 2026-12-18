@@ -1,7 +1,7 @@
 # Resiliencia y Visibilidad de Sincronización App ↔ Panel Web
 
-> **Estado:** `Pendiente de validación 🧪` (tarea crítica: sincronización Firestore/SQLite y panel web).
-> **CI en verde:** Móvil run `45646396832` (`build 740`, SHA `04b7ff4`) · Web run `45645575107` (`build 36`, SHA `46a01f7`) · Reglas Firestore run `45645575133` (`build 9`, SHA `46a01f7`).
+> **Estado:** `Completada ✅` (validada por César el 18/12/2026; tarea crítica: sincronización Firestore/SQLite y panel web).
+> **CI en verde:** Móvil run `47530350421` (`build 757`, SHA `70e9885`) · Reglas Firestore run `47530350403` (`build 14`, SHA `70e9885`) · Web run `45645575107` (`build 36`, SHA `46a01f7`).
 > **Reglas de Firestore:** sin cambios (`firestore.rules` se mantiene estricta).
 
 ## 1. Diagnóstico
