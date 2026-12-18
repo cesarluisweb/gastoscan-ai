@@ -16,6 +16,7 @@ import '../../services/document_scanner_service.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/sync_service.dart';
 import '../../services/update_service.dart';
+import '../../services/review_prompt_service.dart';
 import 'dashboard_screen.dart';
 import 'expense_history_screen.dart';
 import 'analysis_screen.dart';
@@ -114,8 +115,44 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final GlobalKey<MoreScreenState> _moreScreenKey = GlobalKey<MoreScreenState>();
   final GlobalKey<ExpenseHistoryScreenState> _expenseHistoryKey = GlobalKey<ExpenseHistoryScreenState>();
   DateTime? _lastBackPressTime;
+  Timer? _reviewPromptTimer;
+
+  void _cancelReviewPromptTimer() {
+    _reviewPromptTimer?.cancel();
+    _reviewPromptTimer = null;
+  }
+
+  void _scheduleReviewPromptCheck() {
+    _cancelReviewPromptTimer();
+    if (!mounted || _currentIndex != 0 || _showingChat) return;
+    _reviewPromptTimer = Timer(const Duration(seconds: 2), _ejecutarChequeoResena);
+  }
+
+  void _ejecutarChequeoResena() {
+    if (!mounted || _currentIndex != 0 || _showingChat || _isHandlingAction) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return;
+    if (MediaQuery.of(context).viewInsets.bottom > 0) return;
+
+    try {
+      final scanQueue = Provider.of<ScanQueueProvider>(context, listen: false);
+      if (scanQueue.lastError != null) {
+        ReviewPromptService.instance.recordSessionFriction();
+        return;
+      }
+      if (scanQueue.isProcessing || scanQueue.pendingCount > 0 || scanQueue.readyItems.isNotEmpty) {
+        return;
+      }
+    } catch (e) {
+      debugPrint('MainScreen: no se pudo leer ScanQueueProvider para chequeo de resena: $e');
+      return;
+    }
+
+    unawaited(ReviewPromptService.instance.maybeRequestReview());
+  }
 
   void _openChat({int fromIndex = 0}) {
+    _cancelReviewPromptTimer();
     setState(() {
       _chatOriginIndex = fromIndex;
       _showingChat = true;
@@ -145,6 +182,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   /// Inicialización desacoplada en segundo plano tras el primer renderizado de UI.
   Future<void> _inicializarServiciosSegundoPlano() async {
     // 1. Captura de intenciones: inicializar sin solicitar permisos bloqueantes
+    unawaited(ReviewPromptService.instance.recordAppSession());
     try {
       await NotificationService.instance.initialize(requestPermission: false);
     } catch (e) {
@@ -186,8 +224,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
     // 5. Verificación silenciosa de nueva versión disponible (REL-04, aviso único no bloqueante)
     final updateService = UpdateService();
+    bool hasPendingUpdate = false;
     try {
       final updateInfo = await updateService.checkForUpdate() ?? await updateService.getCachedUpdateInfo();
+      if (updateInfo != null && updateInfo.hasUpdate) {
+        hasPendingUpdate = true;
+        ReviewPromptService.instance.setHasPendingUpdate(true);
+      } else {
+        ReviewPromptService.instance.setHasPendingUpdate(false);
+      }
       if (updateInfo != null &&
           updateInfo.hasUpdate &&
           mounted &&
@@ -239,6 +284,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       debugPrint('MainScreen: Error verificando actualización: $e');
     } finally {
       updateService.dispose();
+    }
+
+    if (!hasPendingUpdate && mounted) {
+      _scheduleReviewPromptCheck();
     }
   }
 
@@ -364,6 +413,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _cancelReviewPromptTimer();
     NotificationService.instance.pendingActionNotifier.removeListener(_drainLaunchActions);
     NotificationService.instance.selectedPayloadNotifier.removeListener(_drainLaunchActions);
     WidgetsBinding.instance.removeObserver(this);
@@ -377,7 +427,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       Provider.of<GastoProvider>(context, listen: false).verificarReanudacionMesActual();
       unawaited(Provider.of<SettingsProvider>(context, listen: false).refrescarTasasSiDesactualizadas());
       SyncCoordinator.instance.request(SyncTrigger.reanudacion);
+      unawaited(ReviewPromptService.instance.recordAppSession());
       _drainLaunchActions();
+      _scheduleReviewPromptCheck();
     }
   }
 
@@ -417,6 +469,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   ];
 
   void _onTabTapped(int index) {
+    final previousIndex = _currentIndex;
     if (_showingChat) {
       _showingChat = false;
     }
@@ -426,6 +479,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     setState(() {
       _currentIndex = index;
     });
+    if (index == 0 && previousIndex != 0) {
+      _scheduleReviewPromptCheck();
+    } else if (index != 0) {
+      _cancelReviewPromptTimer();
+    }
     if (index == 3) {
       _moreScreenKey.currentState?.onTabVisible();
       unawaited(Provider.of<SettingsProvider>(context, listen: false).refrescarTasasSiDesactualizadas());
@@ -471,7 +529,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _showAddMenu(BuildContext context) => MainScreen.showAddMenu(context);
+  void _showAddMenu(BuildContext context) {
+    _cancelReviewPromptTimer();
+    MainScreen.showAddMenu(context);
+  }
 
   static void mostrarMenuAgregar(BuildContext context) {
     final gastoProvider = Provider.of<GastoProvider>(context, listen: false);

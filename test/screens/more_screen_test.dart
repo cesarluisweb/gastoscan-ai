@@ -557,6 +557,7 @@ void main() {
 
       expect(find.byKey(const Key('sheet_surface_support')), findsOneWidget);
       expect(find.byKey(const Key('more_menu_support_whatsapp')), findsOneWidget);
+      expect(find.byKey(const Key('more_menu_rate_play')), findsOneWidget);
       expect(find.byKey(const Key('more_menu_website')), findsOneWidget);
       expect(find.byKey(const Key('more_menu_donate')), findsOneWidget);
 

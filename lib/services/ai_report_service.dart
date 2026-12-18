@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 import 'connectivity_service.dart';
+import 'review_prompt_service.dart';
 
 /// Error con mensaje apto para mostrarse al usuario.
 class AiReportException implements Exception {
@@ -108,6 +109,7 @@ class AiReportService {
           .collection('ai_reports')
           .add(payload)
           .timeout(const Duration(seconds: 10));
+      unawaited(ReviewPromptService.instance.recordAiReportSubmitted());
     } on TimeoutException {
       debugPrint('AiReportService: tiempo de espera agotado al enviar el reporte');
       throw const AiReportException('El envío tardó demasiado. Intenta de nuevo.');

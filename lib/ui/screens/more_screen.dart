@@ -1396,6 +1396,19 @@ class MoreScreenState extends State<MoreScreen> {
                       ),
                       const Divider(height: 1, color: AppColors.border),
                       ListTile(
+                        key: const Key('more_menu_rate_play'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.star_outline_rounded, color: AppColors.primaryDark),
+                        title: const Text('Calificar en Google Play', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        subtitle: const Text('Cuéntanos cómo te va con Rinde Más', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _abrirGooglePlay();
+                        },
+                      ),
+                      const Divider(height: 1, color: AppColors.border),
+                      ListTile(
                         key: const Key('more_menu_website'),
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.language_outlined, color: AppColors.primaryDark),

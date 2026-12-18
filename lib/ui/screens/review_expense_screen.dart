@@ -22,6 +22,7 @@ import '../../providers/chat_provider.dart';
 import '../../services/image_service.dart';
 import '../../services/exchange_rate_service.dart';
 import '../../services/category_classifier_service.dart';
+import '../../services/review_prompt_service.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../core/utils/uuid_generator.dart';
 import '../widgets/receipt_viewer_dialog.dart';
@@ -1833,6 +1834,9 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     setState(() => _isSaving = false);
 
     if (success) {
+      if (widget.existingGasto == null && widget.templateGasto == null) {
+        unawaited(ReviewPromptService.instance.recordNewExpenseSaved());
+      }
       if (widget.existingGasto != null &&
           (_imageDeleted || _pickedImage != null) &&
           widget.existingGasto!.rutaFotoLocal != null &&
