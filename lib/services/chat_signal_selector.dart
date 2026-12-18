@@ -512,7 +512,7 @@ class ChatSignalSelector {
         knownProductNames: knownProductNames,
         historyRequest: currentHistory ?? prevHistory,
       );
-      if (prevSelection.hasAnyHiddenSignal || prevSelection.needsHistoricalData) {
+      if (prevSelection.needsAnyHiddenSignal || prevSelection.needsHistoricalData) {
         return prevSelection.copyWith(
           intentGroup: 'followup_inherited',
           historyRequest: currentHistory ?? prevSelection.historyRequest,
