@@ -1,6 +1,6 @@
 # Período Observado y Mes Parcial (`PeriodoObservado`)
 
-- **Estado:** `Pendiente de validación 🧪` (tarea crítica: cálculos financieros y continuidad presupuestaria).
+- **Estado:** `Completada ✅` (aprobada por César el 18/12/2026; CI en verde en build `755`).
 - **Commit (SHA):** `a7c3e78`
 - **CI GitHub Actions:** Run `47408796423` (`Compilar APK Android`) — `conclusion: success`
 - **Número de build:** `755`
