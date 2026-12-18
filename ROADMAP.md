@@ -29,9 +29,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 1. **Seguridad Crítica de Firma (Keystore):** `Pendiente de validación 🧪`
    - `rindemas.jks` retirado de Git y firma inyectada desde GitHub Secrets con guardas SHA-1/SHA-256 en CI (Builds 664/671).
-   - *Pendiente posterior:* Rotación de la upload key tras aprobación de Producción en Google Play.
-2. **Subida a Google Play Store (Solicitud de Producción):** `Pendiente de validación 🧪`
-   - Primera prueba cerrada de 14 días completada con 12 evaluadores (cero crashes / cero ANR); Google Play pidió una segunda prueba de 14 días. Segunda prueba cerrada finalizada el 20/11/2026 y nueva solicitud de producción enviada el 20/11/2026 (en revisión). Doc en [`docs/DOC_CUESTIONARIO_PRODUCCION.md`](docs/DOC_CUESTIONARIO_PRODUCCION.md).
+   - *Pendiente:* Rotación de la upload key tras salida a Producción en Google Play. Ver guía paso a paso en [`docs/DOC_ROTACION_UPLOAD_KEY.md`](docs/DOC_ROTACION_UPLOAD_KEY.md).
 
 ---
 
@@ -51,9 +49,9 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 ## Fase 5: Marketing, Lanzamiento y Tracción (En Progreso 🔄)
 - `REL-03` **Advertencia `android.hardware.screen.portrait` y salto a `v1.6.0` (Actualización #2 Prueba Cerrada):** `Completada ✅` *(CI verde: run `45626426264`, build `738`, SHA `e1303bb`)*. Inyección idempotente de `<uses-feature android:name="android.hardware.screen.portrait" android:required="false" />` en `AndroidManifest.xml` desde `.github/workflows/build_apk.yml` sobre `v1.6.0+5`.
 - `REL-04` **Infraestructura de Aviso de Actualización sin Bugs de *Throttle*:** `Completada ✅` *(CI verde: run `45626426264`, build `738`, Web build `35`, SHA `e1303bb`)*. Caché persistente en `UpdateService`, aviso único no bloqueante en `MainScreen`, píldora y `Comprobar actualizaciones` en `Más`, y `Cache-Control: no-cache` para `/version.json` en `firebase.json` (`version.json` se mantiene en `1.0.0 / 1` hasta Producción abierta por `ci-distribucion.md:30`).
-- `REL-05` **Salida Pública a Producción y Cierre Post-Aprobación:** `En progreso 🔄` *(Versión `749 / 1.6.0` **PUBLICADA en Producción el 16/12/2026 9:01 a. m.** en 20 países de América)*. Pendiente: enlazar botón principal de `rindemas.cesarluis.com` a Play Store (`ci-distribucion.md:31`), pasar `DAILY_RATES_TOPIC` a `"tasa_diaria"` en `workers/wrangler.toml`, activar `version.json` real y solicitar rotación de `upload key` (P0).
+- `REL-05` **Salida Pública a Producción y Cierre Post-Aprobación:** `En progreso 🔄` *(Versión `749 / 1.6.0` **PUBLICADA en Producción el 16/12/2026 9:01 a. m.** en 20 países de América)*. Completado: landing `rindemas.cesarluis.com` enlazada a Google Play (`4c33db6`, `78f21c0`), `version.json` activo en `1.6.0 / 749` (`HTTP 200`) y `DAILY_RATES_TOPIC = "tasa_diaria"` desplegado en Worker (`cfa66d73`). Pendiente único: rotación de `upload key` (P0, guía en [`docs/DOC_ROTACION_UPLOAD_KEY.md`](docs/DOC_ROTACION_UPLOAD_KEY.md)).
 - `REL-06` **Requisitos de Producto Google Play (Plazo 15/02/2027):** `Pendiente` Verificar en *Explorador de App Bundles* si el código DEX supera 10 MB (requisito ≥ 25% optimización) y auditar métricas P90 de memoria en Android vitals antes del 15/02/2027.
-- **Código QR de Descarga en Landing (Desktop):** `Pendiente` Incorporar tarjeta con código QR dinámico en `rindemas.cesarluis.com` para escanear e instalar desde PC.
+- **Código QR de Descarga en Landing (Desktop):** `Completada ✅` *(Commit `818bde5`, live en `rindemas.cesarluis.com`)*. Tarjeta con código QR apuntando a la ficha oficial de Google Play.
 - **Correo de Bienvenida Automatizado:** `Pendiente` Disparar correo de bienvenida y guía de primeros pasos al vincular cuenta de Google.
 - **Ejecución del Plan de Crecimiento (Primeros 100 Usuarios):** `Pendiente` Según `docs/DOC_BITACORA_MARKETING.md` y `.agents/skills/growth-first-100-users/SKILL.md`:
   - *Post de Victoria en Reddit:* Lanzamiento en `r/vzla` y `r/AskVenezuela` con el enlace oficial de Google Play.
