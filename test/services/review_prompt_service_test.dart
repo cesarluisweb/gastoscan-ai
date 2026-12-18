@@ -178,6 +178,33 @@ void main() {
       expect(prefs.getInt(ReviewPromptService.prefPromptAttempts), 1);
     });
 
+    test('indisponibilidad o error en isAvailable no consume intentos', () async {
+      final start = DateTime(2026, 12, 1, 10, 0);
+      final current = start.add(const Duration(days: 15));
+
+      final unavailableClient = _FakeInAppReviewClient(available: false);
+      final serviceUnavailable = buildService(
+        client: unavailableClient,
+        clock: () => current,
+      );
+      await seedEligibleState(serviceUnavailable, start: start);
+      expect(await serviceUnavailable.maybeRequestReview(), isFalse);
+      expect(unavailableClient.availableCalls, 1);
+      expect(unavailableClient.requestCalls, 0);
+
+      final failingClient = _FakeInAppReviewClient(throwOnAvailable: true);
+      final serviceFailing = buildService(
+        client: failingClient,
+        clock: () => current,
+      );
+      expect(await serviceFailing.maybeRequestReview(), isFalse);
+      expect(failingClient.availableCalls, 1);
+      expect(failingClient.requestCalls, 0);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(ReviewPromptService.prefPromptAttempts) ?? 0, 0);
+    });
+
     test('reporte de IA pospone 14 dias; friccion de sesion y actualizacion pendiente bloquean', () async {
       final start = DateTime(2026, 12, 1, 10, 0);
       var current = start.add(const Duration(days: 15));
