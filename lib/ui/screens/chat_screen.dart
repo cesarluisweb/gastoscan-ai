@@ -704,6 +704,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final selection = ChatSignalSelector.select(
         currentMessage: text,
         previousUserMessage: previousUserMessage,
+        activeInsightContext: chatProvider.lastDeepDivedInsight,
         knownProductNames: knownProducts,
         referenceYear: gastoProvider.selectedYear,
         referenceMonth: gastoProvider.selectedMonth,

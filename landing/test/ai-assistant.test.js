@@ -716,3 +716,33 @@ test('buildSemanticChatContext excluye ítems en 0 y Otros artículos de top_pro
     assert.equal(ctx.top_productos_mes[0].producto, 'Acetaminofén');
     assert.equal(ctx.totales_categoria['Alimentación'], 22.4);
 });
+
+test('selectChatSignals conserva diferencias_precios al repreguntar/dudar tras análisis de Inicio y respeta acciones explícitas', () => {
+    const selFollowup = selectChatSignals({
+        currentMessage: 'En serio? No creo que el medio cartón costará 1,24$. Puedes revisar?',
+        activeInsightContext: 'El precio del Huevo Medio Cartón (E) subió un 100% en 60 días.',
+        knownProductNames: ['Huevo Medio Cartón (E)'],
+        referenceYear: 2026,
+        referenceMonth: 12,
+    });
+    assert.equal(selFollowup.includePriceFindings, true);
+    assert.equal(selFollowup.intentGroup, 'followup_inherited');
+
+    const selPartial = selectChatSignals({
+        currentMessage: 'No creo que el medio cartón costará 1,24$.',
+        knownProductNames: ['Huevo Medio Cartón (E)'],
+        referenceYear: 2026,
+        referenceMonth: 12,
+    });
+    assert.equal(selPartial.includePriceFindings, true);
+    assert.equal(selPartial.intentGroup, 'prices');
+
+    const selAction = selectChatSignals({
+        currentMessage: 'Agrega leche a la lista de compras',
+        activeInsightContext: 'El precio del Huevo Medio Cartón (E) subió un 100% en 60 días.',
+        referenceYear: 2026,
+        referenceMonth: 12,
+    });
+    assert.equal(selAction.includePriceFindings, false);
+    assert.equal(selAction.intentGroup, 'direct_or_action');
+});

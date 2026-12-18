@@ -140,7 +140,7 @@ class ChatSignalSelector {
   );
 
   static final RegExp _productPriceWord = RegExp(
-    r'\b(caro|cara|barato|barata|subio|bajo|comercio|tienda|donde|mejor)\b',
+    r'\b(caro|cara|barato|barata|subio|bajo|comercio|tienda|donde|mejor|costo|costaba|costara|cuesta|costar|valia|vale)\b',
   );
 
   static final RegExp _antExpensesPattern = RegExp(
@@ -153,6 +153,10 @@ class ChatSignalSelector {
 
   static final RegExp _shortFollowupCue = RegExp(
     r'^(y\s+)?(por que|porque|dime mas|cuentame mas|explica|explicame|detalla|detallalo|cuales|cual|como asi|y eso|y el resto|mas detalle|a que se debe|donde|cuanto fue|que mas|y ahora)\b',
+  );
+
+  static final RegExp _verificationCue = RegExp(
+    r'\b(en serio|seguro|segura|de verdad|revisar|revisa|verifica|verificar|confirmar|confirma|dudo|no creo|esta bien|es correcto|cual factura|que factura|de donde salio|de donde sacaste)\b',
   );
 
   static final RegExp _lastNMonthsPattern = RegExp(
@@ -448,6 +452,7 @@ class ChatSignalSelector {
   static ChatSignalSelection select({
     required String currentMessage,
     String? previousUserMessage,
+    String? activeInsightContext,
     bool forceAllSignals = false,
     Iterable<String> knownProductNames = const [],
     int? referenceYear,
@@ -479,27 +484,56 @@ class ChatSignalSelector {
       referenceMonth: refM,
     );
 
-    // Repreguntas cortas referenciales heredan la intención del turno previo del usuario
-    if (previousUserMessage != null && previousUserMessage.trim().isNotEmpty) {
-      final wordCount = normalized.split(' ').length;
-      if (wordCount <= 5 && _shortFollowupCue.hasMatch(normalized)) {
-        final prevNorm = normalizeText(previousUserMessage);
-        final prevHistory = detectHistoryRequest(
-          normalizedMessage: prevNorm,
-          referenceYear: refY,
-          referenceMonth: refM,
-        );
-        final prevSelection = _classifyNormalized(
-          prevNorm,
-          rawMessage: previousUserMessage,
-          knownProductNames: knownProductNames,
-          historyRequest: currentHistory ?? prevHistory,
-        );
+    final wordCount = normalized.split(' ').length;
+    final bool isShortFollowup =
+        wordCount <= 5 && _shortFollowupCue.hasMatch(normalized);
+    final bool isVerificationFollowup =
+        wordCount <= 25 && _verificationCue.hasMatch(normalized);
+    final bool isExplicitAction = _shoppingListCue.hasMatch(normalized) ||
+        _shoppingListVerb.hasMatch(normalized) ||
+        (!currentMessage.contains('?') &&
+            !_questionCue.hasMatch(normalized) &&
+            _recordExpenseVerb.hasMatch(normalized));
+
+    // Repreguntas cortas o de verificación heredan la intención del turno previo del usuario
+    if (!isExplicitAction &&
+        (isShortFollowup || isVerificationFollowup) &&
+        previousUserMessage != null &&
+        previousUserMessage.trim().isNotEmpty) {
+      final prevNorm = normalizeText(previousUserMessage);
+      final prevHistory = detectHistoryRequest(
+        normalizedMessage: prevNorm,
+        referenceYear: refY,
+        referenceMonth: refM,
+      );
+      final prevSelection = _classifyNormalized(
+        prevNorm,
+        rawMessage: previousUserMessage,
+        knownProductNames: knownProductNames,
+        historyRequest: currentHistory ?? prevHistory,
+      );
+      if (prevSelection.hasAnyHiddenSignal || prevSelection.needsHistoricalData) {
         return prevSelection.copyWith(
           intentGroup: 'followup_inherited',
           historyRequest: currentHistory ?? prevSelection.historyRequest,
         );
       }
+    }
+
+    // Repregunta o verificación dentro de una conversación iniciada desde un análisis de Inicio
+    if (!isExplicitAction &&
+        (isShortFollowup || isVerificationFollowup) &&
+        activeInsightContext != null &&
+        activeInsightContext.trim().isNotEmpty) {
+      return ChatSignalSelection.all(
+        historyRequest: currentHistory ??
+            ChatHistoryRequest(
+              kind: 'single_month',
+              label: 'mes_anterior',
+              targets: [_shiftMonth(refY, refM, -1)],
+              includeComparisonToCurrent: true,
+            ),
+      ).copyWith(intentGroup: 'followup_inherited');
     }
 
     return _classifyNormalized(
@@ -608,6 +642,17 @@ class ChatSignalSelector {
       if (normProd.length < 4) continue;
       if (normalizedMessage.contains(normProd)) {
         return true;
+      }
+      // Coincidencia parcial segura: sub-frase contigua de 2 palabras (>= 8 chars)
+      // ej. "huevo medio carton" coincide con "medio carton"
+      final tokens = normProd.split(' ').where((t) => t.length >= 2).toList();
+      if (tokens.length >= 2) {
+        for (int i = 0; i < tokens.length - 1; i++) {
+          final bigram = '${tokens[i]} ${tokens[i + 1]}';
+          if (bigram.length >= 8 && normalizedMessage.contains(bigram)) {
+            return true;
+          }
+        }
       }
     }
     return false;

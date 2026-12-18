@@ -377,10 +377,11 @@ const SELECTOR_QUESTION_CUE = /^(cuanto|cuantos|cuanta|cuantas|que|cual|cuales|d
 const SELECTOR_DIRECT_LOOKUP = /^(cuanto|cuanta)\s+(gaste|he gastado|llevo gastado|llevo|pague|compre)\s+(en|de|por)\b/;
 const SELECTOR_PREV_MONTH = /\b(mes pasado|mes anterior|meses anteriores|respecto al mes|frente al mes|comparar|comparativa|comparacion|evolucion|mas que antes|menos que antes|mas que el mes|menos que el mes|he gastado mas|gastando mas|gastando menos|aumentando|aumentado|suelo comprar cada mes|aun no he comprado)\b/;
 const SELECTOR_PRICES = /\b(mas barato|mas barata|mas caro|mas cara|precio|precios|subido de precio|subieron de precio|subio de precio|aumento de precio|aumentaron de precio|donde comprar|donde me salio|donde consigo|mejor precio|mejores precios|comparador|inflacion|comercios|comercio mas barato|supermercado mas barato)\b/;
-const SELECTOR_PRODUCT_PRICE_WORD = /\b(caro|cara|barato|barata|subio|bajo|comercio|tienda|donde|mejor)\b/;
+const SELECTOR_PRODUCT_PRICE_WORD = /\b(caro|cara|barato|barata|subio|bajo|comercio|tienda|donde|mejor|costo|costaba|costara|cuesta|costar|valia|vale)\b/;
 const SELECTOR_ANT_EXPENSES = /\b(hormiga|gastos pequenos|gasto pequeno|compras pequenas|compra pequena|fuga|fugas|chucheria|chucherias|snack|snacks|menores a|pocos dolares|sumando mas de lo que parece|gastos chiquitos)\b/;
 const SELECTOR_FULL_ANALYSIS = /\b(ahorrar|ahorro|reducir|recortar|presupuesto|ritmo|en que se me va|en que se me esta yendo|se me fue el dinero|alcanza|alcanzara|proyeccion|cierro el mes|cerrar el mes|resumen|diagnostico|consejo|consejos|recomendacion|recomendaciones|como voy|organizar mis gastos|planificar|planificacion|fin de mes|dias o momentos del mes|suelo gastar mas|sin afectar lo esencial|compromet[a-z]*|estirar mi dinero|estirar el presupuesto)\b/;
 const SELECTOR_SHORT_FOLLOWUP = /^(y\s+)?(por que|porque|dime mas|cuentame mas|explica|explicame|detalla|detallalo|cuales|cual|como asi|y eso|y el resto|mas detalle|a que se debe|donde|cuanto fue|que mas|y ahora)\b/;
+const SELECTOR_VERIFICATION_CUE = /\b(en serio|seguro|segura|de verdad|revisar|revisa|verifica|verificar|confirmar|confirma|dudo|no creo|esta bien|es correcto|cual factura|que factura|de donde salio|de donde sacaste)\b/;
 
 function classifyNormalizedMessage(normalized, rawMessage, knownProductNames) {
     if (!normalized) {
@@ -398,7 +399,16 @@ function classifyNormalizedMessage(normalized, rawMessage, knownProductNames) {
     const wantsPrevMonth = SELECTOR_PREV_MONTH.test(normalized);
     const mentionsKnownPrice = SELECTOR_PRODUCT_PRICE_WORD.test(normalized) && (knownProductNames || []).some((rawName) => {
         const normProd = normalizeSelectorText(rawName);
-        return normProd.length >= 4 && normalized.includes(normProd);
+        if (normProd.length < 4) return false;
+        if (normalized.includes(normProd)) return true;
+        const tokens = normProd.split(' ').filter((t) => t.length >= 2);
+        if (tokens.length >= 2) {
+            for (let i = 0; i < tokens.length - 1; i++) {
+                const bigram = `${tokens[i]} ${tokens[i + 1]}`;
+                if (bigram.length >= 8 && normalized.includes(bigram)) return true;
+            }
+        }
+        return false;
     });
     const wantsPrices = SELECTOR_PRICES.test(normalized) || mentionsKnownPrice;
     const wantsAnt = SELECTOR_ANT_EXPENSES.test(normalized);
@@ -692,6 +702,7 @@ export function detectHistoryRequest({ normalizedMessage, referenceYear, referen
 export function selectChatSignals({
     currentMessage = '',
     previousUserMessage = '',
+    activeInsightContext = '',
     forceAllSignals = false,
     knownProductNames = [],
     referenceYear = null,
@@ -738,17 +749,25 @@ export function selectChatSignals({
         referenceMonth: refM,
     });
 
-    if (previousUserMessage && String(previousUserMessage).trim()) {
-        const wordCount = normalized.split(' ').length;
-        if (wordCount <= 5 && SELECTOR_SHORT_FOLLOWUP.test(normalized)) {
-            const prevNorm = normalizeSelectorText(previousUserMessage);
-            const prevHistory = detectHistoryRequest({
-                normalizedMessage: prevNorm,
-                referenceYear: refY,
-                referenceMonth: refM,
-            });
-            const prevSel = classifyNormalizedMessage(prevNorm, previousUserMessage, knownProductNames);
-            const effHistory = currentHistory || prevHistory;
+    const wordCount = normalized.split(' ').length;
+    const isShortFollowup = wordCount <= 5 && SELECTOR_SHORT_FOLLOWUP.test(normalized);
+    const isVerificationFollowup = wordCount <= 25 && SELECTOR_VERIFICATION_CUE.test(normalized);
+    const isExplicitAction = SELECTOR_SHOPPING_LIST_CUE.test(normalized)
+        || SELECTOR_SHOPPING_LIST_VERB.test(normalized)
+        || (!String(currentMessage || '').includes('?')
+            && !SELECTOR_QUESTION_CUE.test(normalized)
+            && SELECTOR_RECORD_EXPENSE_VERB.test(normalized));
+
+    if (!isExplicitAction && (isShortFollowup || isVerificationFollowup) && previousUserMessage && String(previousUserMessage).trim()) {
+        const prevNorm = normalizeSelectorText(previousUserMessage);
+        const prevHistory = detectHistoryRequest({
+            normalizedMessage: prevNorm,
+            referenceYear: refY,
+            referenceMonth: refM,
+        });
+        const prevSel = classifyNormalizedMessage(prevNorm, previousUserMessage, knownProductNames);
+        const effHistory = currentHistory || prevHistory;
+        if (prevSel.includeAntExpenses || prevSel.includePrevMonthComparison || prevSel.includePriceFindings || Boolean(effHistory)) {
             return {
                 ...prevSel,
                 includeTemporalContext: prevSel.includeTemporalContext || Boolean(effHistory),
@@ -757,6 +776,23 @@ export function selectChatSignals({
                 historyRequest: effHistory,
             };
         }
+    }
+
+    if (!isExplicitAction && (isShortFollowup || isVerificationFollowup) && activeInsightContext && String(activeInsightContext).trim()) {
+        return {
+            includeAntExpenses: true,
+            includePrevMonthComparison: true,
+            includePriceFindings: true,
+            includeTemporalContext: true,
+            includeTopComercios: true,
+            intentGroup: 'followup_inherited',
+            historyRequest: currentHistory || {
+                kind: 'single_month',
+                label: 'mes_anterior',
+                targets: [shiftYearMonth(refY, refM, -1)],
+                includeComparisonToCurrent: true,
+            },
+        };
     }
 
     const baseSel = classifyNormalizedMessage(normalized, currentMessage, knownProductNames);

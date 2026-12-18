@@ -92,4 +92,37 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /Otros artículos/);
     assert.match(prompt, /precio_unitario = 0/);
   });
+
+  test("chat normal exige citar fechas y cantidades en diferencias_precios, honestidad de datos y prohíbe ofrecer borrar/editar gastos", () => {
+    const prompt = buildChatSystemPrompt({
+      modo: undefined,
+      contextData: {
+        fecha_hoy: "2026-12-15",
+        periodo_consultado: "2026-12",
+        diferencias_precios: [
+          {
+            tipo: "subida_mismo_comercio",
+            producto: "Huevo Medio Cartón (E)",
+            comercio: "Supermercado Hato Grill Lico",
+            precio_reciente_usd: 2.49,
+            fecha_reciente: "2026-12-10",
+            cantidad_reciente: 1,
+            precio_anterior_usd: 1.24,
+            fecha_anterior: "2026-11-26",
+            cantidad_anterior: 2,
+            variacion_pct: 100
+          }
+        ]
+      },
+      defaultMoneda: "USD",
+      fechaReferenciaHoy: "2026-12-15"
+    });
+
+    assert.match(prompt, /fecha_anterior/);
+    assert.match(prompt, /cantidad_anterior/);
+    assert.match(prompt, /HONESTIDAD DE DATOS/);
+    assert.match(prompt, /error de registro en el sistema/);
+    assert.match(prompt, /LÍMITES DE HERRAMIENTAS/);
+    assert.match(prompt, /NUNCA ofrezcas eliminar, borrar ni modificar un gasto/);
+  });
 });

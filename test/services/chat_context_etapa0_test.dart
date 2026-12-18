@@ -790,4 +790,48 @@ void main() {
       expect((range['desglose_mensual'] as List).length, 3);
     });
   });
+
+  group('AI-11 — Retención de señales en repreguntas de verificación y fechas/cantidades', () {
+    test('repregunta de verificación tras análisis de Inicio conserva diferencias_precios', () {
+      final sel = ChatSignalSelector.select(
+        currentMessage:
+            'En serio? No creo que el medio cartón costará 1,24\$. Puedes revisar?',
+        activeInsightContext:
+            'El precio del Huevo Medio Cartón (E) en Supermercado Hato Grill Lico subió un 100% en 60 días.',
+        knownProductNames: const ['Huevo Medio Cartón (E)'],
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+
+      expect(sel.includePriceFindings, isTrue);
+      expect(sel.intentGroup, 'followup_inherited');
+      expect(sel.historyRequest, isNotNull);
+    });
+
+    test('coincidencia parcial de producto con verbo de costo activa includePriceFindings sin insight previo', () {
+      final sel = ChatSignalSelector.select(
+        currentMessage:
+            'No creo que el medio cartón costará 1,24\$.',
+        knownProductNames: const ['Huevo Medio Cartón (E)'],
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+
+      expect(sel.includePriceFindings, isTrue);
+      expect(sel.intentGroup, 'prices');
+    });
+
+    test('acción explícita de lista de compras NO hereda señales aunque exista activeInsightContext', () {
+      final sel = ChatSignalSelector.select(
+        currentMessage: 'Agrega leche a la lista de compras',
+        activeInsightContext:
+            'El precio del Huevo Medio Cartón (E) subió un 100% en 60 días.',
+        referenceYear: 2026,
+        referenceMonth: 12,
+      );
+
+      expect(sel.includePriceFindings, isFalse);
+      expect(sel.intentGroup, 'direct_or_action');
+    });
+  });
 }
