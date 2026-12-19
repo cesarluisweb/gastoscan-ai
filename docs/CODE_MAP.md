@@ -13,9 +13,9 @@
 | `domain/` | 14 | 3394 |
 | `providers/` | 5 | 2871 |
 | `services/` | 21 | 9504 |
-| `ui/` | 34 | 24915 |
+| `ui/` | 34 | 24913 |
 | `(raiz)/` | 2 | 118 |
-| **Total** | **100** | **48014** |
+| **Total** | **100** | **48012** |
 
 ## core/
 
@@ -133,8 +133,8 @@
 | `lib/ui/widgets/expense_card.dart` | 791 | `ExpenseCard` | `duplicate_expense_flow_test.dart`, `currency_display_test.dart`, `expense_card_test.dart` |
 | `lib/ui/widgets/frequent_commerce_chips.dart` | 209 | `FrequentCommerceChips` | `review_expense_frequent_commerces_test.dart` |
 | `lib/ui/widgets/global_scan_queue_banner.dart` | 645 | `GlobalScanQueueBanner` | `global_scan_queue_banner_test.dart` |
-| `lib/ui/widgets/habit_streak_card.dart` | 591 | `HabitStreakCard` | `habit_streak_card_test.dart` |
-| `lib/ui/widgets/habits_detail_sheet.dart` | 806 | `HabitsDetailSheet` | `habit_streak_card_test.dart` |
+| `lib/ui/widgets/habit_streak_card.dart` | 590 | `HabitStreakCard` | `habit_streak_card_test.dart` |
+| `lib/ui/widgets/habits_detail_sheet.dart` | 805 | `HabitsDetailSheet` | `habit_streak_card_test.dart` |
 | `lib/ui/widgets/month_selector_bar.dart` | 241 | `MonthSelectorBar` | `month_selector_bar_test.dart` |
 | `lib/ui/widgets/more/more_rates_card.dart` | 254 | `MoreRatesCard` | - |
 | `lib/ui/widgets/more/more_tools_grid.dart` | 175 | `MoreToolsGrid` | - |

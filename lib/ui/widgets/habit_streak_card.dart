@@ -1,4 +1,3 @@
-import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../domain/habitos/habito_engine.dart';
@@ -12,12 +11,12 @@ class HabitStreakCard extends StatelessWidget {
   final Future<bool> Function() onRevocarSinGastoHoy;
 
   const HabitStreakCard({
-    Key? key,
+    super.key,
     required this.snapshot,
     required this.onOpenDetails,
     required this.onConfirmSinGastoHoy,
     required this.onRevocarSinGastoHoy,
-  }) : super(key: key);
+  });
 
   static const List<String> _weekLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 

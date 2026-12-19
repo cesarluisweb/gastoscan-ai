@@ -1,4 +1,3 @@
-import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../domain/habitos/habito_engine.dart';
@@ -16,11 +15,11 @@ class HabitsDetailSheet extends StatelessWidget {
   final void Function(String message)? onFeedbackMessage;
 
   const HabitsDetailSheet({
-    Key? key,
+    super.key,
     required this.habitosProvider,
     required this.onRecoverWithExpense,
     this.onFeedbackMessage,
-  }) : super(key: key);
+  });
 
   static Future<void> show(
     BuildContext context, {

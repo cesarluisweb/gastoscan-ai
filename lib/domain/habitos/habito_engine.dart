@@ -109,7 +109,7 @@ class HabitoEngine {
       final fueRecuperado = rec != null && rec.isRecovered && (esRecuperadoConGasto || sinGastoEfectivo);
 
       // Solo la actividad ocurrida el mismo día (sin ser solo recuperación) avanza 0/7 hacia freeze.
-      final avanzaFreeze = hasCreated || (sinGastoEfectivo && rec != null && !rec.isRecovered);
+      final avanzaFreeze = hasCreated || (sinGastoEfectivo && !rec.isRecovered);
 
       final EstadoDiaHabito estadoDia;
 
@@ -155,7 +155,7 @@ class HabitoEngine {
         tieneGastoActivoEnFecha: hasActiveOnDate,
         tieneGastoCreadoEseDia: hasCreated,
         fueRecuperado: fueRecuperado,
-        recuperadoModo: fueRecuperado ? rec?.recuperadoModo : null,
+        recuperadoModo: fueRecuperado ? rec.recuperadoModo : null,
       );
 
       cursor = DateTime(cursor.year, cursor.month, cursor.day + 1);
