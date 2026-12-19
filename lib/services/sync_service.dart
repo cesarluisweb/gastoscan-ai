@@ -9,11 +9,16 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/app_constants.dart';
 import '../data/datasources/remote/firestore_gastos_remote_data_source.dart';
+import '../data/datasources/remote/firestore_habitos_remote_data_source.dart';
 import '../data/datasources/remote/gastos_remote_data_source.dart';
+import '../data/datasources/remote/habitos_remote_data_source.dart';
 import '../data/models/firestore_parse_utils.dart';
 import '../data/models/gasto_firestore_mapper.dart';
 import '../data/models/presupuesto_remoto_model.dart';
 import '../data/repositories/gasto_repository.dart';
+import '../data/repositories/habito_repository.dart';
+import '../domain/finance/periodo_observado.dart';
+import '../domain/habitos/habito_models.dart';
 import 'connectivity_service.dart';
 import 'image_service.dart';
 import 'profile_avatar_service.dart';
@@ -31,8 +36,13 @@ class SyncRunReport {
   final int gastosPushErrors;
   final int presupuestosPullErrors;
   final int presupuestosPushErrors;
+  final int habitosPulled;
+  final int habitosPushed;
+  final int habitosPullErrors;
+  final int habitosPushErrors;
   final bool gastosPullAborted;
   final bool presupuestosPullAborted;
+  final bool habitosPullAborted;
   final String? primaryErrorCode;
 
   const SyncRunReport({
@@ -40,33 +50,50 @@ class SyncRunReport {
     this.gastosPushed = 0,
     this.presupuestosPulled = 0,
     this.presupuestosPushed = 0,
+    this.habitosPulled = 0,
+    this.habitosPushed = 0,
     this.gastosPullErrors = 0,
     this.gastosPushErrors = 0,
     this.presupuestosPullErrors = 0,
     this.presupuestosPushErrors = 0,
+    this.habitosPullErrors = 0,
+    this.habitosPushErrors = 0,
     this.gastosPullAborted = false,
     this.presupuestosPullAborted = false,
+    this.habitosPullAborted = false,
     this.primaryErrorCode,
   });
 
   int get totalProcessed =>
-      gastosPulled + gastosPushed + presupuestosPulled + presupuestosPushed;
+      gastosPulled +
+      gastosPushed +
+      presupuestosPulled +
+      presupuestosPushed +
+      habitosPulled +
+      habitosPushed;
 
   int get totalErrors =>
       gastosPullErrors +
       gastosPushErrors +
       presupuestosPullErrors +
       presupuestosPushErrors +
+      habitosPullErrors +
+      habitosPushErrors +
       (gastosPullAborted ? 1 : 0) +
-      (presupuestosPullAborted ? 1 : 0);
+      (presupuestosPullAborted ? 1 : 0) +
+      (habitosPullAborted ? 1 : 0);
 
-  int get pullErrors => gastosPullErrors + presupuestosPullErrors;
-  int get pushErrors => gastosPushErrors + presupuestosPushErrors;
+  int get pullErrors => gastosPullErrors + presupuestosPullErrors + habitosPullErrors;
+  int get pushErrors => gastosPushErrors + presupuestosPushErrors + habitosPushErrors;
 
   bool get hasErrors => totalErrors > 0;
   bool get isPermissionDenied => primaryErrorCode == 'permission-denied';
   bool get isPartialError =>
-      hasErrors && !gastosPullAborted && !presupuestosPullAborted && !isPermissionDenied;
+      hasErrors &&
+      !gastosPullAborted &&
+      !presupuestosPullAborted &&
+      !habitosPullAborted &&
+      !isPermissionDenied;
   bool get isPullOnlyPartialError => isPartialError && pushErrors == 0 && pullErrors > 0;
 }
 
@@ -86,30 +113,36 @@ class _SyncPhaseResult {
 
 class SyncService {
   final GastoRepository _repository;
+  final HabitoRepository _habitoRepository;
   final FirebaseAuth? _customAuth;
   final FirebaseFirestore? _customFirestore;
   final GoogleSignIn? _customGoogleSignIn;
   final FlutterSecureStorage? _customSecureStorage;
   final Future<void> Function(String uid)? _customFirestorePurger;
   final GastosRemoteDataSource? _customRemoteDataSource;
+  final HabitosRemoteDataSource? _customHabitosRemoteDataSource;
   final WelcomeEmailService _welcomeEmailService;
 
   SyncService({
     GastoRepository? repository,
+    HabitoRepository? habitoRepository,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
     FlutterSecureStorage? secureStorage,
     Future<void> Function(String uid)? firestorePurger,
     GastosRemoteDataSource? remoteDataSource,
+    HabitosRemoteDataSource? habitosRemoteDataSource,
     WelcomeEmailService? welcomeEmailService,
   })  : _repository = repository ?? GastoRepository(),
+        _habitoRepository = habitoRepository ?? HabitoRepository(),
         _customAuth = auth,
         _customFirestore = firestore,
         _customGoogleSignIn = googleSignIn,
         _customSecureStorage = secureStorage,
         _customFirestorePurger = firestorePurger,
         _customRemoteDataSource = remoteDataSource,
+        _customHabitosRemoteDataSource = habitosRemoteDataSource,
         _welcomeEmailService = welcomeEmailService ?? WelcomeEmailService();
 
   User? get currentUser => _auth?.currentUser;
@@ -150,6 +183,13 @@ class SyncService {
     if (_customRemoteDataSource != null) return _customRemoteDataSource;
     final fs = _firestore;
     if (fs != null) return FirestoreGastosRemoteDataSource(fs);
+    return null;
+  }
+
+  HabitosRemoteDataSource? get _habitosRemoteDataSource {
+    if (_customHabitosRemoteDataSource != null) return _customHabitosRemoteDataSource;
+    final fs = _firestore;
+    if (fs != null) return FirestoreHabitosRemoteDataSource(fs);
     return null;
   }
 
@@ -209,6 +249,8 @@ class SyncService {
         gastos: gastos,
         presupuestos: presupuestos,
       );
+
+      await _hidratarHabitosRemotosEnReemplazo(user.uid);
 
       await _clearPendingReplaceFlag(user.uid);
       return null;
@@ -276,8 +318,13 @@ class SyncService {
     int gastosPushErrors = 0;
     int presupuestosPullErrors = 0;
     int presupuestosPushErrors = 0;
+    int habitosPulled = 0;
+    int habitosPushed = 0;
+    int habitosPullErrors = 0;
+    int habitosPushErrors = 0;
     bool gastosPullAborted = false;
     bool presupuestosPullAborted = false;
+    bool habitosPullAborted = false;
     String? primaryErrorCode;
 
     try {
@@ -348,6 +395,35 @@ class SyncService {
           debugPrint("SyncService: Error en push de presupuestos a Firestore: $e");
         }
       }
+
+      // Fase 3: Hábitos financieros y rachas protegidas (solo cuando hay datasource remoto)
+      if (_habitosRemoteDataSource != null) {
+        bool habitosPullCompleted = false;
+        try {
+          final pullHabRes = await _syncHabitosFromFirestoreWithReport(user);
+          habitosPulled = pullHabRes.processed;
+          habitosPullErrors = pullHabRes.errors;
+          primaryErrorCode = _mergeErrorCode(primaryErrorCode, pullHabRes.errorCode);
+          habitosPullCompleted = true;
+        } catch (e) {
+          habitosPullAborted = true;
+          primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
+          debugPrint("SyncService: Error en pull completo de hábitos: $e");
+        }
+
+        if (habitosPullCompleted && !dryRun) {
+          try {
+            final pushHabRes = await _syncHabitosToFirestoreWithReport(user);
+            habitosPushed = pushHabRes.processed;
+            habitosPushErrors = pushHabRes.errors;
+            primaryErrorCode = _mergeErrorCode(primaryErrorCode, pushHabRes.errorCode);
+          } catch (e) {
+            habitosPushErrors++;
+            primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
+            debugPrint("SyncService: Error en push de hábitos a Firestore: $e");
+          }
+        }
+      }
     } catch (e) {
       gastosPullAborted = true;
       primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
@@ -359,12 +435,17 @@ class SyncService {
       gastosPushed: gastosPushed,
       presupuestosPulled: presupuestosPulled,
       presupuestosPushed: presupuestosPushed,
+      habitosPulled: habitosPulled,
+      habitosPushed: habitosPushed,
       gastosPullErrors: gastosPullErrors,
       gastosPushErrors: gastosPushErrors,
       presupuestosPullErrors: presupuestosPullErrors,
       presupuestosPushErrors: presupuestosPushErrors,
+      habitosPullErrors: habitosPullErrors,
+      habitosPushErrors: habitosPushErrors,
       gastosPullAborted: gastosPullAborted,
       presupuestosPullAborted: presupuestosPullAborted,
+      habitosPullAborted: habitosPullAborted,
       primaryErrorCode: primaryErrorCode,
     );
   }
@@ -889,6 +970,15 @@ class SyncService {
               await doc.reference.delete();
             }
 
+            final habitosSnap = await _firestore!
+                .collection('users')
+                .doc(uid)
+                .collection('habitos')
+                .get();
+            for (final doc in habitosSnap.docs) {
+              await doc.reference.delete();
+            }
+
             final reportesSnap = await _firestore!
                 .collection('ai_reports')
                 .where('uid', isEqualTo: uid)
@@ -1058,6 +1148,8 @@ class SyncService {
         gastos: gastos,
         presupuestos: presupuestos,
       );
+
+      await _hidratarHabitosRemotosEnReemplazo(uid);
 
       await ReceiptPhotoRegistry.reconcileMissingPhotos(repository: _repository);
 
@@ -1389,5 +1481,162 @@ class SyncService {
       debugPrint("SyncService: Error al iniciar sesión con email");
       return 'Error al iniciar sesión con email';
     }
+  }
+
+  Future<_SyncPhaseResult> _syncHabitosFromFirestoreWithReport(User user) async {
+    final hrds = _habitosRemoteDataSource;
+    if (hrds == null) return const _SyncPhaseResult();
+
+    final remoteDocs = await hrds.fetchAllHabitos(user.uid);
+    int processed = 0;
+    int errors = 0;
+    String? errorCode;
+
+    for (final doc in remoteDocs) {
+      try {
+        if (doc.id == HabitosRemoteDataSource.metaDocId) {
+          final rawFreeze = (doc.data['freeze_activo_desde'] as String?)?.trim();
+          final rawActualizado = (doc.data['actualizado_en'] as String?)?.trim();
+          if (rawFreeze != null && HabitoSnapshot.parseIsoDate(rawFreeze) != null) {
+            final localFreeze = await _habitoRepository.obtenerFreezeActivoDesde();
+            if (localFreeze == null || rawFreeze.compareTo(localFreeze) <= 0) {
+              await _habitoRepository.guardarFreezeActivoDesde(
+                rawFreeze,
+                actualizadoEn: (rawActualizado != null && rawActualizado.isNotEmpty)
+                    ? rawActualizado
+                    : DateTime.now().toIso8601String(),
+                synced: 1,
+              );
+            } else {
+              // Convergencia min(local, remoto): conservar la fecha local más antigua y subirla en push
+              await _habitoRepository.guardarFreezeActivoDesde(
+                localFreeze,
+                actualizadoEn: DateTime.now().toIso8601String(),
+                synced: 0,
+              );
+            }
+            processed++;
+          }
+          continue;
+        }
+
+        if (HabitoSnapshot.parseIsoDate(doc.id) == null) continue;
+
+        final remoteRec = HabitoDiaRecord.fromFirestore(doc.id, doc.data);
+        final localRec = await _habitoRepository.obtenerRegistroPorFecha(remoteRec.fecha);
+
+        if (localRec == null ||
+            _esTimestampRemotoMasRecienteOIgual(remoteRec.actualizadoEn, localRec.actualizadoEn)) {
+          await _habitoRepository.upsertRegistroDesdeRemoto(remoteRec);
+          processed++;
+        }
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error procesando hábito remoto ${doc.id}: $e');
+      }
+    }
+
+    return _SyncPhaseResult(
+      processed: processed,
+      errors: errors,
+      errorCode: errorCode,
+    );
+  }
+
+  Future<_SyncPhaseResult> _syncHabitosToFirestoreWithReport(User user) async {
+    final hrds = _habitosRemoteDataSource;
+    if (hrds == null) return const _SyncPhaseResult();
+
+    int processed = 0;
+    int errors = 0;
+    String? errorCode;
+
+    final pendingDias = await _habitoRepository.obtenerPendientesSync();
+    for (final rec in pendingDias) {
+      if (HabitoSnapshot.parseIsoDate(rec.fecha) == null) continue;
+      try {
+        await hrds.upsertHabitoDia(user.uid, rec);
+        await _habitoRepository.marcarDiaSincronizado(rec.fecha);
+        processed++;
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error subiendo hábito ${rec.fecha}: $e');
+      }
+    }
+
+    final pendingMeta = await _habitoRepository.obtenerMetaPendienteSync();
+    for (final meta in pendingMeta) {
+      final clave = (meta['clave'] as String?)?.trim();
+      final valor = (meta['valor'] as String?)?.trim();
+      final actualizado = (meta['actualizado_en'] as String?)?.trim();
+      if (clave != HabitoRepository.metaFreezeActivoDesde ||
+          valor == null ||
+          HabitoSnapshot.parseIsoDate(valor) == null) {
+        continue;
+      }
+      try {
+        await hrds.upsertHabitoMeta(
+          user.uid,
+          freezeActivoDesde: valor,
+          actualizadoEn: (actualizado != null && actualizado.isNotEmpty)
+              ? actualizado
+              : DateTime.now().toIso8601String(),
+        );
+        await _habitoRepository.marcarMetaSincronizada(HabitoRepository.metaFreezeActivoDesde);
+        processed++;
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error subiendo meta de hábitos: $e');
+      }
+    }
+
+    return _SyncPhaseResult(
+      processed: processed,
+      errors: errors,
+      errorCode: errorCode,
+    );
+  }
+
+  Future<void> _hidratarHabitosRemotosEnReemplazo(String uid) async {
+    final hrds = _habitosRemoteDataSource;
+    if (hrds == null) return;
+    try {
+      final remoteDocs = await hrds.fetchAllHabitos(uid);
+      final List<HabitoDiaRecord> dias = [];
+      String? freezeDesde;
+      String? metaActualizado;
+
+      for (final doc in remoteDocs) {
+        if (doc.id == HabitosRemoteDataSource.metaDocId) {
+          final rawFreeze = (doc.data['freeze_activo_desde'] as String?)?.trim();
+          if (rawFreeze != null && HabitoSnapshot.parseIsoDate(rawFreeze) != null) {
+            freezeDesde = rawFreeze;
+            metaActualizado = (doc.data['actualizado_en'] as String?)?.trim();
+          }
+        } else if (HabitoSnapshot.parseIsoDate(doc.id) != null) {
+          dias.add(HabitoDiaRecord.fromFirestore(doc.id, doc.data));
+        }
+      }
+
+      await _habitoRepository.reemplazarHabitosLocales(
+        dias: dias,
+        freezeActivoDesde: freezeDesde,
+        metaActualizadoEn: metaActualizado,
+      );
+    } catch (e) {
+      debugPrint('SyncService: Error hidratando hábitos durante reemplazo atómico: $e');
+    }
+  }
+
+  static bool _esTimestampRemotoMasRecienteOIgual(String remoteRaw, String localRaw) {
+    final remoteDt = PeriodoObservado.parseCreadoEnChronological(remoteRaw);
+    final localDt = PeriodoObservado.parseCreadoEnChronological(localRaw);
+    if (remoteDt != null && localDt != null) {
+      return !remoteDt.isBefore(localDt);
+    }
+    return remoteRaw.compareTo(localRaw) >= 0;
   }
 }

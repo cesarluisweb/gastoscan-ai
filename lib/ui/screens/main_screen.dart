@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../providers/gasto_provider.dart';
+import '../../providers/habitos_provider.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
@@ -425,6 +426,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       Provider.of<ScanQueueProvider>(context, listen: false).resumeQueueWhenOnline();
       Provider.of<GastoProvider>(context, listen: false).verificarReanudacionMesActual();
+      try {
+        Provider.of<HabitosProvider>(context, listen: false).verificarCambioDeDia();
+      } on ProviderNotFoundException {
+        // Entorno de prueba sin HabitosProvider registrado
+      }
       unawaited(Provider.of<SettingsProvider>(context, listen: false).refrescarTasasSiDesactualizadas());
       SyncCoordinator.instance.request(SyncTrigger.reanudacion);
       unawaited(ReviewPromptService.instance.recordAppSession());

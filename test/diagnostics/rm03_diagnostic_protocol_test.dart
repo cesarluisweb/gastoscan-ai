@@ -160,7 +160,7 @@ void main() {
       final report = await protocol.runOnFile(dbPath);
 
       expect(report.readOnlyVerified, isTrue);
-      expect(report.schemaVersion, equals(19));
+      expect(report.schemaVersion, equals(20));
       expect(report.results.length, equals(21)); // Q01..Q09, Q10a, Q10b, Q11..Q20
 
       expect(report.byCode('Q01')?.affectedCount, equals(1));
@@ -320,7 +320,7 @@ void main() {
       final dbPath = await createFixtureDb();
       final protocol = Rm03DiagnosticProtocol(copyStrategy: ffiCopyStrategy());
       final report = await protocol.runOnFile(dbPath);
-      expect(report.schemaVersion, equals(19));
+      expect(report.schemaVersion, equals(20));
 
       // Base incompleta sin columnas requeridas por Q1..Q19
       final incompletePath = p.join(workDir.path, 'legacy_v1.db');

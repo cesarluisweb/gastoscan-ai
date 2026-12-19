@@ -49,6 +49,11 @@ class GastoProvider with ChangeNotifier {
   bool _isLoading = false;
   bool _didInitialReceiptRecovery = false;
   String? _errorMessage;
+  int _dataMutationCount = 0;
+  String? _lastSavedActiveGastoFecha;
+
+  int get dataMutationCount => _dataMutationCount;
+  String? get lastSavedActiveGastoFecha => _lastSavedActiveGastoFecha;
 
   int _selectedYear = DateTime.now().year;
   int _selectedMonth = DateTime.now().month;
@@ -136,6 +141,8 @@ class GastoProvider with ChangeNotifier {
       _hasPendingReplaceBlock = false;
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('presupuesto_mensual');
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos();
     }
     notifyListeners();
@@ -623,6 +630,8 @@ class GastoProvider with ChangeNotifier {
         }
       }
 
+      _lastSavedActiveGastoFecha = gasto.fecha;
+      _dataMutationCount++;
       await cargarDatos();
       _syncCoordinator.notifyLocalChange();
       NotificationService.instance.recordActivityAndReschedule();
@@ -699,6 +708,8 @@ class GastoProvider with ChangeNotifier {
       } else {
         await ReceiptPhotoRegistry.unregister(gastoAActualizar.uuid);
       }
+      _lastSavedActiveGastoFecha = gastoAActualizar.fecha;
+      _dataMutationCount++;
       await cargarDatos();
       _syncCoordinator.notifyLocalChange();
       NotificationService.instance.recordActivityAndReschedule();
@@ -720,6 +731,8 @@ class GastoProvider with ChangeNotifier {
         } catch (_) {}
       }
       await checkPendingReplaceBlock();
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos(); // Recargar tras sincronizar
       notifyListeners();
     } else {
@@ -738,6 +751,8 @@ class GastoProvider with ChangeNotifier {
         } catch (_) {}
       }
       await checkPendingReplaceBlock();
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos();
       notifyListeners();
     } else {
@@ -756,6 +771,8 @@ class GastoProvider with ChangeNotifier {
         } catch (_) {}
       }
       await checkPendingReplaceBlock();
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos();
       notifyListeners();
     } else {
@@ -777,6 +794,8 @@ class GastoProvider with ChangeNotifier {
       _presupuestoGeneral = 0.0;
       _metaAhorro = 0.0;
       _presupuestosPorCategoria = {};
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos();
       notifyListeners();
     } catch (e) {
@@ -806,6 +825,8 @@ class GastoProvider with ChangeNotifier {
       _presupuestoGeneral = 0.0;
       _metaAhorro = 0.0;
       _presupuestosPorCategoria = {};
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos();
       notifyListeners();
       return null;
@@ -829,6 +850,8 @@ class GastoProvider with ChangeNotifier {
     _errorMessage = null;
     try {
       await _repository.eliminarGasto(id); // Ahora hace borrado lógico
+      _lastSavedActiveGastoFecha = null;
+      _dataMutationCount++;
       await cargarDatos();
       _syncCoordinator.notifyLocalChange();
       return true;

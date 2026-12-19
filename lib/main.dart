@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/gasto_provider.dart';
+import 'providers/habitos_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/scan_queue_provider.dart';
 import 'providers/chat_provider.dart';
@@ -57,6 +58,17 @@ class GastoScanApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         ChangeNotifierProvider(create: (_) => GastoProvider()),
+        ChangeNotifierProxyProvider<GastoProvider, HabitosProvider>(
+          create: (_) => HabitosProvider(),
+          update: (_, gastoProvider, habitosProvider) {
+            final provider = habitosProvider ?? HabitosProvider();
+            provider.syncFromGastoProvider(
+              gastoProvider.dataMutationCount,
+              lastSavedActiveGastoFecha: gastoProvider.lastSavedActiveGastoFecha,
+            );
+            return provider;
+          },
+        ),
         ChangeNotifierProvider(create: (_) => ScanQueueProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
       ],

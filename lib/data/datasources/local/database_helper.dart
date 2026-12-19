@@ -89,7 +89,7 @@ class DatabaseHelper {
   static Database? get testDatabase => _database;
 
   /// [E0-01] Abre una base de datos SQLite de prueba en memoria utilizando el esquema
-  /// y las migraciones oficiales de produccion de DatabaseHelper (v19).
+  /// y las migraciones oficiales de produccion de DatabaseHelper (v20).
   @visibleForTesting
   static Future<Database> openTestDatabase({
     required DatabaseFactory factory,
@@ -99,7 +99,7 @@ class DatabaseHelper {
     final db = await factory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 19,
+        version: 20,
         onCreate: instance._createDB,
         onUpgrade: instance._upgradeDB,
         onConfigure: instance._onConfigure,
@@ -122,7 +122,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 19,
+      version: 20,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onConfigure: _onConfigure,
@@ -415,6 +415,30 @@ class DatabaseHelper {
 
       await db.execute('CREATE INDEX IF NOT EXISTS idx_items_gasto_desc_norm ON items_gasto (descripcion_norm);');
     }
+    if (oldVersion < 20) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS habito_dias (
+          fecha TEXT PRIMARY KEY,
+          sin_gasto INTEGER NOT NULL DEFAULT 0,
+          recuperado_modo TEXT,
+          recuperado_en TEXT,
+          gasto_uuid TEXT,
+          creado_en TEXT NOT NULL,
+          actualizado_en TEXT NOT NULL,
+          eliminado_en TEXT,
+          synced INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS habito_meta (
+          clave TEXT PRIMARY KEY,
+          valor TEXT NOT NULL,
+          actualizado_en TEXT NOT NULL,
+          synced INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_habito_dias_synced ON habito_dias (synced);');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -534,6 +558,29 @@ class DatabaseHelper {
       )
     ''');
 
+    // Tablas de hábitos financieros y rachas protegidas (RET-01, v20)
+    await db.execute('''
+      CREATE TABLE habito_dias (
+        fecha TEXT PRIMARY KEY,
+        sin_gasto INTEGER NOT NULL DEFAULT 0,
+        recuperado_modo TEXT,
+        recuperado_en TEXT,
+        gasto_uuid TEXT,
+        creado_en TEXT NOT NULL,
+        actualizado_en TEXT NOT NULL,
+        eliminado_en TEXT,
+        synced INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE habito_meta (
+        clave TEXT PRIMARY KEY,
+        valor TEXT NOT NULL,
+        actualizado_en TEXT NOT NULL,
+        synced INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
     // Índices para búsquedas y filtros rápidos por fecha, categoría, ítems y sincronización
     await db.execute('CREATE INDEX idx_gastos_fecha ON gastos (fecha);');
     await db.execute('CREATE INDEX idx_gastos_categoria ON gastos (categoria);');
@@ -542,6 +589,7 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_scan_queue_status ON scan_queue (status);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_scan_queue_image_hash ON scan_queue (image_hash);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_gastos_synced ON gastos (synced);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_habito_dias_synced ON habito_dias (synced);');
 
     // Tabla virtual FTS5 independiente para búsqueda profunda
     try {
@@ -2373,8 +2421,16 @@ class DatabaseHelper {
       await txn.delete('presupuestos_mensuales');
       await txn.delete('presupuestos_categorias_mensuales');
       try {
+        await txn.delete('habito_dias');
+        await txn.delete('habito_meta');
+      } catch (e) {
+        debugPrint('DatabaseHelper: Error al limpiar tablas de hábitos en limpiarBaseDatosLocal: $e');
+      }
+      try {
         await txn.update('categorias', {'presupuesto_mensual': 0.0});
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('DatabaseHelper: Error al resetear presupuesto_mensual en limpiarBaseDatosLocal: $e');
+      }
     });
   }
 
@@ -2433,6 +2489,12 @@ class DatabaseHelper {
       await txn.delete('scan_queue');
       await txn.delete('presupuestos_mensuales');
       await txn.delete('presupuestos_categorias_mensuales');
+      try {
+        await txn.delete('habito_dias');
+        await txn.delete('habito_meta');
+      } catch (e) {
+        debugPrint('DatabaseHelper: Error al limpiar tablas de hábitos en reemplazarDatosLocales: $e');
+      }
       try {
         await txn.update('categorias', {'presupuesto_mensual': 0.0});
       } catch (_) {
@@ -2556,6 +2618,122 @@ class DatabaseHelper {
       });
 
     return sorted.take(limit).map((e) => e.displayName).toList();
+  }
+
+  // ==================== HÁBITOS Y RACHAS (RET-01, v20) ====================
+
+  /// Devuelve las columnas mínimas de todos los gastos (incluyendo soft-deleted)
+  /// para alimentar el motor puro de hábitos sin cargar ítems ni OCR.
+  Future<List<Map<String, dynamic>>> getGastosActividadHabitos() async {
+    final db = await database;
+    return await db.query(
+      'gastos',
+      columns: ['fecha', 'creado_en', 'eliminado_en'],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getHabitoDias({bool includeDeleted = false}) async {
+    final db = await database;
+    return await db.query(
+      'habito_dias',
+      where: includeDeleted ? null : 'eliminado_en IS NULL',
+      orderBy: 'fecha ASC',
+    );
+  }
+
+  Future<Map<String, dynamic>?> getHabitoDiaByFecha(String fecha) async {
+    final db = await database;
+    final rows = await db.query(
+      'habito_dias',
+      where: 'fecha = ?',
+      whereArgs: [fecha],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> upsertHabitoDia(Map<String, dynamic> row) async {
+    final db = await database;
+    await db.insert(
+      'habito_dias',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getUnsyncedHabitoDias() async {
+    final db = await database;
+    return await db.query(
+      'habito_dias',
+      where: 'synced = 0',
+      orderBy: 'fecha ASC',
+    );
+  }
+
+  Future<void> markHabitoDiaSynced(String fecha) async {
+    final db = await database;
+    await db.update(
+      'habito_dias',
+      {'synced': 1},
+      where: 'fecha = ?',
+      whereArgs: [fecha],
+    );
+  }
+
+  Future<Map<String, dynamic>?> getHabitoMeta(String clave) async {
+    final db = await database;
+    final rows = await db.query(
+      'habito_meta',
+      where: 'clave = ?',
+      whereArgs: [clave],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  Future<void> upsertHabitoMeta({
+    required String clave,
+    required String valor,
+    required String actualizadoEn,
+    int synced = 0,
+  }) async {
+    final db = await database;
+    await db.insert(
+      'habito_meta',
+      {
+        'clave': clave,
+        'valor': valor,
+        'actualizado_en': actualizadoEn,
+        'synced': synced,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getUnsyncedHabitoMeta() async {
+    final db = await database;
+    return await db.query(
+      'habito_meta',
+      where: 'synced = 0',
+    );
+  }
+
+  Future<void> markHabitoMetaSynced(String clave) async {
+    final db = await database;
+    await db.update(
+      'habito_meta',
+      {'synced': 1},
+      where: 'clave = ?',
+      whereArgs: [clave],
+    );
+  }
+
+  Future<void> clearHabitosLocales() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('habito_dias');
+      await txn.delete('habito_meta');
+    });
   }
 
   Future<void> close() async {

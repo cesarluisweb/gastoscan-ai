@@ -16,7 +16,7 @@ void main() {
       await harness.tearDown();
     });
 
-    test('1. Abre base SQLite en memoria con esquema v19 y la cierra limpiamente', () async {
+    test('1. Abre base SQLite en memoria con esquema v20 y la cierra limpiamente', () async {
       // 1.1 Estado inicial abierto
       expect(harness.isOpen, isTrue);
       expect(DatabaseHelper.testDatabase, isNotNull);
@@ -24,7 +24,7 @@ void main() {
       // 1.2 Version de esquema en PRAGMA de SQLite real
       final versionResult = await harness.db.rawQuery('PRAGMA user_version;');
       final userVersion = (versionResult.first['user_version'] as num?)?.toInt();
-      expect(userVersion, equals(19));
+      expect(userVersion, equals(20));
 
       // 1.3 Verificacion de integridad referencial activada
       final fkResult = await harness.db.rawQuery('PRAGMA foreign_keys;');
@@ -43,6 +43,8 @@ void main() {
       expect(tableNames, contains('scan_queue'));
       expect(tableNames, contains('categorias'));
       expect(tableNames, contains('presupuestos_mensuales'));
+      expect(tableNames, contains('habito_dias'));
+      expect(tableNames, contains('habito_meta'));
       expect(tableNames, contains('presupuestos_categorias_mensuales'));
 
       // 1.5 Verificacion de indices principales creados en sqlite_master

@@ -42,6 +42,8 @@ class ReviewExpenseScreen extends StatefulWidget {
   final GastoModel? templateGasto;
   final int? queueItemId;
   final DateTime? currentDate;
+  final String? initialFecha;
+  final Future<void> Function(GastoModel savedGasto)? onExpenseSaved;
 
   const ReviewExpenseScreen({
     Key? key,
@@ -51,6 +53,8 @@ class ReviewExpenseScreen extends StatefulWidget {
     this.templateGasto,
     this.queueItemId,
     this.currentDate,
+    this.initialFecha,
+    this.onExpenseSaved,
   }) : super(key: key);
 
   static void showImagePickerOptions(
@@ -533,7 +537,9 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
       _comercioCtrl = TextEditingController(text: esComercioGenerico ? '' : rawComercio);
       _selectedFecha = data != null
           ? GeminiExtractionResult.parseExtractionDate(data.fecha)
-          : DateTime.now().toIso8601String().substring(0, 10);
+          : (widget.initialFecha != null && widget.initialFecha!.trim().isNotEmpty
+              ? widget.initialFecha!.trim()
+              : DateTime.now().toIso8601String().substring(0, 10));
       
       final detectedMoneda = data?.moneda.trim();
       if (detectedMoneda != null && detectedMoneda.isNotEmpty && AppConstants.monedas.contains(detectedMoneda)) {
@@ -1836,6 +1842,14 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     if (success) {
       if (widget.existingGasto == null && widget.templateGasto == null) {
         unawaited(ReviewPromptService.instance.recordNewExpenseSaved());
+      }
+      if (widget.onExpenseSaved != null) {
+        try {
+          await widget.onExpenseSaved!(nuevoGasto);
+        } catch (e) {
+          debugPrint('ReviewExpenseScreen: Error en callback onExpenseSaved: $e');
+        }
+        if (!mounted) return;
       }
       if (widget.existingGasto != null &&
           (_imageDeleted || _pickedImage != null) &&

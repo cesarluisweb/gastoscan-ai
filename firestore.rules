@@ -136,6 +136,64 @@ service cloud.firestore {
         && (!c.hasAny(['actualizado_en']) || (d.actualizado_en is string && d.actualizado_en.size() <= 40));
     }
 
+    // Hábitos financieros y rachas protegidas (RET-01, v20).
+    // Soporta documentos diarios (`YYYY-MM-DD`) y el documento de configuración (`meta`).
+    match /users/{uid}/habitos/{docId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && (habitoDiaCreateValido(docId) || habitoMetaCreateValido(docId));
+      allow update: if isOwner(uid) && (habitoDiaUpdateValido(docId) || habitoMetaUpdateValido(docId));
+    }
+
+    function clavesHabitoDia() {
+      return ['fecha', 'sin_gasto', 'recuperado_modo', 'recuperado_en',
+              'gasto_uuid', 'creado_en', 'actualizado_en', 'eliminado_en'];
+    }
+    function clavesHabitoMeta() {
+      return ['freeze_activo_desde', 'actualizado_en'];
+    }
+    function habitoDiaCreateValido(docId) {
+      let d = request.resource.data;
+      return esFechaISO(docId)
+        && d.keys().hasOnly(clavesHabitoDia())
+        && d.fecha is string && d.fecha == docId
+        && d.sin_gasto is bool
+        && (!('recuperado_modo' in d) || d.recuperado_modo == null || d.recuperado_modo in ['gasto', 'sin_gasto'])
+        && (!('recuperado_en' in d) || d.recuperado_en == null || esFechaISO(d.recuperado_en))
+        && (!('gasto_uuid' in d) || d.gasto_uuid == null || (d.gasto_uuid is string && d.gasto_uuid.size() <= 64))
+        && d.creado_en is string && d.creado_en.size() <= 40
+        && d.actualizado_en is string && d.actualizado_en.size() <= 40
+        && (!('eliminado_en' in d) || d.eliminado_en == null || (d.eliminado_en is string && d.eliminado_en.size() <= 40));
+    }
+    function habitoDiaUpdateValido(docId) {
+      let d = request.resource.data;
+      let c = d.diff(resource.data).affectedKeys();
+      return esFechaISO(docId)
+        && c.hasOnly(clavesHabitoDia())
+        && (!c.hasAny(['fecha']) || (d.fecha is string && d.fecha == docId))
+        && (!c.hasAny(['sin_gasto']) || d.sin_gasto is bool)
+        && (!c.hasAny(['recuperado_modo']) || d.recuperado_modo == null || d.recuperado_modo in ['gasto', 'sin_gasto'])
+        && (!c.hasAny(['recuperado_en']) || d.recuperado_en == null || esFechaISO(d.recuperado_en))
+        && (!c.hasAny(['gasto_uuid']) || d.gasto_uuid == null || (d.gasto_uuid is string && d.gasto_uuid.size() <= 64))
+        && (!c.hasAny(['creado_en']) || !('creado_en' in resource.data) || d.creado_en == resource.data.creado_en)
+        && (!c.hasAny(['actualizado_en']) || (d.actualizado_en is string && d.actualizado_en.size() <= 40))
+        && (!c.hasAny(['eliminado_en']) || d.eliminado_en == null || (d.eliminado_en is string && d.eliminado_en.size() <= 40));
+    }
+    function habitoMetaCreateValido(docId) {
+      let d = request.resource.data;
+      return docId == 'meta'
+        && d.keys().hasOnly(clavesHabitoMeta())
+        && esFechaISO(d.freeze_activo_desde)
+        && d.actualizado_en is string && d.actualizado_en.size() <= 40;
+    }
+    function habitoMetaUpdateValido(docId) {
+      let d = request.resource.data;
+      let c = d.diff(resource.data).affectedKeys();
+      return docId == 'meta'
+        && c.hasOnly(clavesHabitoMeta())
+        && (!c.hasAny(['freeze_activo_desde']) || esFechaISO(d.freeze_activo_desde))
+        && (!c.hasAny(['actualizado_en']) || (d.actualizado_en is string && d.actualizado_en.size() <= 40));
+    }
+
     // Reportes de respuestas de IA (política "Contenido generado por IA" de Google Play).
     // El usuario solo crea su propio reporte. No puede leer ni borrar los de otros.
     // Los reportes se consultan desde Firebase Console (acceso de administrador).

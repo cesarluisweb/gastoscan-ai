@@ -8,6 +8,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../data/datasources/local/database_helper.dart';
 import '../../data/datasources/remote/gemini_service.dart';
 import '../../providers/gasto_provider.dart';
+import '../../providers/habitos_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/scan_queue_provider.dart';
 import 'dart:io';
@@ -16,6 +17,8 @@ import '../../services/ai_insight_service.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/update_service.dart';
 import '../widgets/summary_card.dart';
+import '../widgets/habit_streak_card.dart';
+import '../widgets/habits_detail_sheet.dart';
 import '../widgets/budget_bottom_sheet.dart';
 import '../widgets/category_chart.dart';
 import '../widgets/expense_card.dart';
@@ -281,9 +284,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  HabitosProvider? _maybeHabitosProvider(BuildContext context) {
+    try {
+      return Provider.of<HabitosProvider>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  void _openHabitsDetailSheet(HabitosProvider habitosProvider) {
+    HabitsDetailSheet.show(
+      context,
+      habitosProvider: habitosProvider,
+      onRecoverWithExpense: (dia) async {
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ReviewExpenseScreen(
+              initialFecha: dia.fechaIso,
+              onExpenseSaved: (savedGasto) async {
+                final targetIso = savedGasto.fecha.trim();
+                final ok = await habitosProvider.registrarRecuperacionConGasto(
+                  fechaTarget: targetIso,
+                  gastoUuid: savedGasto.uuid,
+                );
+                if (ok && mounted) {
+                  final messenger = ScaffoldMessenger.maybeOf(context);
+                  if (messenger != null) {
+                    messenger.hideCurrentSnackBar();
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        backgroundColor: AppColors.primaryDark,
+                        duration: Duration(seconds: 3),
+                        content: Text(
+                          'Día recuperado con puesta al día',
+                          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    );
+                  }
+                }
+              },
+            ),
+          ),
+        );
+      },
+      onFeedbackMessage: (msg) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        messenger?.hideCurrentSnackBar();
+        messenger?.showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.primaryDark,
+            duration: const Duration(seconds: 3),
+            content: Text(
+              msg,
+              style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gastoProvider = Provider.of<GastoProvider>(context);
+    final habitosProvider = _maybeHabitosProvider(context);
     final scanQueue = Provider.of<ScanQueueProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final mesNombre = DateFormatter.getMonthName(gastoProvider.selectedMonth);
@@ -793,6 +861,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
               anio: gastoProvider.selectedYear,
               onMonedaChanged: (moneda) => settings.setMonedaPrincipal(moneda),
             ),
+            if (habitosProvider != null && habitosProvider.snapshot != null) ...[
+              const SizedBox(height: 16),
+              HabitStreakCard(
+                snapshot: habitosProvider.snapshot!,
+                onOpenDetails: () => _openHabitsDetailSheet(habitosProvider),
+                onConfirmSinGastoHoy: () => habitosProvider.confirmarSinGastoHoy(),
+                onRevocarSinGastoHoy: () => habitosProvider.revocarSinGastoHoy(),
+              ),
+            ],
             const SizedBox(height: 16),
             ...() {
               final String budgetMoneda = gastoProvider.monedaPresupuesto;

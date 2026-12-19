@@ -323,4 +323,107 @@ describe('B1: Reglas de Firestore (RT-01..RT-29)', () => {
 
     await assertSucceeds(deleteDoc(doc(dbDueno, 'ai_reports/r5')));
   });
+
+  // ── RET-01: Hábitos financieros y rachas protegidas (/users/{uid}/habitos/{docId}) ──
+  const habitoDiaValido = (fecha = '2026-12-19', extra = {}) => ({
+    fecha,
+    sin_gasto: true,
+    recuperado_modo: null,
+    recuperado_en: null,
+    gasto_uuid: null,
+    creado_en: '2026-12-19T18:00:00.000',
+    actualizado_en: '2026-12-19T18:00:00.000',
+    eliminado_en: null,
+    ...extra,
+  });
+
+  it('RT-30: Dueño crea y actualiza un día de hábito válido -> permitido', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    const ref = doc(db, 'users/user-1/habitos/2026-12-19');
+    await assertSucceeds(setDoc(ref, habitoDiaValido('2026-12-19')));
+    await assertSucceeds(
+      updateDoc(ref, {
+        sin_gasto: false,
+        eliminado_en: '2026-12-19T20:00:00.000',
+        actualizado_en: '2026-12-19T20:00:00.000',
+      }),
+    );
+  });
+
+  it('RT-31: Dueño crea y actualiza documento meta de Freeze -> permitido', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    const ref = doc(db, 'users/user-1/habitos/meta');
+    await assertSucceeds(
+      setDoc(ref, {
+        freeze_activo_desde: '2026-12-19',
+        actualizado_en: '2026-12-19T18:00:00.000',
+      }),
+    );
+    await assertSucceeds(
+      updateDoc(ref, {
+        freeze_activo_desde: '2026-12-15',
+        actualizado_en: '2026-12-20T09:00:00.000',
+      }),
+    );
+  });
+
+  it('RT-32: Otro uid intenta leer o escribir hábitos ajenos -> denegado', async () => {
+    const dbDueno = testEnv.authenticatedContext('user-1').firestore();
+    await assertSucceeds(
+      setDoc(doc(dbDueno, 'users/user-1/habitos/2026-12-19'), habitoDiaValido('2026-12-19')),
+    );
+    const dbAjeno = testEnv.authenticatedContext('user-2').firestore();
+    await assertFails(getDoc(doc(dbAjeno, 'users/user-1/habitos/2026-12-19')));
+    await assertFails(
+      setDoc(doc(dbAjeno, 'users/user-1/habitos/2026-12-18'), habitoDiaValido('2026-12-18')),
+    );
+    await assertFails(deleteDoc(doc(dbAjeno, 'users/user-1/habitos/2026-12-19')));
+  });
+
+  it('RT-33: Campo extra o docId no válido en hábitos -> denegado', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/habitos/2026-12-19'), {
+        ...habitoDiaValido('2026-12-19'),
+        puntos_trampa: 9999,
+      }),
+    );
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/habitos/otro_id'), {
+        freeze_activo_desde: '2026-12-19',
+        actualizado_en: '2026-12-19T18:00:00.000',
+      }),
+    );
+  });
+
+  it('RT-34: fecha distinta al docId o recuperado_modo inválido -> denegado', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertFails(
+      setDoc(
+        doc(db, 'users/user-1/habitos/2026-12-19'),
+        habitoDiaValido('2026-12-18'),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(db, 'users/user-1/habitos/2026-12-19'),
+        habitoDiaValido('2026-12-19', { recuperado_modo: 'gratis' }),
+      ),
+    );
+  });
+
+  it('RT-35: Dueño puede borrar su hábito y su meta (eliminación de cuenta) -> permitido', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    const refDia = doc(db, 'users/user-1/habitos/2026-12-19');
+    const refMeta = doc(db, 'users/user-1/habitos/meta');
+    await assertSucceeds(setDoc(refDia, habitoDiaValido('2026-12-19')));
+    await assertSucceeds(
+      setDoc(refMeta, {
+        freeze_activo_desde: '2026-12-19',
+        actualizado_en: '2026-12-19T18:00:00.000',
+      }),
+    );
+    await assertSucceeds(deleteDoc(refDia));
+    await assertSucceeds(deleteDoc(refMeta));
+  });
 });

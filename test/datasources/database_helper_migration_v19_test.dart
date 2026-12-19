@@ -118,7 +118,7 @@ void main() {
         );
 
         final versionRes = await dbV19.rawQuery('PRAGMA user_version;');
-        expect((versionRes.first['user_version'] as num?)?.toInt(), equals(19));
+        expect((versionRes.first['user_version'] as num?)?.toInt(), greaterThanOrEqualTo(19));
 
         // 3. Verificar backfill de descripcion_norm
         final rows = await dbV19.query('items_gasto', orderBy: 'id ASC');
