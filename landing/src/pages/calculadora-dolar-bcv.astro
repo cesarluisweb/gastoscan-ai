@@ -1,0 +1,668 @@
+---
+import '../styles/global.css';
+
+const PLAY_URL =
+    'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=' +
+    encodeURIComponent('utm_source=landing&utm_medium=calculadora_bcv&utm_campaign=web');
+
+const calcFaqs = [
+    {
+        q: '¿De dónde salen las tasas de la calculadora?',
+        a: 'Consultamos en vivo la referencia pública de Dólar y Euro oficial del Banco Central de Venezuela (BCV) y el promedio de mercado USDT P2P. Las tasas se muestran solo con fines informativos.',
+    },
+    {
+        q: '¿Qué es la brecha entre USDT y Dólar BCV?',
+        a: 'Es la diferencia porcentual entre la cotización de USDT P2P y la tasa oficial del BCV. Te ayuda a saber cuánto más pagas en bolívares al usar una referencia de mercado frente a la tasa oficial.',
+    },
+    {
+        q: '¿Puedo calcular usando una tasa manual o personalizada?',
+        a: 'Sí. Selecciona la opción "Personalizada", escribe tu tasa en bolívares por divisa y convierte en ambos sentidos al instante.',
+    },
+    {
+        q: '¿Cómo guardo estas compras en mi presupuesto mensual?',
+        a: 'Descarga Rinde Más gratis en Google Play o usa el Panel Web para registrar gastos en Bs., USD, EUR o USDT con la tasa exacta congelada en la fecha de compra.',
+    },
+];
+
+const webAppJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Calculadora Dólar BCV hoy | Rinde Más',
+    url: 'https://rindemas.cesarluis.com/calculadora-dolar-bcv',
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'All',
+    inLanguage: 'es-VE',
+    isAccessibleForFree: true,
+    offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+    },
+    description:
+        'Calculadora gratuita de dólar BCV, euro BCV y USDT P2P a bolívares (Bs.) en tiempo real. Convierte rápido, compara tasas y calcula la brecha cambiaria en Venezuela.',
+};
+
+const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: calcFaqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+        },
+    })),
+};
+
+const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
+---
+<!DOCTYPE html>
+<html lang="es-VE" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculadora Dólar BCV hoy a Bolívares (Bs.), Euro y USDT | Rinde Más</title>
+    <meta name="description" content="Convierte dólares BCV, euros BCV y USDT P2P a bolívares (Bs.) en vivo. Compara las tres tasas al mismo tiempo, mira la brecha cambiaria y usa una tasa personalizada. Gratis y sin registro." />
+    <link rel="canonical" href="https://rindemas.cesarluis.com/calculadora-dolar-bcv" />
+    <meta name="theme-color" content="#FACC15" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph / WhatsApp -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_VE" />
+    <meta property="og:site_name" content="Rinde Más" />
+    <meta property="og:url" content="https://rindemas.cesarluis.com/calculadora-dolar-bcv" />
+    <meta property="og:title" content="Calculadora Dólar BCV hoy | Bs., Euro y USDT" />
+    <meta property="og:description" content="Convierte en vivo entre bolívares, dólar BCV, euro BCV y USDT P2P. Mira la brecha cambiaria al instante." />
+    <meta property="og:image" content="https://rindemas.cesarluis.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Calculadora Dólar BCV hoy | Rinde Más" />
+    <meta name="twitter:description" content="Convierte en vivo entre bolívares, dólar BCV, euro BCV y USDT P2P sin registro." />
+    <meta name="twitter:image" content="https://rindemas.cesarluis.com/og-image.jpg" />
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" href="/logo-80.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify(webAppJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />
+
+    <!-- Cloudflare Web Analytics (sin cookies) -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={`{"token":"${CF_BEACON_TOKEN}"}`}></script>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-[#FACC15] selection:text-slate-900">
+    <!-- Navbar -->
+    <nav class="fixed w-full z-50 bg-white/85 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6">
+            <div class="flex justify-between items-center h-14 sm:h-16">
+                <a href="/" class="flex items-center gap-2 sm:gap-3">
+                    <img src="/logo-80.png" alt="Logo Rinde Más" width="36" height="36" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-sm" />
+                    <span class="font-bold text-base sm:text-lg text-slate-900">Rinde Más</span>
+                </a>
+                <div class="flex items-center gap-1.5 sm:gap-3">
+                    <a href="/panel" class="inline-flex items-center justify-center px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 rounded-full transition-colors">
+                        Panel Web
+                    </a>
+                    <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-900 bg-[#FACC15] hover:bg-[#EAB308] rounded-full shadow-sm transition-colors">
+                        Descargar app
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-20">
+        <!-- Encabezado SEO -->
+        <header class="text-center mb-8 sm:mb-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FACC15]/25 text-slate-900 border border-[#FACC15]/50 mb-3">
+                Tasas en vivo · Venezuela
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Calculadora Dólar BCV hoy
+            </h1>
+            <p class="mt-3 text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto">
+                Convierte al instante entre bolívares (Bs.), Dólar BCV, Euro BCV y USDT P2P sin registrarte.
+            </p>
+            <p id="pub-calc-updated" class="mt-2 text-xs text-slate-500 font-medium">
+                Consultando tasas de referencia…
+            </p>
+        </header>
+
+        <!-- Tarjetas de tasas en vivo -->
+        <section aria-label="Tasas de cambio de referencia" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+            <button
+                type="button"
+                data-rate-card="dolarBcv"
+                class="pub-rate-card text-left bg-[#FEF9C3] border-2 border-[#FACC15] rounded-2xl p-4 shadow-sm transition-all"
+            >
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-900 uppercase tracking-wide">Dólar BCV</span>
+                    <span class="text-[11px] font-semibold text-slate-700">Oficial</span>
+                </div>
+                <p id="pub-rate-usd" class="mt-1.5 text-2xl font-extrabold text-slate-900 font-mono tabular-nums">Bs. --</p>
+            </button>
+
+            <button
+                type="button"
+                data-rate-card="euroBcv"
+                class="pub-rate-card text-left bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-4 shadow-xs transition-all"
+            >
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-900 uppercase tracking-wide">Euro BCV</span>
+                    <span class="text-[11px] font-semibold text-slate-500">Oficial</span>
+                </div>
+                <p id="pub-rate-eur" class="mt-1.5 text-2xl font-extrabold text-slate-900 font-mono tabular-nums">Bs. --</p>
+            </button>
+
+            <button
+                type="button"
+                data-rate-card="usdtBinance"
+                class="pub-rate-card text-left bg-white border border-slate-200 hover:border-slate-300 rounded-2xl p-4 shadow-xs transition-all"
+            >
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-900 uppercase tracking-wide">USDT P2P</span>
+                    <span id="pub-gap-badge" class="hidden text-[11px] font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-full"></span>
+                </div>
+                <p id="pub-rate-usdt" class="mt-1.5 text-2xl font-extrabold text-slate-900 font-mono tabular-nums">Bs. --</p>
+            </button>
+        </section>
+
+        <!-- Calculadora principal -->
+        <section class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
+            <!-- Selector de modo (incluye Personalizada) -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de tasa">
+                    <button type="button" data-calc-mode="dolarBcv" class="pub-mode-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FACC15] text-slate-900 shadow-xs">Dólar BCV</button>
+                    <button type="button" data-calc-mode="euroBcv" class="pub-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Euro BCV</button>
+                    <button type="button" data-calc-mode="usdtBinance" class="pub-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">USDT P2P</button>
+                    <button type="button" data-calc-mode="personalizada" class="pub-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Personalizada</button>
+                </div>
+                <button
+                    type="button"
+                    id="pub-btn-refresh"
+                    class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline underline-offset-4"
+                >
+                    Actualizar tasas
+                </button>
+            </div>
+
+            <!-- Campo de tasa personalizada -->
+            <div id="pub-custom-box" class="hidden bg-[#F8FAFC] p-3.5 rounded-2xl border border-[#FACC15] space-y-1.5">
+                <label for="pub-custom-input" class="block text-xs font-bold text-slate-900">
+                    Tasa personalizada (Bs. por divisa)
+                </label>
+                <div class="relative flex items-center">
+                    <span class="absolute left-3.5 text-sm font-bold text-slate-900 pointer-events-none select-none">Bs.</span>
+                    <input
+                        id="pub-custom-input"
+                        type="text"
+                        inputmode="decimal"
+                        autocomplete="off"
+                        placeholder="0,00"
+                        class="w-full pl-11 pr-4 py-2.5 text-base font-bold text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FACC15] focus:border-[#FACC15] tabular-nums"
+                    />
+                </div>
+            </div>
+
+            <!-- Inputs bidireccionales -->
+            <div id="pub-fields-stack" class="flex flex-col gap-3">
+                <div id="pub-divisa-block" class="order-1">
+                    <label id="pub-divisa-label" for="pub-divisa-input" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Monto en USD
+                    </label>
+                    <div class="relative flex items-center">
+                        <span id="pub-divisa-prefix" class="absolute left-4 text-lg font-extrabold text-slate-900 pointer-events-none select-none">$</span>
+                        <input
+                            id="pub-divisa-input"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            value="10"
+                            placeholder="0,00"
+                            class="w-full pl-12 pr-4 py-3.5 text-2xl font-extrabold text-slate-900 bg-[#F8FAFC] focus:bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#FACC15] focus:border-[#FACC15] tabular-nums"
+                        />
+                    </div>
+                </div>
+
+                <div class="order-2 flex items-center justify-center gap-3">
+                    <button
+                        type="button"
+                        id="pub-btn-swap"
+                        aria-label="Invertir sentido de conversión"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 border border-slate-200 transition-colors"
+                    >
+                        <span aria-hidden="true">⇅</span>
+                        <span>Invertir</span>
+                    </button>
+                    <button
+                        type="button"
+                        id="pub-btn-copy"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 border border-slate-300 transition-colors"
+                    >
+                        <span id="pub-copy-text">Copiar resultado</span>
+                    </button>
+                </div>
+
+                <div id="pub-ves-block" class="order-3">
+                    <label for="pub-ves-input" class="block text-xs font-semibold text-slate-600 mb-1.5">
+                        Monto en Bolívares (VES)
+                    </label>
+                    <div class="relative flex items-center">
+                        <span class="absolute left-4 text-lg font-extrabold text-slate-900 pointer-events-none select-none">Bs.</span>
+                        <input
+                            id="pub-ves-input"
+                            type="text"
+                            inputmode="decimal"
+                            autocomplete="off"
+                            placeholder="0,00"
+                            class="w-full pl-14 pr-4 py-3.5 text-2xl font-extrabold text-slate-900 bg-[#F8FAFC] focus:bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#FACC15] focus:border-[#FACC15] tabular-nums"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Montos rápidos -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="text-[11px] font-semibold text-slate-500 mr-1">Rápido:</span>
+                {[1, 5, 10, 20, 50, 100].map((val) => (
+                    <button
+                        type="button"
+                        data-preset={String(val)}
+                        class="pub-preset-btn px-3 py-1 rounded-lg bg-slate-100 hover:bg-[#FEF08A] text-xs font-bold text-slate-800 transition-colors tabular-nums"
+                    >
+                        ${val}
+                    </button>
+                ))}
+            </div>
+
+            <!-- Comparativa simultánea -->
+            <div class="pt-4 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-slate-900">Comparativa en las 3 tasas</h2>
+                    <span id="pub-compare-base" class="text-xs font-semibold text-slate-500">Para $10,00</span>
+                </div>
+                <div id="pub-compare-rows" class="space-y-2"></div>
+                <p id="pub-brecha-note" class="hidden mt-3 text-xs text-slate-600 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3.5 py-2.5"></p>
+            </div>
+        </section>
+
+        <!-- CTA hacia la app -->
+        <section class="mt-8 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="text-center sm:text-left">
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">¿Cansado de calcular cada compra a mano?</h2>
+                <p class="mt-2 text-sm text-slate-300 max-w-lg">
+                    En <strong>Rinde Más</strong> le tomas foto a tu factura y la IA separa productos, IVA y convierte todo a tasa BCV en segundos. Gratis y sin conectar bancos.
+                </p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-shrink-0 w-full sm:w-auto">
+                <a
+                    href={PLAY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FACC15] hover:bg-[#EAB308] px-6 py-3 text-sm font-bold text-slate-900 shadow-sm transition-colors"
+                >
+                    <span>Descargar en Google Play</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Preguntas frecuentes -->
+        <section class="mt-14 max-w-3xl mx-auto">
+            <h2 class="text-2xl font-extrabold text-slate-900 text-center mb-6">Preguntas frecuentes</h2>
+            <div class="space-y-3">
+                {calcFaqs.map((item) => (
+                    <details class="group bg-white rounded-2xl border border-slate-200 px-5 py-4">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-bold text-sm text-slate-900">
+                            <span>{item.q}</span>
+                            <span class="text-slate-500 text-lg leading-none transition-transform group-open:rotate-45 flex-shrink-0" aria-hidden="true">+</span>
+                        </summary>
+                        <p class="mt-2.5 text-sm text-slate-600 leading-relaxed">{item.a}</p>
+                    </details>
+                ))}
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer compacto -->
+    <footer class="bg-white border-t border-slate-200 py-8 text-center">
+        <div class="max-w-4xl mx-auto px-4">
+            <p class="text-xs text-slate-500 leading-relaxed max-w-2xl mx-auto">
+                Rinde Más es una herramienta independiente. No representa ni está vinculada al Banco Central de Venezuela (BCV). Las tasas oficiales se consultan como referencia pública informativa desde <a href="https://www.bcv.org.ve/" target="_blank" rel="noopener noreferrer" class="font-semibold text-slate-800 hover:text-slate-950">www.bcv.org.ve ↗</a>.
+            </p>
+            <div class="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+                <a href="/" class="hover:text-slate-900">Inicio</a>
+                <a href="/panel" class="hover:text-slate-900">Panel Web</a>
+                <a href="/privacidad" class="hover:text-slate-900">Privacidad</a>
+                <a href="/terminos" class="hover:text-slate-900">Términos</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        import {
+            RATE_TYPES,
+            resolveActiveCalculatorRate,
+            convertFromDivisa,
+            convertFromVes,
+            buildSimultaneousComparison,
+            parsePositiveAmount,
+        } from '../lib/currency-calculator.js';
+
+        const CACHE_KEY = 'rm_public_calc_rates_v1';
+        const state = {
+            rates: { usd: 0, eur: 0, usdt: 0 },
+            tipoTasa: RATE_TYPES.DOLAR_BCV,
+            isVesOnTop: false,
+            lastEdited: 'divisa', // 'divisa' | 'ves'
+            updatedAt: null,
+        };
+
+        const fmtRate = (n) => Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const fmtMoneyVe = (n) => Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        const elUsd = document.getElementById('pub-rate-usd');
+        const elEur = document.getElementById('pub-rate-eur');
+        const elUsdt = document.getElementById('pub-rate-usdt');
+        const elGapBadge = document.getElementById('pub-gap-badge');
+        const elUpdated = document.getElementById('pub-calc-updated');
+        const elDivisaInput = document.getElementById('pub-divisa-input');
+        const elVesInput = document.getElementById('pub-ves-input');
+        const elDivisaLabel = document.getElementById('pub-divisa-label');
+        const elDivisaPrefix = document.getElementById('pub-divisa-prefix');
+        const elCustomBox = document.getElementById('pub-custom-box');
+        const elCustomInput = document.getElementById('pub-custom-input');
+        const elDivisaBlock = document.getElementById('pub-divisa-block');
+        const elVesBlock = document.getElementById('pub-ves-block');
+        const elCompareBase = document.getElementById('pub-compare-base');
+        const elCompareRows = document.getElementById('pub-compare-rows');
+        const elBrechaNote = document.getElementById('pub-brecha-note');
+        const elCopyText = document.getElementById('pub-copy-text');
+
+        const getActive = () =>
+            resolveActiveCalculatorRate({
+                tipoTasa: state.tipoTasa,
+                selectedCurrency: 'USD',
+                rates: state.rates,
+                customRate: elCustomInput?.value || 0,
+            });
+
+        const renderRateCards = () => {
+            if (elUsd) elUsd.textContent = state.rates.usd > 1 ? `Bs. ${fmtRate(state.rates.usd)}` : 'Bs. --';
+            if (elEur) elEur.textContent = state.rates.eur > 1 ? `Bs. ${fmtRate(state.rates.eur)}` : 'Bs. --';
+            if (elUsdt) elUsdt.textContent = state.rates.usdt > 1 ? `Bs. ${fmtRate(state.rates.usdt)}` : 'Bs. --';
+
+            if (elGapBadge) {
+                if (state.rates.usd > 1 && state.rates.usdt > 1) {
+                    const gap = ((state.rates.usdt - state.rates.usd) / state.rates.usd) * 100;
+                    const sign = gap >= 0 ? '+' : '';
+                    elGapBadge.textContent = `${sign}${gap.toFixed(1)}%`;
+                    elGapBadge.classList.remove('hidden');
+                } else {
+                    elGapBadge.classList.add('hidden');
+                }
+            }
+
+            document.querySelectorAll('.pub-rate-card').forEach((card) => {
+                const active = card.getAttribute('data-rate-card') === state.tipoTasa;
+                card.classList.toggle('bg-[#FEF9C3]', active);
+                card.classList.toggle('border-2', active);
+                card.classList.toggle('border-[#FACC15]', active);
+                card.classList.toggle('bg-white', !active);
+                card.classList.toggle('border', !active);
+                card.classList.toggle('border-slate-200', !active);
+            });
+
+            document.querySelectorAll('.pub-mode-btn').forEach((btn) => {
+                const active = btn.getAttribute('data-calc-mode') === state.tipoTasa;
+                btn.classList.toggle('bg-[#FACC15]', active);
+                btn.classList.toggle('text-slate-900', active);
+                btn.classList.toggle('font-bold', active);
+                btn.classList.toggle('bg-slate-100', !active);
+                btn.classList.toggle('text-slate-700', !active);
+                btn.classList.toggle('font-semibold', !active);
+            });
+
+            if (elCustomBox) {
+                elCustomBox.classList.toggle('hidden', state.tipoTasa !== RATE_TYPES.CUSTOM);
+            }
+
+            const { currency } = getActive();
+            if (elDivisaLabel) {
+                elDivisaLabel.textContent =
+                    currency === 'EUR' ? 'Monto en Euros (EUR)' : currency === 'USDT' ? 'Monto en USDT' : 'Monto en Dólares (USD)';
+            }
+            if (elDivisaPrefix) {
+                elDivisaPrefix.textContent = currency === 'EUR' ? '€' : currency === 'USDT' ? '₮' : '$';
+            }
+        };
+
+        const renderComparison = () => {
+            if (!elCompareRows) return;
+            const comp = buildSimultaneousComparison({
+                rawDivisa: elDivisaInput?.value || '1',
+                rates: state.rates,
+                selectedTipoTasa: state.tipoTasa,
+            });
+            const { currency } = getActive();
+            const sym = currency === 'EUR' ? '€' : currency === 'USDT' ? 'USDT ' : '$';
+            if (elCompareBase) {
+                elCompareBase.textContent = `Para ${sym}${fmtMoneyVe(comp.montoBase)}`;
+            }
+
+            elCompareRows.textContent = '';
+            comp.rows.forEach((row) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = row.isHighlighted
+                    ? 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#FEF9C3] border border-[#FACC15]'
+                    : 'flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200';
+
+                const left = document.createElement('div');
+                const title = document.createElement('span');
+                title.className = 'text-xs font-bold text-slate-900 block';
+                title.textContent = row.title;
+                const rateSpan = document.createElement('span');
+                rateSpan.className = 'text-[11px] font-mono text-slate-500';
+                rateSpan.textContent = row.rate > 1 ? `Tasa: Bs. ${fmtRate(row.rate)}` : 'Sin tasa disponible';
+                left.appendChild(title);
+                left.appendChild(rateSpan);
+
+                const right = document.createElement('span');
+                right.className = 'text-sm font-extrabold text-slate-900 font-mono tabular-nums';
+                right.textContent = row.totalBs !== null ? `Bs. ${fmtMoneyVe(row.totalBs)}` : '--';
+
+                wrapper.appendChild(left);
+                wrapper.appendChild(right);
+                elCompareRows.appendChild(wrapper);
+            });
+
+            if (elBrechaNote) {
+                if (comp.brechaUsdtBcv !== null && state.rates.usd > 1 && state.rates.usdt > 1) {
+                    const diffBs = (state.rates.usdt - state.rates.usd) * comp.montoBase;
+                    const sign = comp.brechaUsdtBcv >= 0 ? '+' : '';
+                    elBrechaNote.textContent = `Brecha actual USDT vs Dólar BCV: ${sign}${comp.brechaUsdtBcv.toFixed(2)}% (${sign}Bs. ${fmtMoneyVe(diffBs)} por ${sym}${fmtMoneyVe(comp.montoBase)}).`;
+                    elBrechaNote.classList.remove('hidden');
+                } else {
+                    elBrechaNote.classList.add('hidden');
+                }
+            }
+        };
+
+        const recalc = (source = state.lastEdited) => {
+            state.lastEdited = source;
+            const { rate } = getActive();
+            if (source === 'divisa') {
+                const res = convertFromDivisa(elDivisaInput?.value || '', rate);
+                if (elVesInput) elVesInput.value = res ? fmtMoneyVe(Number(res)) : '';
+            } else {
+                const res = convertFromVes(elVesInput?.value || '', rate);
+                if (elDivisaInput) elDivisaInput.value = res ? fmtMoneyVe(Number(res)) : '';
+            }
+            renderComparison();
+        };
+
+        const selectMode = (mode) => {
+            state.tipoTasa = mode;
+            renderRateCards();
+            recalc(state.isVesOnTop ? 'ves' : 'divisa');
+            if (mode === RATE_TYPES.CUSTOM && elCustomInput) elCustomInput.focus();
+        };
+
+        const loadCachedRates = () => {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Number(parsed.usd) > 1) {
+                    state.rates = {
+                        usd: Number(parsed.usd) || 0,
+                        eur: Number(parsed.eur) || 0,
+                        usdt: Number(parsed.usdt) || 0,
+                    };
+                    state.updatedAt = parsed.updatedAt || null;
+                    renderRateCards();
+                    recalc('divisa');
+                }
+            } catch (err) {
+                console.warn('No se pudo leer caché local de tasas:', err);
+            }
+        };
+
+        const fetchWithTimeout = async (url, ms = 6000) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), ms);
+            try {
+                const res = await fetch(url, { signal: controller.signal });
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (err) {
+                console.warn(`Error consultando ${url}:`, err);
+                return null;
+            } finally {
+                clearTimeout(timer);
+            }
+        };
+
+        const fetchLiveRates = async () => {
+            if (elUpdated) elUpdated.textContent = 'Actualizando tasas de referencia…';
+            const [dolarData, euroData, yadioData] = await Promise.all([
+                fetchWithTimeout('https://ve.dolarapi.com/v1/dolares/oficial'),
+                fetchWithTimeout('https://ve.dolarapi.com/v1/euros/oficial'),
+                fetchWithTimeout('https://api.yadio.io/json', 5000),
+            ]);
+
+            let okAny = false;
+            if (dolarData && Number(dolarData.promedio) > 1) {
+                state.rates.usd = Number(dolarData.promedio);
+                okAny = true;
+            }
+            if (euroData && Number(euroData.promedio) > 1) {
+                state.rates.eur = Number(euroData.promedio);
+                okAny = true;
+            }
+            if (yadioData?.USD?.other?.p2p_usdt?.rate > 1) {
+                state.rates.usdt = Number(yadioData.USD.other.p2p_usdt.rate);
+                okAny = true;
+            } else if (yadioData?.USD?.rate > 1) {
+                state.rates.usdt = Number(yadioData.USD.rate);
+                okAny = true;
+            } else {
+                const par = await fetchWithTimeout('https://ve.dolarapi.com/v1/dolares/paralelo');
+                if (par && Number(par.promedio) > 1) {
+                    state.rates.usdt = Number(par.promedio);
+                    okAny = true;
+                }
+            }
+
+            if (okAny) {
+                const now = new Date();
+                state.updatedAt = now.toISOString();
+                try {
+                    localStorage.setItem(CACHE_KEY, JSON.stringify({ ...state.rates, updatedAt: state.updatedAt }));
+                } catch (err) {
+                    console.warn('No se pudo guardar caché local de tasas:', err);
+                }
+                if (elUpdated) {
+                    const hora = now.toLocaleTimeString('es-VE', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        timeZone: 'America/Caracas',
+                    });
+                    elUpdated.textContent = `Actualizado hoy · ${hora} (hora Venezuela)`;
+                }
+            } else if (elUpdated) {
+                elUpdated.textContent = state.rates.usd > 1
+                    ? 'Mostrando última tasa guardada en tu navegador.'
+                    : 'No se pudieron cargar las tasas. Usa el botón Actualizar o ingresa una tasa personalizada.';
+            }
+
+            renderRateCards();
+            recalc(state.lastEdited);
+        };
+
+        // Listeners
+        document.querySelectorAll('.pub-rate-card').forEach((card) => {
+            card.addEventListener('click', () => selectMode(card.getAttribute('data-rate-card')));
+        });
+        document.querySelectorAll('.pub-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => selectMode(btn.getAttribute('data-calc-mode')));
+        });
+        document.querySelectorAll('.pub-preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                if (elDivisaInput) elDivisaInput.value = btn.getAttribute('data-preset') || '1';
+                recalc('divisa');
+            });
+        });
+
+        elDivisaInput?.addEventListener('input', () => recalc('divisa'));
+        elVesInput?.addEventListener('input', () => recalc('ves'));
+        elCustomInput?.addEventListener('input', () => recalc(state.lastEdited));
+        document.getElementById('pub-btn-refresh')?.addEventListener('click', fetchLiveRates);
+
+        document.getElementById('pub-btn-swap')?.addEventListener('click', () => {
+            state.isVesOnTop = !state.isVesOnTop;
+            if (elDivisaBlock && elVesBlock) {
+                elDivisaBlock.classList.toggle('order-1', !state.isVesOnTop);
+                elDivisaBlock.classList.toggle('order-3', state.isVesOnTop);
+                elVesBlock.classList.toggle('order-1', state.isVesOnTop);
+                elVesBlock.classList.toggle('order-3', !state.isVesOnTop);
+            }
+            if (state.isVesOnTop) {
+                elVesInput?.focus();
+            } else {
+                elDivisaInput?.focus();
+            }
+        });
+
+        document.getElementById('pub-btn-copy')?.addEventListener('click', async () => {
+            const { currency, rate } = getActive();
+            const dVal = parsePositiveAmount(elDivisaInput?.value || '');
+            const vVal = parsePositiveAmount(elVesInput?.value || '');
+            if (!dVal || !vVal || rate <= 1) return;
+            const summary = `${currency} ${fmtMoneyVe(dVal)} = Bs. ${fmtMoneyVe(vVal)} (tasa Bs. ${fmtRate(rate)}) — rindemas.cesarluis.com/calculadora-dolar-bcv`;
+            try {
+                await navigator.clipboard.writeText(summary);
+                if (elCopyText) {
+                    elCopyText.textContent = '¡Copiado!';
+                    setTimeout(() => {
+                        elCopyText.textContent = 'Copiar resultado';
+                    }, 1800);
+                }
+            } catch (err) {
+                console.warn('No se pudo copiar al portapapeles:', err);
+            }
+        });
+
+        // Inicio
+        loadCachedRates();
+        renderRateCards();
+        renderComparison();
+        fetchLiveRates();
+    </script>
+</body>
+</html>
