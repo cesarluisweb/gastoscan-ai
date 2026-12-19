@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gastoscan_ai/core/constants/app_colors.dart';
+import 'package:gastoscan_ai/core/constants/app_constants.dart';
 import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
 import 'package:gastoscan_ai/providers/gasto_provider.dart';
 import 'package:gastoscan_ai/providers/scan_queue_provider.dart';
@@ -938,6 +939,113 @@ void main() {
       expect(find.text('Actualización requerida'), findsOneWidget);
       expect(find.byKey(const Key('more_sync_error_box')), findsOneWidget);
       expect(find.text('Google Play'), findsOneWidget);
+    });
+
+    testWidgets('UX-17: tocar Recomienda Rinde Más abre wa.me con enlace de Play Store', (tester) async {
+      setLargeViewport(tester);
+      Uri? launchedUri;
+      int nativeShareCalls = 0;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GastoProvider>.value(value: gastoProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
+            ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ],
+          child: MaterialApp(
+            home: MoreScreen(
+              urlLauncher: (uri) async {
+                launchedUri = uri;
+                return true;
+              },
+              nativeSharer: (text, {subject}) async {
+                nativeShareCalls++;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final shareTile = find.byKey(const Key('more_group_share'));
+      expect(shareTile, findsOneWidget);
+      expect(find.text('Recomienda Rinde Más'), findsOneWidget);
+
+      await tester.tap(shareTile);
+      await tester.pumpAndSettle();
+
+      expect(launchedUri, isNotNull);
+      expect(launchedUri!.host, equals('wa.me'));
+      expect(launchedUri!.queryParameters['text'], contains(AppConstants.playStoreUrl));
+      expect(launchedUri!.queryParameters['text'], contains('Rinde Más'));
+      expect(nativeShareCalls, equals(0));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('UX-17: si WhatsApp no abre, cae a hoja nativa de compartir', (tester) async {
+      setLargeViewport(tester);
+      String? sharedText;
+      String? sharedSubject;
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GastoProvider>.value(value: gastoProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
+            ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ],
+          child: MaterialApp(
+            home: MoreScreen(
+              urlLauncher: (uri) async => false,
+              nativeSharer: (text, {subject}) async {
+                sharedText = text;
+                sharedSubject = subject;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('more_group_share')));
+      await tester.pumpAndSettle();
+
+      expect(sharedText, equals(AppConstants.shareAppMessage));
+      expect(sharedSubject, contains('Rinde Más'));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('UX-17: si fallan WhatsApp y hoja nativa muestra SnackBar amable', (tester) async {
+      setLargeViewport(tester);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GastoProvider>.value(value: gastoProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+            ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
+            ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ],
+          child: MaterialApp(
+            home: MoreScreen(
+              urlLauncher: (uri) async => throw Exception('No handler'),
+              nativeSharer: (text, {subject}) async => throw Exception('Share error'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('more_group_share')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('No se pudo abrir WhatsApp ni el menú para compartir.'),
+        findsOneWidget,
+      );
     });
   });
 }

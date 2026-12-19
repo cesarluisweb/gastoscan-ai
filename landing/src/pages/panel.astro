@@ -2,6 +2,10 @@
 import '../styles/global.css';
 import CalculatorModal from '../components/CalculatorModal.astro';
 import AiChatDrawer from '../components/AiChatDrawer.astro';
+
+const SHARE_APP_URL = 'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas';
+const SHARE_APP_MESSAGE = `Te comparto Rinde Más, la app gratis que uso para controlar mis gastos en bolívares y dólares a tasa BCV (hasta escanea facturas con foto). Pruébala aquí: ${SHARE_APP_URL}`;
+const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_MESSAGE)}`;
 ---
 <!DOCTYPE html>
 <html lang="es" class="h-full bg-[#F8FAFC]">
@@ -29,6 +33,20 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
 
                 <!-- Right Nav / Auth Profile -->
                 <div class="flex items-center gap-3">
+                    <a
+                        id="btn-share-whatsapp-header"
+                        href={SHARE_WHATSAPP_HREF}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Compartir Rinde Más por WhatsApp"
+                        title="Compartir por WhatsApp"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
+                    >
+                        <svg class="w-4 h-4 text-[#25D366] flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42ZM12.07 21.8h-.01a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.85 9.85 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+                        </svg>
+                        <span class="hidden sm:inline">Compartir</span>
+                    </a>
                     <a href="/" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors hidden sm:inline-block">
                         Web principal
                     </a>
@@ -354,6 +372,25 @@ import AiChatDrawer from '../components/AiChatDrawer.astro';
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Pie sutil: Compartir Rinde Más por WhatsApp (UX-17) -->
+            <div class="mt-6 bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs sm:text-sm text-slate-600 text-center sm:text-left">
+                    ¿Te ayuda <span class="font-bold text-slate-900">Rinde Más</span>? Compártela por WhatsApp con tu familia o amigos.
+                </p>
+                <a
+                    id="btn-share-whatsapp-footer"
+                    href={SHARE_WHATSAPP_HREF}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold transition-colors flex-shrink-0"
+                >
+                    <svg class="w-4 h-4 text-[#25D366] flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42ZM12.07 21.8h-.01a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.85 9.85 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+                    </svg>
+                    <span>Compartir por WhatsApp</span>
+                </a>
             </div>
 
         </div>

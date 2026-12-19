@@ -8,21 +8,21 @@
 
 | Capa | Archivos | Líneas |
 |---|---|---|
-| `core/` | 8 | 968 |
+| `core/` | 8 | 977 |
 | `data/` | 13 | 5783 |
 | `domain/` | 12 | 2894 |
 | `providers/` | 4 | 2558 |
 | `services/` | 20 | 9012 |
-| `ui/` | 32 | 23355 |
+| `ui/` | 32 | 23421 |
 | `(raiz)/` | 2 | 106 |
-| **Total** | **91** | **44676** |
+| **Total** | **91** | **44751** |
 
 ## core/
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/core/constants/app_colors.dart` | 69 | `AppColors` | `app_colors_budget_progress_test.dart`, `chat_screen_test.dart`, `dashboard_category_budget_test.dart`, +7 |
-| `lib/core/constants/app_constants.dart` | 280 | `AppConstants` | `categoria_model_test.dart`, `gasto_provider_rate_cache_test.dart`, `settings_provider_notifications_test.dart`, +12 |
+| `lib/core/constants/app_constants.dart` | 289 | `AppConstants` | `categoria_model_test.dart`, `gasto_provider_rate_cache_test.dart`, `settings_provider_notifications_test.dart`, +13 |
 | `lib/core/theme/app_theme.dart` | 168 | `AppTheme` | - |
 | `lib/core/utils/amount_parser.dart` | 98 | - | `amount_parser_test.dart` |
 | `lib/core/utils/currency_formatter.dart` | 182 | `CurrencyFormatter` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `category_chart_test.dart`, +2 |
@@ -109,7 +109,7 @@
 | `lib/ui/screens/dashboard_screen.dart` | 1315 | `DashboardScreen` | `dashboard_screen_test.dart`, `periodo_observado_ui_test.dart`, `smart_empty_state_and_lifecycle_test.dart` |
 | `lib/ui/screens/expense_history_screen.dart` | 838 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 970 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +1 |
-| `lib/ui/screens/more_screen.dart` | 2113 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
+| `lib/ui/screens/more_screen.dart` | 2179 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 532 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5274 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/scan_screen.dart` | 292 | `ScanScreen` | `scan_screen_test.dart` |

@@ -257,11 +257,20 @@ class AppConstants {
   static const String soporteWhatsAppNumero = '+58 414-8431543';
   static const String soporteWhatsAppUrl = 'https://wa.me/584148431543?text=Hola,%20tengo%20una%20consulta%20sobre%20Rinde%20M%C3%A1s';
 
-  // Enlaces Oficiales Web y Donaciones
+  // Enlaces Oficiales Web, Google Play y Donaciones
   static const String websiteUrl = 'https://rindemas.cesarluis.com';
+  static const String playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas';
   static const String donarUrl = 'https://rindemas.cesarluis.com/#donar';
   static const String privacidadUrl = 'https://rindemas.cesarluis.com/privacidad';
   static const String terminosUrl = 'https://rindemas.cesarluis.com/terminos';
+
+  // Compartir Rinde Más por WhatsApp (UX-17)
+  static const String shareAppUrl = playStoreUrl;
+  static const String shareAppMessage =
+      'Te comparto Rinde Más, la app gratis que uso para controlar mis gastos en bolívares y dólares a tasa BCV (hasta escanea facturas con foto). Pruébala aquí: $shareAppUrl';
+  static Uri get shareAppWhatsAppUri =>
+      Uri.parse('https://wa.me/?text=${Uri.encodeComponent(shareAppMessage)}');
 
   // Marcador para artículos no detallados en compras dictadas ("y otras cosas")
   static const String otrosArticulosMarker = 'Otros artículos';

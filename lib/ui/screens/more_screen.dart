@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
@@ -44,6 +45,8 @@ class MoreScreen extends StatefulWidget {
   final ConnectivityService? connectivityService;
   final UpdateService? updateService;
   final Duration avatarReconnectDebounce;
+  final Future<bool> Function(Uri uri)? urlLauncher;
+  final Future<void> Function(String text, {String? subject})? nativeSharer;
 
   const MoreScreen({
     Key? key,
@@ -56,6 +59,8 @@ class MoreScreen extends StatefulWidget {
     this.connectivityService,
     this.updateService,
     this.avatarReconnectDebounce = const Duration(seconds: 2),
+    this.urlLauncher,
+    this.nativeSharer,
   }) : super(key: key);
 
   @override
@@ -66,6 +71,7 @@ class MoreScreenState extends State<MoreScreen> {
   MoreSubView _currentSubView = MoreSubView.hub;
   bool get isSubViewOpen => _currentSubView != MoreSubView.hub;
   bool _isLinkingGoogle = false;
+  bool _isSharingApp = false;
   String _currentAppVersion = '1.0.1';
   int _shoppingPendingCount = 0;
 
@@ -290,6 +296,51 @@ class MoreScreenState extends State<MoreScreen> {
           content: Text('No se pudo abrir Google Play Store.'),
         ),
       );
+    }
+  }
+
+  Future<void> _compartirAppPorWhatsApp() async {
+    if (_isSharingApp) return;
+    _isSharingApp = true;
+    try {
+      final waUri = AppConstants.shareAppWhatsAppUri;
+      bool launched = false;
+      try {
+        if (widget.urlLauncher != null) {
+          launched = await widget.urlLauncher!(waUri);
+        } else {
+          launched = await launchUrl(waUri, mode: LaunchMode.externalApplication);
+        }
+      } catch (e) {
+        debugPrint('MoreScreen: Error abriendo WhatsApp para compartir: $e');
+        launched = false;
+      }
+
+      if (launched) return;
+
+      if (widget.nativeSharer != null) {
+        await widget.nativeSharer!(
+          AppConstants.shareAppMessage,
+          subject: 'Te recomiendo ${AppConstants.appName}',
+        );
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(
+            text: AppConstants.shareAppMessage,
+            subject: 'Te recomiendo ${AppConstants.appName}',
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('MoreScreen: Error compartiendo Rinde Más: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo abrir WhatsApp ni el menú para compartir.'),
+        ),
+      );
+    } finally {
+      _isSharingApp = false;
     }
   }
 
@@ -1101,6 +1152,21 @@ class MoreScreenState extends State<MoreScreen> {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          ListTile(
+            key: const Key('more_group_share'),
+            leading: const Icon(Icons.share_outlined, color: AppColors.primaryDark, size: 22),
+            title: const Text(
+              'Recomienda Rinde Más',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+            ),
+            subtitle: const Text(
+              'Envíala por WhatsApp a tu familia o amigos',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+            onTap: _compartirAppPorWhatsApp,
+          ),
+          const Divider(height: 1, color: AppColors.border),
           ListTile(
             key: const Key('more_group_preferences'),
             leading: const Icon(Icons.tune_outlined, color: AppColors.primaryDark, size: 22),
