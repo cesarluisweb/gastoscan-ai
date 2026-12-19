@@ -1,6 +1,7 @@
 # Correo de Bienvenida Automatizado (App + Worker + Panel Web)
 
-> **Estado:** `Implementada 🔧` (pendiente de configuración de DNS/secretos en Resend + despliegue del Worker + verificación de CI y prueba real en dispositivo).
+> **Estado:** `Pendiente de validación 🧪` *(CI verde: APK build `767` run `50528174166` SHA `79186a9`, Web build `51` run `50527773550` SHA `153a06c` HTTP 200, Reglas build `18` run `50527773553`, Worker 44/44 tests locales OK)*.
+> **Pendiente operativo:** Configurar DNS/secretos de Resend, aplicar migración D1, desplegar Worker y validar en dispositivo.
 > **Clasificación (`AGENTS.md` §4):** Tarea crítica (flujo post-autenticación, privacidad y comunicación externa). Solo César la marca `Completada ✅`.
 
 ---
