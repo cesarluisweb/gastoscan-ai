@@ -861,6 +861,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         import { initializeApp } from 'firebase/app';
         import { 
             getAuth, 
+            getAdditionalUserInfo,
             signInWithPopup, 
             GoogleAuthProvider, 
             signInWithEmailAndPassword,
@@ -1431,7 +1432,24 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
         const handleLogin = async () => {
             try {
-                await signInWithPopup(auth, provider);
+                const result = await signInWithPopup(auth, provider);
+                const info = getAdditionalUserInfo(result);
+                if (info?.isNewUser && result?.user) {
+                    result.user.getIdToken(true)
+                        .then((token) => {
+                            return fetch(`${DEFAULT_GATEWAY_URL}/welcome-email`, {
+                                method: 'POST',
+                                headers: {
+                                    Authorization: `Bearer ${token}`,
+                                    'Content-Type': 'application/json',
+                                },
+                                body: '{}',
+                            });
+                        })
+                        .catch((err) => {
+                            console.warn("Aviso: no se pudo disparar el correo de bienvenida:", err);
+                        });
+                }
             } catch (err) {
                 console.error("Error al iniciar sesión con Google:", err);
                 if (err.code !== 'auth/popup-closed-by-user') {

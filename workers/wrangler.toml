@@ -6,6 +6,9 @@ compatibility_date = "2024-09-23"
 FIREBASE_PROJECT_ID = "gastoscan-ai"
 # Topic dedicado para usuarios en v1.6.0+ (canal Android "daily_rates").
 DAILY_RATES_TOPIC = "tasa_diaria"
+# Correo único de bienvenida al vincular cuenta de Google (Resend).
+WELCOME_EMAIL_FROM = "Rinde Más <hola@avisos.rindemas.cesarluis.com>"
+WELCOME_EMAIL_REPLY_TO = "info@cesarluis.com"
 
 [observability]
 enabled = true
@@ -23,3 +26,5 @@ crons = ["30 12 * * 1-5"]
 # Secretos configurados con wrangler secret put:
 # - GEMINI_API_KEY
 # - FIREBASE_SERVICE_ACCOUNT_JSON (JSON de cuenta de servicio con rol Firebase Cloud Messaging API Admin)
+# - RESEND_API_KEY (clave API de Resend para correo único de bienvenida)
+# - EMAIL_HASH_PEPPER (secreto aleatorio 32+ bytes para HMAC-SHA256 en welcome_emails)

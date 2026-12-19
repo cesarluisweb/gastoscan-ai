@@ -12,10 +12,10 @@
 | `data/` | 13 | 5783 |
 | `domain/` | 12 | 2894 |
 | `providers/` | 4 | 2558 |
-| `services/` | 20 | 9012 |
+| `services/` | 21 | 9255 |
 | `ui/` | 32 | 23421 |
 | `(raiz)/` | 2 | 106 |
-| **Total** | **91** | **44751** |
+| **Total** | **92** | **44994** |
 
 ## core/
 
@@ -83,7 +83,7 @@
 | `lib/services/category_classifier_service.dart` | 283 | `CategoryClassifierService` | `category_classifier_service_test.dart` |
 | `lib/services/chat_context_builder.dart` | 792 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
 | `lib/services/chat_signal_selector.dart` | 661 | `ChatHistoryTarget`, `ChatHistoryRequest`, `ChatSignalSelection`, `ChatSignalSelector` | `chat_context_etapa0_test.dart` |
-| `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +5 |
+| `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +6 |
 | `lib/services/document_scanner_service.dart` | 66 | `DocumentScannerService` | - |
 | `lib/services/exchange_rate_service.dart` | 1155 | `ExchangeRatesData`, `PendingPurgeMutationType`, `PendingPurgeOperation`, `ExchangeRateService` | `gasto_provider_rate_cache_test.dart`, `settings_provider_rate_cache_test.dart`, `exchange_rate_service_cache_purge_test.dart`, +1 |
 | `lib/services/export_service.dart` | 117 | `ExportService` | `export_service_test.dart` |
@@ -96,8 +96,9 @@
 | `lib/services/semantic_validator.dart` | 94 | `SemanticValidator`, `SemanticValidationResult` | `semantic_validator_test.dart` |
 | `lib/services/sync_conflict_resolver.dart` | 132 | `AccionReconciliacion`, `ConflictoTombstoneRemoto`, `ConflictoEdicionConcurrente` | `sync_conflict_resolver_test.dart`, `sync_orchestration_test.dart` |
 | `lib/services/sync_coordinator.dart` | 364 | `SyncTrigger`, `SyncStatus`, `SyncState`, `SyncCoordinator` | `dashboard_screen_test.dart`, `main_screen_launch_action_test.dart`, `more_screen_test.dart`, +1 |
-| `lib/services/sync_service.dart` | 1379 | `SyncRunReport`, `SyncService` | `main_screen_launch_action_test.dart`, `reparar_tasas_dry_run_test.dart`, `sync_coordinator_test.dart`, +3 |
+| `lib/services/sync_service.dart` | 1394 | `SyncRunReport`, `SyncService` | `main_screen_launch_action_test.dart`, `reparar_tasas_dry_run_test.dart`, `sync_coordinator_test.dart`, +3 |
 | `lib/services/update_service.dart` | 233 | `UpdateInfo`, `UpdateService` | `more_screen_test.dart`, `update_service_test.dart` |
+| `lib/services/welcome_email_service.dart` | 228 | `WelcomeEmailService` | `welcome_email_service_test.dart` |
 
 ## ui/
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -18,6 +19,7 @@ import 'image_service.dart';
 import 'profile_avatar_service.dart';
 import 'receipt_photo_registry.dart';
 import 'sync_conflict_resolver.dart';
+import 'welcome_email_service.dart';
 
 /// Reporte estructurado del resultado de un ciclo de sincronización bidireccional.
 class SyncRunReport {
@@ -90,6 +92,7 @@ class SyncService {
   final FlutterSecureStorage? _customSecureStorage;
   final Future<void> Function(String uid)? _customFirestorePurger;
   final GastosRemoteDataSource? _customRemoteDataSource;
+  final WelcomeEmailService _welcomeEmailService;
 
   SyncService({
     GastoRepository? repository,
@@ -99,13 +102,15 @@ class SyncService {
     FlutterSecureStorage? secureStorage,
     Future<void> Function(String uid)? firestorePurger,
     GastosRemoteDataSource? remoteDataSource,
+    WelcomeEmailService? welcomeEmailService,
   })  : _repository = repository ?? GastoRepository(),
         _customAuth = auth,
         _customFirestore = firestore,
         _customGoogleSignIn = googleSignIn,
         _customSecureStorage = secureStorage,
         _customFirestorePurger = firestorePurger,
-        _customRemoteDataSource = remoteDataSource;
+        _customRemoteDataSource = remoteDataSource,
+        _welcomeEmailService = welcomeEmailService ?? WelcomeEmailService();
 
   User? get currentUser => _auth?.currentUser;
 
@@ -903,6 +908,9 @@ class SyncService {
           return 'Error al eliminar datos en la nube';
         }
 
+        // 1.5 Purgar registro técnico de correo de bienvenida en Cloudflare D1 (best-effort)
+        await _welcomeEmailService.deleteRemoteRecord(user);
+
         // 2. Eliminar la cuenta en Firebase Auth (aplica para cuentas vinculadas y anónimas)
         try {
           await user.delete();
@@ -1091,6 +1099,7 @@ class SyncService {
       if (user == null) {
         final userCred = await auth.signInWithCredential(credential);
         final activeUser = userCred.user;
+        final esVinculacionNueva = userCred.additionalUserInfo?.isNewUser == true;
         if (activeUser != null) {
           if (descartarDatosLocales) {
             final exito = await _ejecutarReemplazoAtomico(activeUser.uid);
@@ -1105,6 +1114,10 @@ class SyncService {
             photoURL: googleUser.photoUrl,
           );
           await activeUser.reload();
+          if (esVinculacionNueva) {
+            final refreshedUser = auth.currentUser ?? activeUser;
+            unawaited(_welcomeEmailService.sendIfNeeded(refreshedUser));
+          }
         }
         await syncBidirectional();
         return null;
@@ -1124,6 +1137,8 @@ class SyncService {
           }
           await activeUser.updateProfile(displayName: googleUser.displayName, photoURL: googleUser.photoUrl);
           await activeUser.reload();
+          final refreshedUser = auth.currentUser ?? activeUser;
+          unawaited(_welcomeEmailService.sendIfNeeded(refreshedUser));
           await syncBidirectional();
         } on FirebaseAuthException catch (e) {
           if (e.code == 'credential-already-in-use' ||

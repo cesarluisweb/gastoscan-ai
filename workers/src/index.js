@@ -1,4 +1,5 @@
 import { sendDailyRatesPush } from "./daily_rates_push.js";
+import { handleWelcomeEmail, handleDeleteWelcomeEmail } from "./welcome_email.js";
 
 /**
  * Rinde Más - Cloudflare Worker Gateway para Gemini
@@ -241,7 +242,7 @@ async function verifyFirebaseToken(authHeader, projectId) {
 // Configuración de cabeceras CORS
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, x-custom-gemini-key",
   "Access-Control-Expose-Headers": "x-gemini-model, x-gemini-tokens, x-receipt-mode, x-receipt-image-kb",
 };
@@ -403,19 +404,8 @@ export default {
     }
 
     const projectId = env.FIREBASE_PROJECT_ID || "gastoscan-ai";
-    const customKeyHeader = request.headers.get("x-custom-gemini-key");
-    const isCustomKey = Boolean(customKeyHeader && customKeyHeader.trim().length > 10);
-    const rawKey = isCustomKey ? customKeyHeader : env.GEMINI_API_KEY;
-    const geminiKey = (rawKey || "").trim().replace(/[\r\n\t ]+/g, "");
 
-    if (!geminiKey) {
-      return new Response(JSON.stringify({ error: "GEMINI_API_KEY no configurada en los secretos de Cloudflare." }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" }
-      });
-    }
-
-    // Endpoint de salud básico
+    // Endpoint de salud básico (pasivo, no depende de GEMINI_API_KEY)
     if (url.pathname === "/health" && request.method === "GET") {
       return new Response(JSON.stringify({
         status: "ok",
@@ -440,8 +430,55 @@ export default {
       });
     }
 
-    // 2. Rate Limiting por UID (si usa clave propia, límite ampliado a 60 rpm para prevención DoS)
     const uid = userPayload.sub;
+
+    // 1.1 Correo transaccional único de bienvenida (independiente de cuota Gemini y GEMINI_API_KEY)
+    if (url.pathname === "/welcome-email" && (request.method === "POST" || request.method === "DELETE")) {
+      if (isRateLimited(`welcome:${uid}`, 5, 60000)) {
+        return new Response(JSON.stringify({ error: "Demasiadas solicitudes. Espera un momento." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
+      if (request.method === "POST") {
+        const contentLengthHeader = request.headers.get("content-length");
+        if (contentLengthHeader) {
+          const parsedLen = parseInt(contentLengthHeader, 10);
+          if (Number.isFinite(parsedLen) && parsedLen > 4096) {
+            return new Response(JSON.stringify({ error: "Payload demasiado grande." }), {
+              status: 413,
+              headers: { ...corsHeaders, "Content-Type": "application/json" }
+            });
+          }
+        }
+        const result = await handleWelcomeEmail({ userPayload, env });
+        return new Response(JSON.stringify(result.body), {
+          status: result.status,
+          headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
+      const deleteResult = await handleDeleteWelcomeEmail({ uid, env });
+      return new Response(JSON.stringify(deleteResult.body), {
+        status: deleteResult.status,
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    const customKeyHeader = request.headers.get("x-custom-gemini-key");
+    const isCustomKey = Boolean(customKeyHeader && customKeyHeader.trim().length > 10);
+    const rawKey = isCustomKey ? customKeyHeader : env.GEMINI_API_KEY;
+    const geminiKey = (rawKey || "").trim().replace(/[\r\n\t ]+/g, "");
+
+    if (!geminiKey) {
+      return new Response(JSON.stringify({ error: "GEMINI_API_KEY no configurada en los secretos de Cloudflare." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
+    // 2. Rate Limiting por UID (si usa clave propia, límite ampliado a 60 rpm para prevención DoS)
     const rateLimitCap = isCustomKey ? 60 : 30;
     if (isRateLimited(uid, rateLimitCap)) {
       return new Response(JSON.stringify({ error: "Límite de solicitudes alcanzado. Espera un momento." }), {
