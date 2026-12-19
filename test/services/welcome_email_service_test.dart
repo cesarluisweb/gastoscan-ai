@@ -20,27 +20,24 @@ class _FakeGoogleUser extends Fake implements User {
   @override
   final bool isAnonymous;
   @override
-  final String? email;
+  final String? email = 'usuario@gmail.com';
   @override
   final List<UserInfo> providerData;
 
-  final String? tokenToReturn;
   bool? lastForceRefresh;
   int getIdTokenCalls = 0;
 
   _FakeGoogleUser({
     this.uid = 'uid_test_1',
     this.isAnonymous = false,
-    this.email = 'usuario@gmail.com',
     List<UserInfo>? providerData,
-    this.tokenToReturn = 'fake_firebase_jwt_token',
   }) : providerData = providerData ?? [_FakeUserInfo('google.com')];
 
   @override
   Future<String?> getIdToken([bool forceRefresh = false]) async {
     getIdTokenCalls++;
     lastForceRefresh = forceRefresh;
-    return tokenToReturn;
+    return 'fake_firebase_jwt_token';
   }
 }
 
