@@ -76,10 +76,18 @@ export async function computeEmailHash(email, pepper) {
  */
 export function buildWelcomeEmailContent({ firstName } = {}) {
   const safeName = firstName ? escapeHtml(firstName) : null;
-  const greetingHtml = safeName ? `¡Hola, ${safeName}!` : "¡Hola!";
-  const greetingText = firstName ? `¡Hola, ${firstName}!` : "¡Hola!";
+  const greetingHtml = safeName
+    ? `¡Hola, ${safeName}! Bienvenido a Rinde Más`
+    : "Bienvenido a Rinde Más";
+  const greetingText = firstName
+    ? `¡Hola, ${firstName}! Bienvenido a Rinde Más`
+    : "Bienvenido a Rinde Más";
 
-  const subject = "Bienvenido a Rinde Más — tu guía rápida para empezar";
+  const subject = firstName
+    ? `${firstName}, te damos la bienvenida a Rinde Más 👋`
+    : "Te damos la bienvenida a Rinde Más 👋";
+
+  const logoUrl = "https://rindemas.cesarluis.com/logo-80.png";
   const panelUrl = "https://rindemas.cesarluis.com/panel";
   const whatsappUrl = "https://wa.me/584148431543?text=Hola,%20tengo%20una%20consulta%20sobre%20Rinde%20M%C3%A1s";
 
@@ -91,80 +99,55 @@ export function buildWelcomeEmailContent({ firstName } = {}) {
   <title>${escapeHtml(subject)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#F9FAFB;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F9FAFB;padding:24px 12px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F9FAFB;padding:28px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;overflow:hidden;">
-          <!-- Encabezado de marca (fondo amarillo, texto siempre negro) -->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background-color:#FFFFFF;border:1px solid #E5E7EB;border-radius:16px;overflow:hidden;">
+          <!-- Encabezado de marca con logo oficial (fondo amarillo, texto negro) -->
           <tr>
-            <td style="background-color:#FACC15;padding:20px 24px;">
-              <p style="margin:0;font-size:18px;font-weight:800;color:#111827;letter-spacing:-0.2px;">Rinde Más</p>
-              <p style="margin:4px 0 0 0;font-size:13px;font-weight:600;color:#111827;">Tu respaldo privado ya está activo</p>
+            <td align="center" style="background-color:#FACC15;padding:22px 24px;">
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;padding-right:10px;">
+                    <img src="${logoUrl}" alt="Logo Rinde Más" width="36" height="36" style="display:block;border-radius:9px;border:1px solid #EAB308;" />
+                  </td>
+                  <td style="vertical-align:middle;">
+                    <span style="font-size:20px;font-weight:800;color:#111827;letter-spacing:-0.3px;">Rinde Más</span>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
 
           <!-- Cuerpo principal -->
           <tr>
-            <td style="padding:24px;">
+            <td style="padding:28px 26px 24px 26px;">
               <h1 style="margin:0 0 12px 0;font-size:22px;line-height:1.3;color:#111827;">${greetingHtml}</h1>
-              <p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#374151;">
-                Gracias por vincular tu cuenta de Google en <strong>Rinde Más</strong>. Tus gastos y presupuestos ahora se sincronizan de forma privada en tu cuenta para que nunca los pierdas si cambias de teléfono.
+              <p style="margin:0 0 20px 0;font-size:14px;line-height:1.6;color:#374151;">
+                Tu cuenta de Google ya está vinculada. Tus gastos y presupuestos ahora se respaldan en tu espacio privado para que nunca los pierdas si cambias de teléfono.
               </p>
 
-              <p style="margin:0 0 12px 0;font-size:15px;font-weight:700;color:#111827;">3 pasos rápidos para sacarle provecho hoy:</p>
+              <p style="margin:0 0 10px 0;font-size:14px;font-weight:700;color:#111827;">Para empezar en la app</p>
+              <ol style="margin:0 0 20px 0;padding-left:20px;font-size:14px;line-height:1.7;color:#374151;">
+                <li style="margin-bottom:6px;"><strong>Registra tu primer gasto:</strong> toca <strong>+</strong> para fotografiar una factura o dictarlo por voz.</li>
+                <li style="margin-bottom:6px;"><strong>Configura tu presupuesto del mes:</strong> en <strong>USD BCV</strong>, <strong>VES Bs.</strong> o <strong>USDT P2P</strong> con la tasa oficial al día.</li>
+                <li><strong>Revisa tu resumen en Inicio:</strong> ve cuánto te queda disponible y conversa con tu asistente cuando lo necesites.</li>
+              </ol>
 
-              <!-- Paso 1 -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;background-color:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 16px;">
-                    <p style="margin:0 0 4px 0;font-size:14px;font-weight:700;color:#111827;">1. Registra tu primer gasto en segundos</p>
-                    <p style="margin:0;font-size:13px;line-height:1.5;color:#4B5563;">Toca el botón central <strong>+</strong> para fotografiar una factura del supermercado o farmacia, o díctalo por voz (ej. <em>"Gasté 450 bolívares en pan y queso"</em>).</p>
-                  </td>
-                </tr>
-              </table>
+              <!-- Opción secundaria Panel Web (sin competir con la app) -->
+              <p style="margin:0 0 20px 0;font-size:13px;line-height:1.55;color:#4B5563;background-color:#F9FAFB;border:1px solid #E5E7EB;border-radius:10px;padding:12px 14px;">
+                <strong>Opcional:</strong> si algún día prefieres revisar tus cuentas desde la computadora, también puedes entrar al <a href="${panelUrl}" style="color:#111827;font-weight:700;text-decoration:underline;">Panel Web</a> con esta misma cuenta de Google.
+              </p>
 
-              <!-- Paso 2 -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:12px;background-color:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 16px;">
-                    <p style="margin:0 0 4px 0;font-size:14px;font-weight:700;color:#111827;">2. Define tu presupuesto mensual</p>
-                    <p style="margin:0;font-size:13px;line-height:1.5;color:#4B5563;">Configura tu límite en <strong>USD BCV</strong>, <strong>VES Bs.</strong> o <strong>USDT P2P</strong> y consulta cuánto te queda disponible en tiempo real con la tasa oficial del día.</p>
-                  </td>
-                </tr>
-              </table>
+              <!-- Privacidad (microcopy obligatorio) -->
+              <p style="margin:0 0 20px 0;font-size:12px;line-height:1.5;color:#111827;background-color:#FEF08A;border-radius:10px;padding:11px 14px;">
+                Solo usamos tu cuenta de Google para respaldar tus gastos en tu propio espacio privado. Nunca te pedimos claves bancarias ni acceso a tus cuentas.
+              </p>
 
-              <!-- Paso 3 -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px;background-color:#F9FAFB;border:1px solid #E5E7EB;border-radius:12px;">
-                <tr>
-                  <td style="padding:14px 16px;">
-                    <p style="margin:0 0 4px 0;font-size:14px;font-weight:700;color:#111827;">3. Consulta tus números desde la computadora</p>
-                    <p style="margin:0;font-size:13px;line-height:1.5;color:#4B5563;">Entra al Panel Web con esta misma cuenta de Google para revisar reportes, buscar comprobantes o conversar con tu asistente.</p>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- CTA principal (fondo amarillo, texto negro) -->
-              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 20px auto;">
-                <tr>
-                  <td align="center" style="background-color:#FACC15;border-radius:10px;">
-                    <a href="${panelUrl}" style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:700;color:#111827;text-decoration:none;">Abrir Panel Web</a>
-                  </td>
-                </tr>
-              </table>
-
-              <!-- Privacidad -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:16px;background-color:#FEF08A;border-radius:10px;">
-                <tr>
-                  <td style="padding:12px 14px;">
-                    <p style="margin:0;font-size:12px;line-height:1.5;color:#111827;">
-                      <strong>Tu privacidad primero:</strong> Solo usamos tu cuenta de Google para respaldar tus facturas en tu propio espacio privado. Sin bancos ni contraseñas.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-
-              <p style="margin:0 0 8px 0;font-size:13px;line-height:1.5;color:#4B5563;">
-                ¿Tienes alguna duda o sugerencia? Escríbenos directo por <a href="${whatsappUrl}" style="color:#111827;font-weight:700;text-decoration:underline;">WhatsApp (+58 414-8431543)</a> o responde a este correo.
+              <!-- Ayuda -->
+              <p style="margin:0 0 6px 0;font-size:14px;font-weight:700;color:#111827;">¿Necesitas ayuda?</p>
+              <p style="margin:0 0 8px 0;font-size:13px;line-height:1.55;color:#4B5563;">
+                Escríbenos por <a href="${whatsappUrl}" style="color:#111827;font-weight:700;text-decoration:underline;">WhatsApp (+58 414-8431543)</a> o a <a href="mailto:info@cesarluis.com" style="color:#111827;font-weight:700;text-decoration:underline;">info@cesarluis.com</a> y te ayudamos.
               </p>
               <p style="margin:0;font-size:12px;line-height:1.5;color:#6B7280;">
                 Si no reconoces esta vinculación, escríbenos a <a href="mailto:info@cesarluis.com" style="color:#111827;text-decoration:underline;">info@cesarluis.com</a>.
@@ -172,13 +155,35 @@ export function buildWelcomeEmailContent({ firstName } = {}) {
             </td>
           </tr>
 
-          <!-- Pie -->
+          <!-- Pie limpio con íconos PNG compatibles con Gmail -->
           <tr>
-            <td style="padding:16px 24px;background-color:#F3F4F6;border-top:1px solid #E5E7EB;">
+            <td align="center" style="padding:18px 24px;background-color:#F3F4F6;border-top:1px solid #E5E7EB;">
+              <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 10px auto;">
+                <tr>
+                  <td style="padding:0 5px;">
+                    <a href="mailto:info@cesarluis.com" title="Correo de soporte" style="text-decoration:none;">
+                      <img src="https://rindemas.cesarluis.com/icons/mail.png" alt="Correo" width="32" height="32" style="display:block;border:0;border-radius:50%;" />
+                    </a>
+                  </td>
+                  <td style="padding:0 5px;">
+                    <a href="https://instagram.com/rindemas.app" title="Instagram @rindemas.app" style="text-decoration:none;">
+                      <img src="https://rindemas.cesarluis.com/icons/instagram.png" alt="Instagram" width="32" height="32" style="display:block;border:0;border-radius:50%;" />
+                    </a>
+                  </td>
+                  <td style="padding:0 5px;">
+                    <a href="https://tiktok.com/@rindemas.app" title="TikTok @rindemas.app" style="text-decoration:none;">
+                      <img src="https://rindemas.cesarluis.com/icons/tiktok.png" alt="TikTok" width="32" height="32" style="display:block;border:0;border-radius:50%;" />
+                    </a>
+                  </td>
+                  <td style="padding:0 5px;">
+                    <a href="https://x.com/rindemasapp" title="X @rindemasapp" style="text-decoration:none;">
+                      <img src="https://rindemas.cesarluis.com/icons/x.png" alt="X" width="32" height="32" style="display:block;border:0;border-radius:50%;" />
+                    </a>
+                  </td>
+                </tr>
+              </table>
               <p style="margin:0;font-size:11px;line-height:1.5;color:#6B7280;">
-                Este es un correo único de bienvenida al vincular tu cuenta en Rinde Más. No enviamos newsletters ni correo promocional.
-                <br />
-                <a href="https://rindemas.cesarluis.com" style="color:#374151;text-decoration:underline;">rindemas.cesarluis.com</a> · <a href="https://rindemas.cesarluis.com/privacidad" style="color:#374151;text-decoration:underline;">Política de Privacidad</a>
+                Rinde Más · <a href="https://rindemas.cesarluis.com" style="color:#4B5563;text-decoration:underline;">rindemas.cesarluis.com</a> · <a href="https://rindemas.cesarluis.com/privacidad" style="color:#4B5563;text-decoration:underline;">Política de Privacidad</a>
               </p>
             </td>
           </tr>
@@ -192,20 +197,21 @@ export function buildWelcomeEmailContent({ firstName } = {}) {
   const text = [
     greetingText,
     "",
-    "Gracias por vincular tu cuenta de Google en Rinde Más. Tus gastos y presupuestos ahora se sincronizan de forma privada en tu cuenta para que nunca los pierdas si cambias de teléfono.",
+    "Tu cuenta de Google ya está vinculada. Tus gastos y presupuestos ahora se respaldan en tu espacio privado para que nunca los pierdas si cambias de teléfono.",
     "",
-    "3 pasos rápidos para sacarle provecho hoy:",
-    "1. Registra tu primer gasto en segundos: toca el botón central + para fotografiar una factura del supermercado o farmacia, o díctalo por voz (ej. 'Gasté 450 bolívares en pan y queso').",
-    "2. Define tu presupuesto mensual: configura tu límite en USD BCV, VES Bs. o USDT P2P y consulta cuánto te queda disponible con la tasa oficial del día.",
-    `3. Consulta tus números desde la computadora: entra al Panel Web en ${panelUrl} con esta misma cuenta de Google.`,
+    "Para empezar en la app:",
+    "1. Registra tu primer gasto: toca + para fotografiar una factura o dictarlo por voz.",
+    "2. Configura tu presupuesto del mes: en USD BCV, VES Bs. o USDT P2P con la tasa oficial al día.",
+    "3. Revisa tu resumen en Inicio: ve cuánto te queda disponible y conversa con tu asistente cuando lo necesites.",
     "",
-    "Tu privacidad primero: Solo usamos tu cuenta de Google para respaldar tus facturas en tu propio espacio privado. Sin bancos ni contraseñas.",
+    `Opcional: si algún día prefieres revisar tus cuentas desde la computadora, también puedes entrar al Panel Web (${panelUrl}) con esta misma cuenta de Google.`,
     "",
-    `¿Dudas o sugerencias? Escríbenos por WhatsApp (+58 414-8431543): ${whatsappUrl} o responde a este correo.`,
+    "Solo usamos tu cuenta de Google para respaldar tus gastos en tu propio espacio privado. Nunca te pedimos claves bancarias ni acceso a tus cuentas.",
+    "",
+    `¿Necesitas ayuda? Escríbenos por WhatsApp (+58 414-8431543): ${whatsappUrl} o a info@cesarluis.com.`,
     "Si no reconoces esta vinculación, escríbenos a info@cesarluis.com.",
     "",
-    "Este es un correo único de bienvenida. No enviamos newsletters ni correo promocional.",
-    "https://rindemas.cesarluis.com | https://rindemas.cesarluis.com/privacidad",
+    "Correo único de bienvenida de Rinde Más · https://rindemas.cesarluis.com | https://rindemas.cesarluis.com/privacidad",
   ].join("\n");
 
   return { subject, html, text };

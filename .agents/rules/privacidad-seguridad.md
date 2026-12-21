@@ -30,7 +30,7 @@ description: "Consultar al trabajar con autenticación (Google/Anónimo), sincro
 
 ## 3. Estándares de Comunicación y Microcopy
 - **Microcopy Obligatorio al Vincular Google:** En todo diálogo o pantalla que solicite iniciar sesión o vincular cuenta de Google, incluir textualmente:
-  > *"Solo usamos tu cuenta de Google para respaldar tus facturas en tu propio espacio privado. Sin bancos ni contraseñas."*
+  > *"Solo usamos tu cuenta de Google para respaldar tus gastos en tu propio espacio privado. Nunca te pedimos claves bancarias ni acceso a tus cuentas."*
 - **Transparencia en Respuestas Públicas:** Enfatizar la ausencia de riesgo bancario (la app nunca solicita claves bancarias, tarjetas ni acceso a SMS). Aclarar con precisión que la app opera de forma local-first con respaldo en la nube en su cuenta privada de Google.
 
 ## 4. Frases Prohibidas en Textos Públicos (Landing, Play Store, Respuestas)

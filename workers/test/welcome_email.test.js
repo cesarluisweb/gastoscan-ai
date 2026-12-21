@@ -129,7 +129,7 @@ function makeEnv(db, overrides = {}) {
   };
 }
 
-test("buildWelcomeEmailContent cumple marca, escape HTML y enlaces oficiales", () => {
+test("buildWelcomeEmailContent cumple marca, logo oficial, foco en app, escape HTML y enlaces oficiales", () => {
   const { subject, html, text } = buildWelcomeEmailContent({
     firstName: '<script>alert("x")</script>',
   });
@@ -137,12 +137,19 @@ test("buildWelcomeEmailContent cumple marca, escape HTML y enlaces oficiales", (
   assert.ok(subject.includes("Rinde Más"));
   assert.ok(!html.includes("<script>"), "Debe escapar etiquetas HTML en el nombre");
   assert.ok(html.includes("&lt;script&gt;"));
+  assert.ok(html.includes("https://rindemas.cesarluis.com/logo-80.png"), "Debe incluir logo oficial");
+  assert.ok(html.includes("Para empezar en la app"), "Debe priorizar el uso de la app");
+  assert.ok(!html.includes("Abrir Panel Web"), "No debe usar botón principal empujando a la web");
   assert.ok(html.includes("https://rindemas.cesarluis.com/panel"));
   assert.ok(html.includes("info@cesarluis.com"));
   assert.ok(html.includes("Si no reconoces esta vinculación"));
   assert.ok(html.includes("USD BCV") && html.includes("VES Bs.") && html.includes("USDT P2P"));
+  assert.ok(html.includes("https://rindemas.cesarluis.com/icons/instagram.png"), "Debe incluir íconos PNG de redes");
+  assert.ok(html.includes("https://rindemas.cesarluis.com/icons/tiktok.png"));
+  assert.ok(html.includes("https://rindemas.cesarluis.com/icons/x.png"));
+  assert.ok(html.includes("https://rindemas.cesarluis.com/icons/mail.png"));
   assert.ok(text.includes("https://rindemas.cesarluis.com/panel"));
-  assert.ok(text.includes("Solo usamos tu cuenta de Google para respaldar tus facturas en tu propio espacio privado. Sin bancos ni contraseñas."));
+  assert.ok(text.includes("Solo usamos tu cuenta de Google para respaldar tus gastos en tu propio espacio privado. Nunca te pedimos claves bancarias ni acceso a tus cuentas."));
 
   const combined = `${subject}\n${html}\n${text}`.toLowerCase();
   for (const forbidden of ["tickets", "gastoscan", "binance", "dólar paralelo", "100% local"]) {
