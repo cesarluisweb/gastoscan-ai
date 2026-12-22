@@ -1,6 +1,6 @@
 # Plan Técnico: AI-12 — Edición y Borrado Asistido desde el Asistente IA
 
-**Estado:** Pendiente de validación 🧪 (CI verde: build `792`, run `51137709825`, SHA `5c58800`; Worker `adb5ee65-5d1a-444c-aa5f-8743dfa00890` en vivo; Panel Web HTTP 200)  
+**Estado:** Completada ✅ (Validada por César el 22/12/2026; CI verde: build `792`, run `51137709825`, SHA `5c58800`; Worker `adb5ee65-5d1a-444c-aa5f-8743dfa00890` en vivo; Panel Web HTTP 200)  
 **Alcance:** Cloudflare Worker (`workers/src/index.js`) + App Móvil Flutter (`lib/`) + Panel Web (`landing/src/`)  
 **Clasificación:** Tarea crítica (dinero, integridad fiscal AI-06, SQLite/Firestore y sincronización).
 
