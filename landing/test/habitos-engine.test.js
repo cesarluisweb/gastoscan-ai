@@ -114,7 +114,7 @@ describe('habitos-engine.js (Paridad 1:1 con HabitoEngine Flutter)', () => {
         });
 
         assert.equal(snap.ultimos7Dias.length, 7);
-        assert.equal(formatHabitStripLabel(snap.ultimos7Dias[0]), 'M 15');
+        assert.equal(formatHabitStripLabel(snap.ultimos7Dias[0]), 'Ma 15');
         assert.equal(formatHabitStripLabel(snap.ultimos7Dias[6]), 'Hoy');
         assert.ok(snap.ultimos7Dias.slice(0, 6).every((d) => d.estado === ESTADO_DIA_HABITO.REGISTRADO));
 

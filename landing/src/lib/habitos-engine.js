@@ -18,7 +18,7 @@ const VENEZUELA_OFFSET_MS = 4 * 60 * 60 * 1000;
 const EXPLICIT_TZ_REGEX = /(Z|[+-]\d{2}:?\d{2})$/i;
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const DOW_LETTER_MONDAY_FIRST = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const DOW_LETTER_MONDAY_FIRST = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 const DOW_SHORT_MONDAY_FIRST = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const DOW_FULL_MONDAY_FIRST = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

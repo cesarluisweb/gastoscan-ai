@@ -16,6 +16,20 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
     <title>Panel Web | Rinde Más</title>
     <meta name="description" content="Consulta y administra tus presupuestos y facturas de Rinde Más desde cualquier navegador.">
     <link rel="icon" type="image/jpeg" href="/logo.jpg" />
+    <style>
+        .panel-draggable-active {
+            outline: 2px dashed #CBD5E1;
+            outline-offset: 2px;
+            cursor: grab;
+        }
+        .panel-draggable-active:active {
+            cursor: grabbing;
+        }
+        .panel-drag-over {
+            outline: 2px solid #FACC15 !important;
+            background-color: #FEFCE8 !important;
+        }
+    </style>
 </head>
 <body class="min-h-full flex flex-col text-slate-800 font-sans antialiased selection:bg-[#FACC15] selection:text-slate-900">
     
@@ -197,6 +211,15 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                             </svg>
                             <span class="hidden sm:inline">Actualizar</span>
                         </button>
+                        <button
+                            type="button"
+                            id="btn-toggle-customize-layout"
+                            title="Reordenar u ocultar tarjetas del panel"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
+                        >
+                            <span aria-hidden="true">⠿</span>
+                            <span class="hidden sm:inline" id="btn-toggle-customize-label">Personalizar</span>
+                        </button>
                     </div>
 
                     <!-- Botones de Acción -->
@@ -249,97 +272,155 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 </div>
             </section>
 
-            <!-- Tarjetas de Métricas Clave (3 Cards: Gastado, Disponible, Por día) -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <!-- Tarjeta 1: Total Gastado -->
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3.5">
-                    <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0" aria-hidden="true">
+            <!-- Banner Modo Personalizar Panel -->
+            <div id="panel-customize-banner" class="hidden bg-[#FEF08A] border border-[#FACC15] rounded-2xl px-4 py-3 text-xs text-slate-900 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                <div class="font-semibold">
+                    ⠿ <strong>Modo personalizar:</strong> arrastra las tarjetas dentro de su fila para cambiar el orden (se guarda en este navegador).
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                        <input type="checkbox" id="chk-panel-show-evo" checked class="accent-slate-900" />
+                        <span>Evolución diaria</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
+                        <input type="checkbox" id="chk-panel-show-streak" checked class="accent-slate-900" />
+                        <span>Racha</span>
+                    </label>
+                    <button type="button" id="btn-panel-reset-layout" class="px-2.5 py-1 rounded-lg bg-white/80 hover:bg-white border border-amber-400 text-slate-900 font-bold cursor-pointer transition-colors">
+                        Restaurar orden
+                    </button>
+                    <button type="button" id="btn-panel-done-layout" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer transition-colors">
+                        Listo
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tarjetas de Métricas Clave (4 Cards en 1 fila, sin duplicación) -->
+            <div id="panel-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Tarjeta 1: Gastado -->
+                <div data-panel-group="kpi" data-panel-key="spent" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0" aria-hidden="true">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-medium text-slate-500">Gastado</span>
-                            <span id="card-currency-badge" class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600">USD</span>
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-medium text-slate-500 truncate">Gastado</span>
+                            <span id="card-spent-pct" class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 tabular-nums shrink-0">0%</span>
                         </div>
-                        <div class="mt-1">
-                            <span id="card-spent-usd" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">$0.00</span>
+                        <div class="mt-0.5">
+                            <span id="card-spent-usd" class="text-xl font-extrabold text-slate-900 tabular-nums">$0.00</span>
                         </div>
-                        <div class="mt-1 flex flex-col gap-0.5">
-                            <span class="text-[11px] text-slate-500 tabular-nums truncate">
-                                Presupuesto: <strong id="card-budget-amount" class="text-slate-700">$0.00</strong> <span id="card-budget-status" class="text-slate-400"></span>
-                            </span>
-                            <span id="card-spent-ves" class="text-[11px] text-slate-400 truncate">0,00 Bs.</span>
-                            <span id="card-budget-savings-info" class="text-[11px] text-emerald-700 font-semibold hidden">Meta ahorro: $0.00</span>
-                        </div>
+                        <span id="card-spent-ves" class="block text-[11px] text-slate-400 mt-0.5 truncate">0,00 Bs.</span>
                     </div>
                 </div>
 
-                <!-- Tarjeta 2: Disponible / Restante -->
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3.5">
-                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0" aria-hidden="true">
+                <!-- Tarjeta 2: Disponible -->
+                <div data-panel-group="kpi" data-panel-key="avail" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0" aria-hidden="true">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <span class="text-xs font-medium text-slate-500">Disponible</span>
-                        <div class="mt-1">
-                            <span id="card-remaining-amount" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">$0.00</span>
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-medium text-slate-500 truncate">Disponible</span>
+                            <span id="card-remaining-pct" class="text-[11px] font-bold text-emerald-700 tabular-nums shrink-0"></span>
                         </div>
-                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            <span id="card-remaining-badge" class="text-[11px] font-semibold text-slate-500">Sin límite</span>
-                            <span id="card-savings-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full font-bold"></span>
+                        <div class="mt-0.5">
+                            <span id="card-remaining-amount" class="text-xl font-extrabold text-slate-900 tabular-nums">$0.00</span>
                         </div>
+                        <span id="card-remaining-badge" class="block text-[11px] font-medium text-slate-500 mt-0.5 truncate">Sin límite</span>
                     </div>
                 </div>
 
-                <!-- Tarjeta 3: Por día -->
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3.5">
-                    <div class="w-11 h-11 rounded-2xl bg-[#FEF08A] text-slate-900 flex items-center justify-center shrink-0" aria-hidden="true">
+                <!-- Tarjeta 3: Margen por día -->
+                <div data-panel-group="kpi" data-panel-key="daily" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#FEF08A] text-slate-900 flex items-center justify-center shrink-0" aria-hidden="true">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <span class="text-xs font-medium text-slate-500">Por día</span>
-                        <div class="mt-1">
-                            <span id="card-daily-amount" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">—</span>
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-medium text-slate-500 truncate">Margen por día</span>
+                            <span id="card-daily-badge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0"></span>
                         </div>
-                        <span id="card-daily-sub" class="block text-[11px] text-slate-500 mt-1 truncate">Define un presupuesto</span>
+                        <div class="mt-0.5">
+                            <span id="card-daily-amount" class="text-xl font-extrabold text-slate-900 tabular-nums">—</span>
+                        </div>
+                        <span id="card-daily-sub" class="block text-[11px] text-slate-500 mt-0.5 truncate">Define un presupuesto</span>
+                    </div>
+                </div>
+
+                <!-- Tarjeta 4: Meta de ahorro -->
+                <div data-panel-group="kpi" data-panel-key="savings" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#FEF08A] text-slate-900 flex items-center justify-center shrink-0 text-lg" aria-hidden="true">
+                        🐷
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1.5">
+                            <span class="text-xs font-medium text-slate-500 truncate">Meta de ahorro</span>
+                            <span id="card-savings-badge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full font-bold shrink-0"></span>
+                        </div>
+                        <div class="mt-0.5">
+                            <span id="card-savings-amount" class="text-xl font-extrabold text-slate-900 tabular-nums">$0,00</span>
+                        </div>
+                        <span id="card-budget-total-sub" class="block text-[11px] text-slate-500 mt-0.5 truncate">Presupuesto: $0,00</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Fila de 2 Columnas Iguales: Ritmo de Gasto Mensual + Racha de Hábitos -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
-                <!-- Columna 1: Barra de Progreso General y Ritmo Diario -->
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center space-y-3">
-                    <div class="flex flex-wrap justify-between items-center gap-1.5 text-xs sm:text-sm font-medium">
-                        <span id="progress-title-label" class="text-slate-800 font-bold">Ritmo de gasto mensual</span>
-                        <span id="card-daily-pace" class="text-xs text-slate-500 tabular-nums"></span>
-                    </div>
-                    <div id="progress-track" class="relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3.5 overflow-hidden transition-all duration-500">
-                        <div id="progress-savings-zone-tint" class="hidden absolute top-0 bottom-0 left-0 bg-rose-100 z-0"></div>
-                        <div id="progress-bar-fill" class="relative z-[5] bg-emerald-600 h-3.5 rounded-full transition-all duration-500" style="width: 0%"></div>
-                        <div id="progress-savings-band" class="hidden absolute top-0 bottom-0 left-0 bg-emerald-800 z-[6]"></div>
-                        <div id="progress-savings-marker" class="hidden absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white z-10 flex items-center justify-center" title="Reserva de meta de ahorro">
-                            <span id="progress-savings-marker-line" class="w-0.5 h-full bg-slate-600 rounded-full"></span>
+            <!-- Fila de 2 Columnas Iguales: Evolución Diaria + Racha de Hábitos -->
+            <div id="panel-mid-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                <!-- Columna 1: Evolución Diaria (Paridad con DailyEvolutionCard de la app) -->
+                <section id="daily-evolution-card" data-panel-group="mid" data-panel-key="evo" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">Evolución diaria</h2>
+                            <p id="daily-evolution-subtitle" class="text-xs text-slate-500 mt-0.5 truncate">Gasto acumulado día a día</p>
                         </div>
+                        <span id="daily-evolution-readout" class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-900 tabular-nums shrink-0">$0,00</span>
                     </div>
-                </div>
+                    <div id="daily-evolution-chart" class="w-full overflow-hidden"></div>
+                    <div id="daily-evolution-legend" class="hidden flex-wrap items-center justify-center gap-4 pt-1.5 border-t border-slate-100 text-[11px] text-slate-500">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 border-t-2 border-dashed border-slate-400"></span><span id="daily-evolution-limit-label">Ritmo límite permitido</span></span>
+                        <span class="inline-flex items-center gap-1.5"><span id="daily-evolution-actual-swatch" class="w-3.5 h-0.5 bg-slate-800 rounded"></span>Gasto acumulado</span>
+                    </div>
+                </section>
 
                 <!-- Columna 2: Tarjeta de Hábitos Financieros y Rachas Protegidas (RET-01 — Ventana móvil 7 días) -->
-                <section id="habit-streak-card" class="hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center"></section>
+                <section id="habit-streak-card" data-panel-group="mid" data-panel-key="streak" class="hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between"></section>
             </div>
 
             <!-- Grid Principal: Presupuesto por Categoría + Facturas -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div id="panel-bot-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
                 <!-- Columna Izquierda: Presupuestos por Categoría (5 cols) -->
-                <div class="lg:col-span-5 space-y-4">
+                <div data-panel-group="bot" data-panel-key="cats" class="lg:col-span-5 space-y-4">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex justify-between items-center mb-4">
                             <h2 class="font-bold text-base text-slate-900">Categorías</h2>
-                            <button id="btn-edit-categories" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+                            <button id="btn-edit-categories" class="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
                                 Ajustar
                             </button>
                         </div>
+
+                        <!-- Batería de Presupuesto General (cabecera de Categorías) -->
+                        <div id="general-battery-box" class="mb-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <span id="progress-title-label" class="font-extrabold text-slate-900">🔋 Presupuesto general</span>
+                                <span id="battery-spent-ratio" class="tabular-nums text-slate-600 font-semibold">$0,00 / $0,00</span>
+                            </div>
+                            <div id="progress-track" class="relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3 overflow-hidden transition-all duration-500">
+                                <div id="progress-savings-zone-tint" class="hidden absolute top-0 bottom-0 left-0 bg-rose-100 z-0"></div>
+                                <div id="progress-bar-fill" class="relative z-[5] bg-emerald-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                                <div id="progress-savings-band" class="hidden absolute top-0 bottom-0 left-0 bg-emerald-800 z-[6]"></div>
+                                <div id="progress-savings-marker" class="hidden absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white z-10 flex items-center justify-center" title="Reserva de meta de ahorro">
+                                    <span id="progress-savings-marker-line" class="w-0.5 h-full bg-slate-600 rounded-full"></span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                                <span id="battery-savings-label" class="hidden font-semibold text-emerald-900">▲ Ahorro protegido</span>
+                                <span id="card-daily-pace" class="font-semibold text-slate-600 tabular-nums"></span>
+                            </div>
+                        </div>
+
                         <div id="categories-list" class="space-y-3.5">
                             <!-- Inyectado dinámicamente con JS -->
                         </div>
@@ -347,9 +428,9 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 </div>
 
                 <!-- Columna Derecha: Facturas y Comprobantes (7 cols) -->
-                <div class="lg:col-span-7 space-y-4">
+                <div data-panel-group="bot" data-panel-key="bills" class="lg:col-span-7 space-y-4">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
                             <div>
                                 <div class="flex items-center gap-2">
                                     <h2 class="font-bold text-base text-slate-900">Facturas del mes</h2>
@@ -363,13 +444,13 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                     id="search-bills" 
                                     type="text" 
                                     placeholder="Buscar comercio..." 
-                                    class="w-full sm:w-48 px-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FACC15] text-slate-800"
+                                    class="w-full sm:w-48 px-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FACC15] text-slate-800 caret-slate-900"
                                 />
                             </div>
                         </div>
 
                         <!-- Lista de Facturas -->
-                        <div id="bills-list" class="space-y-3">
+                        <div id="bills-list" class="divide-y divide-slate-100">
                             <!-- Inyectado dinámicamente -->
                         </div>
                     </div>
@@ -1266,21 +1347,24 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         const btnNextMonth = document.getElementById('btn-next-month');
         const btnTodayMonth = document.getElementById('btn-today-month');
 
-        const cardBudgetAmount = document.getElementById('card-budget-amount');
-        const cardCurrencyBadge = document.getElementById('card-currency-badge');
-        const cardBudgetStatus = document.getElementById('card-budget-status');
-        const cardBudgetSavingsInfo = document.getElementById('card-budget-savings-info');
         const cardSpentUsd = document.getElementById('card-spent-usd');
+        const cardSpentPct = document.getElementById('card-spent-pct');
         const cardSpentVes = document.getElementById('card-spent-ves');
         const cardRemainingAmount = document.getElementById('card-remaining-amount');
+        const cardRemainingPct = document.getElementById('card-remaining-pct');
         const cardRemainingBadge = document.getElementById('card-remaining-badge');
+        const cardDailyAmount = document.getElementById('card-daily-amount');
+        const cardDailyBadge = document.getElementById('card-daily-badge');
+        const cardDailySub = document.getElementById('card-daily-sub');
+        const cardSavingsAmount = document.getElementById('card-savings-amount');
         const cardSavingsBadge = document.getElementById('card-savings-badge');
+        const cardBudgetTotalSub = document.getElementById('card-budget-total-sub');
         const cardBillsCount = document.getElementById('card-bills-count');
         const cardBillsAverage = document.getElementById('card-bills-average');
-        const cardDailyAmount = document.getElementById('card-daily-amount');
-        const cardDailySub = document.getElementById('card-daily-sub');
 
         const progressTitleLabel = document.getElementById('progress-title-label');
+        const batterySpentRatio = document.getElementById('battery-spent-ratio');
+        const batterySavingsLabel = document.getElementById('battery-savings-label');
         const progressTrack = document.getElementById('progress-track');
         const progressSavingsZoneTint = document.getElementById('progress-savings-zone-tint');
         const progressBarFill = document.getElementById('progress-bar-fill');
@@ -1288,6 +1372,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         const progressSavingsMarker = document.getElementById('progress-savings-marker');
         const progressSavingsMarkerLine = document.getElementById('progress-savings-marker-line');
         const cardDailyPace = document.getElementById('card-daily-pace');
+        const dailyEvolutionSubtitle = document.getElementById('daily-evolution-subtitle');
+        const dailyEvolutionReadout = document.getElementById('daily-evolution-readout');
+        const dailyEvolutionChart = document.getElementById('daily-evolution-chart');
+        const dailyEvolutionLegend = document.getElementById('daily-evolution-legend');
+        const dailyEvolutionLimitLabel = document.getElementById('daily-evolution-limit-label');
+        const dailyEvolutionActualSwatch = document.getElementById('daily-evolution-actual-swatch');
         const categoriesList = document.getElementById('categories-list');
         const billsList = document.getElementById('bills-list');
         const searchBills = document.getElementById('search-bills');
@@ -1825,66 +1915,128 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             const hasSavings = health.metaAhorro > 0;
             const targetBudget = hasSavings ? health.limiteParaGastar : effectiveGeneralBudget;
 
-            // Tarjeta 1: Presupuesto
-            cardBudgetAmount.textContent = formatMoney(effectiveGeneralBudget, displayCurrency);
-            cardCurrencyBadge.textContent = displayCurrency;
-            if (hasSavings) {
-                cardBudgetStatus.textContent = `· Límite ${formatMoney(health.limiteParaGastar, displayCurrency)}`;
-                cardBudgetSavingsInfo.classList.remove('hidden');
-                cardBudgetSavingsInfo.textContent = `Meta ahorro: ${formatMoney(health.metaAhorro, displayCurrency)}`;
-            } else {
-                cardBudgetStatus.textContent = '';
-                cardBudgetSavingsInfo.classList.add('hidden');
-            }
-
-            // Tarjeta 2: Gastado
+            // Tarjeta 1: Gastado (enfocado solo en lo gastado + % del límite + Bs.)
+            const spentPctOfLimit = (hasBudget && targetBudget > 0)
+                ? Math.round((effectiveSpent / targetBudget) * 100)
+                : 0;
             cardSpentUsd.textContent = formatMoney(effectiveSpent, displayCurrency);
+            if (cardSpentPct) {
+                cardSpentPct.textContent = hasBudget && targetBudget > 0 ? `${spentPctOfLimit}%` : displayCurrency;
+                cardSpentPct.className = (hasBudget && spentPctOfLimit > 100)
+                    ? "px-1.5 py-0.5 rounded bg-rose-100 text-[10px] font-bold text-rose-700 tabular-nums shrink-0"
+                    : "px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 tabular-nums shrink-0";
+            }
             if (displayCurrency === 'VES') {
-                cardSpentVes.textContent = sumUsd > 0 ? `≈ ${formatMoney(sumUsd, 'USD')} en dólares` : 'Sin compras en divisas';
+                cardSpentVes.textContent = sumUsd > 0 ? `≈ ${formatMoney(sumUsd, 'USD')} BCV` : 'Sin compras en divisas';
             } else {
-                cardSpentVes.textContent = sumVes > 0 ? `≈ ${formatMoney(sumVes, 'VES')} en bolívares` : 'Sin compras en bolívares';
+                cardSpentVes.textContent = sumVes > 0 ? `≈ ${formatMoney(sumVes, 'VES')}` : 'Sin compras en bolívares';
             }
 
-            // Tarjeta 3: Restante y Salud
+            // Tarjeta 2: Disponible (cuánto queda libre del límite)
             if (hasBudget) {
                 const diff = targetBudget - effectiveSpent;
+                const remPct = targetBudget > 0 ? Math.max(0, Math.round((diff / targetBudget) * 100)) : 0;
                 if (diff >= 0) {
                     cardRemainingAmount.textContent = formatMoney(diff, displayCurrency);
-                    cardRemainingAmount.className = "text-xl sm:text-2xl font-extrabold text-emerald-600";
-                    cardRemainingBadge.textContent = hasSavings ? "Disponible para gastar" : "Disponible";
-                    cardRemainingBadge.className = "text-[11px] font-semibold text-emerald-600";
+                    cardRemainingAmount.className = "text-xl font-extrabold text-emerald-700 tabular-nums";
+                    if (cardRemainingPct) {
+                        cardRemainingPct.textContent = `${remPct}%`;
+                        cardRemainingPct.className = "text-[11px] font-bold text-emerald-700 tabular-nums shrink-0";
+                    }
+                    cardRemainingBadge.textContent = `de ${formatMoney(targetBudget, displayCurrency)} límite`;
+                    cardRemainingBadge.className = "block text-[11px] font-medium text-slate-500 mt-0.5 truncate";
                 } else {
                     cardRemainingAmount.textContent = `-${formatMoney(Math.abs(diff), displayCurrency)}`;
-                    cardRemainingAmount.className = "text-xl sm:text-2xl font-extrabold text-rose-600";
+                    cardRemainingAmount.className = "text-xl font-extrabold text-rose-600 tabular-nums";
+                    if (cardRemainingPct) {
+                        cardRemainingPct.textContent = "0%";
+                        cardRemainingPct.className = "text-[11px] font-bold text-rose-600 tabular-nums shrink-0";
+                    }
                     cardRemainingBadge.textContent = hasSavings ? "Límite superado" : "Presupuesto superado";
-                    cardRemainingBadge.className = "text-[11px] font-semibold text-rose-600";
+                    cardRemainingBadge.className = "block text-[11px] font-semibold text-rose-600 mt-0.5 truncate";
                 }
+            } else {
+                cardRemainingAmount.textContent = "Sin límite";
+                cardRemainingAmount.className = "text-xl font-extrabold text-slate-400 tabular-nums";
+                if (cardRemainingPct) cardRemainingPct.textContent = "";
+                cardRemainingBadge.textContent = "Define un presupuesto";
+                cardRemainingBadge.className = "block text-[11px] font-medium text-slate-400 mt-0.5 truncate";
+            }
 
-                // Badge de Salud del Ahorro
-                if (hasSavings) {
+            // Tarjeta 3: Margen por día
+            const isPastMonth = (selectedYear < vetYear) || (selectedYear === vetYear && selectedMonth < vetMonth);
+            const ritmoIdealFecha = (hasBudget && targetBudget > 0 && diasTotalesMes > 0)
+                ? (targetBudget / diasTotalesMes) * diaActual
+                : 0;
+            const isOverPace = hasBudget && targetBudget > 0 && effectiveSpent > ritmoIdealFecha;
+
+            if (hasBudget && targetBudget > 0) {
+                if (isCurrentMonth) {
+                    const rem = Math.max(0, targetBudget - effectiveSpent);
+                    const diasCalculo = diasRestantes > 0 ? diasRestantes : 1;
+                    const ritmo = rem / diasCalculo;
+                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoney(ritmo, displayCurrency);
+                    if (cardDailySub) cardDailySub.textContent = diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`;
+                    if (cardDailyBadge) {
+                        cardDailyBadge.classList.remove('hidden');
+                        if (effectiveSpent > targetBudget) {
+                            cardDailyBadge.textContent = "Superado";
+                            cardDailyBadge.className = "text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 shrink-0";
+                        } else if (isOverPace) {
+                            cardDailyBadge.textContent = "Ajustado";
+                            cardDailyBadge.className = "text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0";
+                        } else {
+                            cardDailyBadge.textContent = "✓ Bien";
+                            cardDailyBadge.className = "text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0";
+                        }
+                    }
+                } else {
+                    const avgPerDayClosed = diasTotalesMes > 0 ? (effectiveSpent / diasTotalesMes) : 0;
+                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoney(avgPerDayClosed, displayCurrency);
+                    if (cardDailySub) cardDailySub.textContent = isPastMonth ? 'Promedio diario del mes' : 'Mes futuro';
+                    if (cardDailyBadge) cardDailyBadge.classList.add('hidden');
+                }
+            } else {
+                if (cardDailyAmount) cardDailyAmount.textContent = '—';
+                if (cardDailySub) cardDailySub.textContent = isCurrentMonth
+                    ? (diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`)
+                    : 'Sin presupuesto';
+                if (cardDailyBadge) cardDailyBadge.classList.add('hidden');
+            }
+
+            // Tarjeta 4: Meta de ahorro + Presupuesto total
+            if (cardSavingsAmount) {
+                cardSavingsAmount.textContent = hasSavings
+                    ? formatMoney(health.metaAhorro, displayCurrency)
+                    : (hasBudget ? formatMoney(0, displayCurrency) : 'Sin meta');
+                cardSavingsAmount.className = hasSavings
+                    ? "text-xl font-extrabold text-slate-900 tabular-nums"
+                    : "text-xl font-extrabold text-slate-400 tabular-nums";
+            }
+            if (cardBudgetTotalSub) {
+                cardBudgetTotalSub.textContent = hasBudget
+                    ? `Presupuesto total ${formatMoney(effectiveGeneralBudget, displayCurrency)}`
+                    : 'Configura en Presupuesto';
+            }
+            if (cardSavingsBadge) {
+                if (hasBudget && hasSavings) {
                     cardSavingsBadge.classList.remove('hidden');
                     if (health.status === 'protegida') {
-                        cardSavingsBadge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
-                        cardSavingsBadge.textContent = "🛡️ Ahorro protegido";
+                        cardSavingsBadge.className = "text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-800 shrink-0";
+                        cardSavingsBadge.textContent = "Protegido";
                     } else if (health.status === 'enRiesgo') {
-                        cardSavingsBadge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-200";
-                        cardSavingsBadge.textContent = "⚠️ Ahorro en riesgo";
-                    } else if (health.status === 'comprometida') {
-                        cardSavingsBadge.className = "text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 border border-rose-200";
-                        cardSavingsBadge.textContent = "🚨 Ahorro comprometido";
+                        cardSavingsBadge.className = "text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800 shrink-0";
+                        cardSavingsBadge.textContent = "En riesgo";
+                    } else {
+                        cardSavingsBadge.className = "text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-rose-100 text-rose-800 shrink-0";
+                        cardSavingsBadge.textContent = "Comprometido";
                     }
                 } else {
                     cardSavingsBadge.classList.add('hidden');
                 }
-            } else {
-                cardRemainingAmount.textContent = "Sin límite";
-                cardRemainingAmount.className = "text-xl sm:text-2xl font-extrabold text-slate-400";
-                cardRemainingBadge.textContent = "Define un presupuesto";
-                cardRemainingBadge.className = "text-[11px] font-semibold text-slate-400";
-                cardSavingsBadge.classList.add('hidden');
             }
 
-            // Tarjeta 4 (integrada en encabezado de Facturas): Conteo y Promedio
+            // Conteo y Promedio en encabezado de Facturas
             if (cardBillsCount) cardBillsCount.textContent = currentGastos.length.toString();
             const avg = currentGastos.length > 0 ? (effectiveSpent / currentGastos.length) : 0;
             if (cardBillsAverage) {
@@ -1893,34 +2045,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     : 'Desglose de compras y productos';
             }
 
-            // Ritmo Diario + Tarjeta KPI 3 ("Por día")
-            if (hasBudget && targetBudget > 0) {
-                if (isCurrentMonth) {
-                    const rem = Math.max(0, targetBudget - effectiveSpent);
-                    const diasCalculo = diasRestantes > 0 ? diasRestantes : 1;
-                    const ritmo = rem / diasCalculo;
-                    const diasTexto = diasRestantes === 1 ? 'Falta 1 día' : `Faltan ${diasRestantes} días`;
-                    cardDailyPace.textContent = `${diasTexto} • Ritmo sugerido: ${formatMoney(ritmo, displayCurrency)}/día`;
-                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoney(ritmo, displayCurrency);
-                    if (cardDailySub) cardDailySub.textContent = diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`;
-                } else {
-                    const diffClosed = targetBudget - effectiveSpent;
-                    cardDailyPace.textContent = effectiveSpent <= targetBudget
-                        ? `Período cerrado • Ahorraste ${formatMoney(diffClosed, displayCurrency)}`
-                        : `Período cerrado • Superado por ${formatMoney(Math.abs(diffClosed), displayCurrency)}`;
-                    const avgPerDayClosed = diasTotalesMes > 0 ? (effectiveSpent / diasTotalesMes) : 0;
-                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoney(avgPerDayClosed, displayCurrency);
-                    if (cardDailySub) cardDailySub.textContent = 'Promedio diario del mes';
-                }
-            } else {
-                cardDailyPace.textContent = isCurrentMonth ? `Faltan ${diasRestantes} días para el cierre` : 'Período cerrado';
-                if (cardDailyAmount) cardDailyAmount.textContent = '—';
-                if (cardDailySub) cardDailySub.textContent = isCurrentMonth
-                    ? (diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`)
-                    : 'Período cerrado';
-            }
-
-            // Barra de Progreso (Tanque de Saldo Disponible: escala completa + marcador de ahorro)
+            // Batería de Presupuesto General (cabecera de Categorías)
             if (hasBudget && effectiveGeneralBudget > 0) {
                 const isTankExhausted = effectiveSpent >= effectiveGeneralBudget;
                 const isSavingsInvaded = hasSavings && targetBudget > 0 && effectiveSpent > targetBudget;
@@ -1930,10 +2055,34 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     ? 0
                     : Math.max(0, Math.min(1, (effectiveGeneralBudget - effectiveSpent) / effectiveGeneralBudget));
                 const isCaution = !isOverLimitOrExhausted && limitRatio >= 0.85;
+                const diffLimit = targetBudget - effectiveSpent;
+                const remPctLimit = targetBudget > 0 ? Math.max(0, Math.round((diffLimit / targetBudget) * 100)) : 0;
 
-                if (progressTitleLabel) {
-                    progressTitleLabel.textContent = "Ritmo de gasto mensual";
+                if (progressTitleLabel) progressTitleLabel.textContent = "🔋 Presupuesto general";
+                if (batterySpentRatio) {
+                    batterySpentRatio.textContent = `${formatMoney(effectiveSpent, displayCurrency)} / ${formatMoney(targetBudget, displayCurrency)}`;
                 }
+                if (batterySavingsLabel) {
+                    if (hasSavings) {
+                        batterySavingsLabel.classList.remove('hidden');
+                        batterySavingsLabel.textContent = `▲ Ahorro ${formatMoney(health.metaAhorro, displayCurrency)}`;
+                        batterySavingsLabel.className = isSavingsInvaded
+                            ? "font-semibold text-rose-700"
+                            : "font-semibold text-emerald-900";
+                    } else {
+                        batterySavingsLabel.classList.add('hidden');
+                    }
+                }
+                if (cardDailyPace) {
+                    if (diffLimit >= 0) {
+                        cardDailyPace.textContent = `Te queda ${formatMoney(diffLimit, displayCurrency)} (${remPctLimit}%)`;
+                        cardDailyPace.className = "font-semibold text-emerald-800 tabular-nums";
+                    } else {
+                        cardDailyPace.textContent = `Superado por ${formatMoney(Math.abs(diffLimit), displayCurrency)}`;
+                        cardDailyPace.className = "font-semibold text-rose-700 tabular-nums";
+                    }
+                }
+
                 progressBarFill.style.width = `${remainingFullRatio * 100}%`;
 
                 // Posición de la rayita de ahorro en meta / presupuestoGeneral
@@ -1945,8 +2094,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         if (progressSavingsMarkerLine) {
                             progressSavingsMarkerLine.style.backgroundColor = isOverLimitOrExhausted ? '#E11D48' : '#4B5563';
                         }
-
-                        // Ancho de la banda de reserva: mismo clamp que el marcador
                         if (progressSavingsBand) {
                             if (hasSavings && !isOverLimitOrExhausted) {
                                 progressSavingsBand.style.width = `${Math.min(remainingFullRatio * 100, markerPct)}%`;
@@ -1955,8 +2102,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 progressSavingsBand.classList.add('hidden');
                             }
                         }
-
-                        // Zona de ahorro invadida
                         if (progressSavingsZoneTint) {
                             if (isSavingsInvaded && !isTankExhausted) {
                                 progressSavingsZoneTint.style.width = `${markerPct}%`;
@@ -1972,15 +2117,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     }
                 }
 
-                // Color del carril al agotarse
                 if (progressTrack) {
-                    if (isTankExhausted) {
-                        progressTrack.className = "relative w-full bg-rose-100 ring-1 ring-inset ring-rose-300 rounded-full h-3 overflow-hidden transition-all duration-500";
-                    } else {
-                        progressTrack.className = "relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3 overflow-hidden transition-all duration-500";
-                    }
+                    progressTrack.className = isTankExhausted
+                        ? "relative w-full bg-rose-100 ring-1 ring-inset ring-rose-300 rounded-full h-3 overflow-hidden transition-all duration-500"
+                        : "relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3 overflow-hidden transition-all duration-500";
                 }
-
                 if (isOverLimitOrExhausted) {
                     progressBarFill.className = "relative z-[5] bg-rose-600 h-3 rounded-full transition-all duration-500";
                 } else if (isCaution) {
@@ -1989,13 +2130,192 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     progressBarFill.className = "relative z-[5] bg-emerald-600 h-3 rounded-full transition-all duration-500";
                 }
             } else {
-                if (progressTitleLabel) progressTitleLabel.textContent = "Ritmo de gasto mensual";
+                if (progressTitleLabel) progressTitleLabel.textContent = "🔋 Presupuesto general";
+                if (batterySpentRatio) batterySpentRatio.textContent = `${formatMoney(effectiveSpent, displayCurrency)} · Sin límite`;
+                if (batterySavingsLabel) batterySavingsLabel.classList.add('hidden');
+                if (cardDailyPace) {
+                    cardDailyPace.textContent = "Define un presupuesto mensual";
+                    cardDailyPace.className = "font-medium text-slate-400";
+                }
                 progressBarFill.style.width = "0%";
                 if (progressSavingsMarker) progressSavingsMarker.classList.add('hidden');
                 if (progressSavingsBand) progressSavingsBand.classList.add('hidden');
                 if (progressSavingsZoneTint) progressSavingsZoneTint.classList.add('hidden');
                 if (progressTrack) progressTrack.className = "relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3 overflow-hidden transition-all duration-500";
             }
+
+            // Evolución Diaria (Gráfico SVG interactivo en paridad con DailyEvolutionCard)
+            renderDailyEvolution({
+                displayCurrency,
+                effectiveSpent,
+                targetBudget,
+                hasBudget,
+                diasTotalesMes,
+                diaActual,
+                isCurrentMonth,
+                isPastMonth,
+            });
+        };
+
+        const renderDailyEvolution = ({
+            displayCurrency,
+            effectiveSpent,
+            targetBudget,
+            hasBudget,
+            diasTotalesMes,
+            diaActual,
+            isCurrentMonth,
+            isPastMonth,
+        }) => {
+            if (!dailyEvolutionChart) return;
+            const maxDia = isCurrentMonth ? Math.min(Math.max(1, diaActual), diasTotalesMes) : (isPastMonth ? diasTotalesMes : 1);
+
+            const gastosPorDia = {};
+            const usdRateFallback = liveRates.usd > 0 ? liveRates.usd : 1.0;
+            const eurRateFallback = liveRates.eur > 0 ? liveRates.eur : usdRateFallback;
+
+            currentGastos.forEach((g) => {
+                const rawFecha = String(g.fecha || '').slice(0, 10);
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rawFecha);
+                if (!m) return;
+                const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+                if (y !== selectedYear || mo !== selectedMonth) return;
+
+                const totalUsd = Number(g.total_usd || 0) / 100.0;
+                const totalOrig = Number(g.total_original || 0) / 100.0;
+                const moneda = (g.moneda || 'USD').toUpperCase();
+                const tasa = Number(g.tasa_cambio || 0) > 0 ? Number(g.tasa_cambio) : usdRateFallback;
+                const vesVal = moneda === 'VES' ? totalOrig : (totalUsd * tasa);
+
+                let monto = totalUsd;
+                if (displayCurrency === 'VES') {
+                    monto = vesVal;
+                } else if (displayCurrency === 'USDT') {
+                    if (g.total_usdt !== undefined && g.total_usdt !== null) {
+                        monto = Number(g.total_usdt || 0) / 100.0;
+                    } else if (moneda === 'USD') {
+                        monto = totalUsd;
+                    } else {
+                        const tUsdt = Number(g.tasa_usdt || 0) > 0 ? Number(g.tasa_usdt) : (liveRates.usdt > 0 ? liveRates.usdt : 0);
+                        monto = tUsdt > 0 ? (vesVal / tUsdt) : totalUsd;
+                    }
+                } else if (displayCurrency === 'EUR') {
+                    if (g.total_eur !== undefined && g.total_eur !== null) {
+                        monto = Number(g.total_eur || 0) / 100.0;
+                    } else if (moneda === 'EUR') {
+                        monto = totalOrig;
+                    } else {
+                        const tEur = Number(g.tasa_eur || 0) > 0 ? Number(g.tasa_eur) : eurRateFallback;
+                        monto = tEur > 0 ? (vesVal / tEur) : totalUsd;
+                    }
+                }
+                gastosPorDia[d] = (gastosPorDia[d] || 0) + monto;
+            });
+
+            const points = [];
+            let running = 0;
+            for (let d = 1; d <= maxDia; d++) {
+                running += (gastosPorDia[d] || 0);
+                points.push({ d, v: running });
+            }
+
+            const gastoActual = effectiveSpent > 0 ? effectiveSpent : running;
+            const showIdeal = hasBudget && targetBudget > 0;
+            const isExceeded = showIdeal && gastoActual > targetBudget;
+            const ritmoEsperado = showIdeal ? (targetBudget / diasTotalesMes) * maxDia : 0;
+            const isOverRhythm = showIdeal && gastoActual > ritmoEsperado;
+
+            let sub = 'Gasto acumulado día a día';
+            if (showIdeal) {
+                if (isPastMonth) {
+                    sub = isExceeded ? 'Cerró por encima del límite presupuestado' : 'Cerró dentro del límite presupuestado';
+                } else if (isExceeded) {
+                    sub = 'Has superado el límite total del mes';
+                } else if (isOverRhythm) {
+                    sub = 'Vas por encima del ritmo límite esperado';
+                } else {
+                    sub = 'Vas por debajo del ritmo límite esperado';
+                }
+            } else if (isPastMonth) {
+                sub = 'Evolución final del gasto en el mes';
+            }
+
+            if (dailyEvolutionSubtitle) dailyEvolutionSubtitle.textContent = sub;
+            const defaultReadout = `Día ${maxDia}: ${formatMoney(gastoActual, displayCurrency)}`;
+            if (dailyEvolutionReadout) dailyEvolutionReadout.textContent = defaultReadout;
+
+            const lineColor = isExceeded ? '#EF4444' : '#1E293B';
+            const areaColor = isExceeded ? 'rgba(239, 68, 68, 0.08)' : 'rgba(30, 41, 59, 0.06)';
+            if (dailyEvolutionActualSwatch) {
+                dailyEvolutionActualSwatch.style.backgroundColor = lineColor;
+            }
+            if (dailyEvolutionLegend) {
+                if (showIdeal) {
+                    dailyEvolutionLegend.classList.remove('hidden');
+                    dailyEvolutionLegend.classList.add('flex');
+                    if (dailyEvolutionLimitLabel) {
+                        dailyEvolutionLimitLabel.textContent = `Ritmo límite (${formatMoney(targetBudget, displayCurrency)})`;
+                    }
+                } else {
+                    dailyEvolutionLegend.classList.add('hidden');
+                    dailyEvolutionLegend.classList.remove('flex');
+                }
+            }
+
+            const W = 500, H = 115, padL = 10, padR = 12, padT = 10, padB = 20;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+            const maxY = Math.max(showIdeal ? targetBudget : 0, gastoActual, 10) * 1.12;
+            const xOf = (day) => padL + ((day - 1) / Math.max(1, diasTotalesMes - 1)) * plotW;
+            const yOf = (val) => padT + plotH - (Math.max(0, val) / maxY) * plotH;
+
+            const idealPath = showIdeal
+                ? `<path d="M ${xOf(1).toFixed(1)} ${yOf(0).toFixed(1)} L ${xOf(diasTotalesMes).toFixed(1)} ${yOf(targetBudget).toFixed(1)}" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="5 5" />`
+                : '';
+
+            const coords = points.map((p) => `${xOf(p.d).toFixed(1)},${yOf(p.v).toFixed(1)}`);
+            const linePath = points.length > 0 ? `M ${coords.join(' L ')}` : `M ${xOf(1).toFixed(1)},${yOf(0).toFixed(1)}`;
+            const lastPt = points[points.length - 1] || { d: 1, v: 0 };
+            const areaPath = `${linePath} L ${xOf(lastPt.d).toFixed(1)},${yOf(0).toFixed(1)} L ${xOf(1).toFixed(1)},${yOf(0).toFixed(1)} Z`;
+
+            const gridY = [maxY / 3, (maxY * 2) / 3, showIdeal ? targetBudget : maxY * 0.9];
+            const xTicks = [];
+            for (let d = 1; d <= diasTotalesMes; d++) {
+                const esMultiplo5NoColisionante = (d % 5 === 0) && (diasTotalesMes - d > 1);
+                if (d === 1 || esMultiplo5NoColisionante || d === diasTotalesMes) xTicks.push(d);
+            }
+
+            const hoverCircles = points.map((p) => {
+                const idealAtDay = showIdeal ? (targetBudget / diasTotalesMes) * p.d : 0;
+                return `<circle cx="${xOf(p.d).toFixed(1)}" cy="${yOf(p.v).toFixed(1)}" r="8" fill="transparent" class="evo-hover-spot cursor-pointer" data-day="${p.d}" data-val="${p.v}" data-ideal="${idealAtDay}" />`;
+            }).join('');
+
+            dailyEvolutionChart.innerHTML = `
+                <svg viewBox="0 0 ${W} ${H}" class="w-full h-28 select-none overflow-visible" role="img" aria-label="Gráfico de evolución diaria del gasto">
+                    ${gridY.map((gy) => `<line x1="${padL}" y1="${yOf(gy).toFixed(1)}" x2="${W - padR}" y2="${yOf(gy).toFixed(1)}" stroke="#E5E7EB" stroke-dasharray="3 3" stroke-width="1" />`).join('')}
+                    ${idealPath}
+                    <path d="${areaPath}" fill="${areaColor}" />
+                    <path d="${linePath}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="${xOf(lastPt.d).toFixed(1)}" cy="${yOf(lastPt.v).toFixed(1)}" r="4.8" fill="${lineColor}" stroke="#FFFFFF" stroke-width="2" />
+                    ${hoverCircles}
+                    ${xTicks.map((d) => `<text x="${xOf(d).toFixed(1)}" y="${H - 3}" text-anchor="middle" fill="#6B7280" font-size="11" font-weight="500">d${d}</text>`).join('')}
+                </svg>
+            `;
+
+            dailyEvolutionChart.querySelectorAll('.evo-hover-spot').forEach((spot) => {
+                spot.addEventListener('mouseenter', () => {
+                    if (!dailyEvolutionReadout) return;
+                    const day = Number(spot.getAttribute('data-day'));
+                    const val = Number(spot.getAttribute('data-val'));
+                    const ideal = Number(spot.getAttribute('data-ideal'));
+                    dailyEvolutionReadout.textContent = showIdeal
+                        ? `Día ${day}: ${formatMoney(val, displayCurrency)} (Ideal: ${formatMoney(ideal, displayCurrency)})`
+                        : `Día ${day}: ${formatMoney(val, displayCurrency)}`;
+                });
+                spot.addEventListener('mouseleave', () => {
+                    if (dailyEvolutionReadout) dailyEvolutionReadout.textContent = defaultReadout;
+                });
+            });
         };
 
         // Renderizado de Categorías (Paridad con DatabaseHelper.getCategoryTotals)
@@ -2198,124 +2518,151 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     }
                 }
 
+                const isOtrosMarker = (raw) => {
+                    const c = String(raw || '').replace(/\s*\(\s*[EeGg]\s*\)\s*$/g, '').trim().toLowerCase();
+                    return c === 'otros artículos' || c === 'otros articulos';
+                };
+                const isSingleItem = items.length === 1;
+                const singleItemInline = isSingleItem ? (() => {
+                    const it = items[0];
+                    const cleanDesc = String(it.descripcion || '').replace(/\s*\(\s*[EeGg]\s*\)\s*$/g, '').trim();
+                    if (!cleanDesc || isOtrosMarker(cleanDesc)) return '';
+                    const cant = Number(it.cantidad || 1);
+                    const cantStr = Number.isInteger(cant) ? cant.toString() : cant.toFixed(2);
+                    return cant > 1 ? `${cantStr}x ${cleanDesc}` : cleanDesc;
+                })() : '';
+
+                const hasExpandableItems = items.length > 1;
+                const hasOtrosMarker = items.some((it) => isOtrosMarker(it.descripcion));
+                const namedCount = items.filter((it) => !isOtrosMarker(it.descripcion)).length;
+                const summaryLabel = hasOtrosMarker
+                    ? (namedCount === 0 ? 'Otros artículos' : `${namedCount} art. + otros`)
+                    : `${items.length} productos`;
+
+                const hasExpenseTotal = totalOrig > 0 || totalUsd > 0;
+                const allItemsUnpriced = hasExpenseTotal && items.every((it) => Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0);
+                const someItemsUnpriced = hasExpenseTotal && !allItemsUnpriced && items.some((it) => Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0);
+                const unpricedNote = allItemsUnpriced
+                    ? 'Solo se registró el total general'
+                    : (someItemsUnpriced ? 'Algunos artículos sin precio individual' : '');
+
                 const card = document.createElement('div');
-                card.className = "p-4 rounded-xl border border-slate-200 hover:border-slate-300 bg-white transition-all";
+                card.className = "py-2.5 px-2 -mx-2 rounded-xl hover:bg-slate-50 relative transition-colors";
                 card.innerHTML = `
-                    <div class="flex justify-between items-start gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-lg flex-shrink-0">
-                                ${escapeHtml(icon)}
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-base flex-shrink-0">
+                            ${escapeHtml(icon)}
+                        </div>
+                        <div class="min-w-0 flex-1 ${hasExpandableItems ? 'btn-toggle-bill-items cursor-pointer' : ''}">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <h4 class="font-bold text-sm text-slate-900 leading-snug truncate">${escapeHtml(gasto.comercio || 'Comercio')}</h4>
+                                ${singleItemInline ? `<span class="hidden sm:inline text-xs text-slate-400 truncate">· ${escapeHtml(singleItemInline)}</span>` : ''}
+                                ${hasExpandableItems ? `<span class="text-[11px] font-semibold text-slate-500 shrink-0">· ${escapeHtml(summaryLabel)} <span class="bill-chevron inline-block text-[9px] transition-transform">▼</span></span>` : ''}
                             </div>
-                            <div>
-                                <h4 class="font-bold text-sm text-slate-900 leading-snug">${escapeHtml(gasto.comercio || 'Comercio')}</h4>
-                                <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-400">
-                                    <span>${escapeHtml(gasto.fecha || '')}</span>
-                                    <span>•</span>
-                                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium text-[10px]">${escapeHtml(catNorm)}</span>
-                                </div>
-                                ${gasto.notas ? `<p class="text-[11px] text-slate-500 mt-1">${escapeHtml(gasto.notas)}</p>` : ''}
+                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
+                                <span>${escapeHtml(gasto.fecha || '')}</span>
+                                <span>•</span>
+                                <span class="text-slate-500 font-medium">${escapeHtml(catNorm)}</span>
+                                ${gasto.notas ? `<span>•</span><span class="truncate max-w-[180px] text-slate-500">${escapeHtml(gasto.notas)}</span>` : ''}
                             </div>
                         </div>
                         <div class="text-right flex-shrink-0">
-                            <span class="font-bold text-base text-slate-900 block">${escapeHtml(formatMoney(targetTotalLens, displayCurrency))}</span>
-                            <span class="text-xs text-slate-400 block">${escapeHtml(secondarySubtext)}</span>
+                            <span class="font-bold text-sm text-slate-900 block tabular-nums">${escapeHtml(formatMoney(targetTotalLens, displayCurrency))}</span>
+                            <span class="text-[10px] text-slate-400 block tabular-nums hidden sm:block">${escapeHtml(secondarySubtext)}</span>
+                        </div>
+                        <div class="relative flex-shrink-0">
+                            <button type="button" class="btn-bill-menu w-8 h-8 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 flex items-center justify-center font-bold cursor-pointer" aria-label="Acciones de factura" title="Opciones">⋮</button>
+                            <div class="bill-menu-popover hidden absolute right-0 top-9 z-30 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-xs font-semibold">
+                                <button type="button" class="btn-edit-expense w-full text-left px-3 py-2 text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer" data-id="${escapeHtml(gasto.id)}">
+                                    <span>✏️</span><span>Editar</span>
+                                </button>
+                                <button type="button" class="btn-duplicate-expense w-full text-left px-3 py-2 text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer" data-id="${escapeHtml(gasto.id)}">
+                                    <span>⧉</span><span>Duplicar</span>
+                                </button>
+                                <button type="button" class="btn-delete-expense w-full text-left px-3 py-2 text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer" data-id="${escapeHtml(gasto.id)}">
+                                    <span>🗑</span><span>Eliminar factura</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    ${items.length > 0 ? (() => {
-                        const isOtrosMarker = (raw) => {
-                            const c = String(raw || '').replace(/\s*\(\s*[EeGg]\s*\)\s*$/g, '').trim().toLowerCase();
-                            return c === 'otros artículos' || c === 'otros articulos';
-                        };
-                        const hasOtrosMarker = items.some((it) => isOtrosMarker(it.descripcion));
-                        const namedCount = items.filter((it) => !isOtrosMarker(it.descripcion)).length;
-                        const summaryLabel = hasOtrosMarker
-                            ? (namedCount === 0 ? 'Ver Otros artículos' : `Ver ${namedCount} artículo${namedCount > 1 ? 's' : ''} + otros`)
-                            : `Ver ${items.length} producto${items.length > 1 ? 's' : ''}`;
-                        const hasExpenseTotal = totalOrig > 0 || totalUsd > 0;
-                        const allItemsUnpriced = hasExpenseTotal && items.every((it) => Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0);
-                        const someItemsUnpriced = hasExpenseTotal && !allItemsUnpriced && items.some((it) => Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0);
-                        const unpricedNote = allItemsUnpriced
-                            ? 'Solo se registró el total general'
-                            : (someItemsUnpriced ? 'Algunos artículos sin precio individual' : '');
+                    ${hasExpandableItems ? `
+                    <div class="bill-items-panel hidden mt-2 ml-12 pl-3 border-l-2 border-[#FACC15] space-y-1 text-slate-600">
+                        ${unpricedNote ? `<div class="px-2.5 py-1.5 mb-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-500 font-medium">${escapeHtml(unpricedNote)}</div>` : ''}
+                        ${items.map(it => {
+                            const isItemUnpriced = hasExpenseTotal && Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0;
+                            const itTotal = (Number(it.total || 0) / 100.0);
+                            const ratio = totalOrig > 0 ? (itTotal / totalOrig) : 0;
+                            const itAmountLens = ratio > 0 ? (targetTotalLens * ratio) : itTotal;
+                            const itAmountUsd = ratio > 0 ? (totalUsd * ratio) : (moneda === 'VES' ? (tasa > 0 ? itTotal / tasa : itTotal) : itTotal);
+                            const itAmountVes = moneda === 'VES' ? itTotal : (itAmountUsd * tasa);
 
-                        return `
-                        <div class="mt-3 pt-3 border-t border-slate-100">
-                            <details class="text-xs group">
-                                <summary class="cursor-pointer font-semibold text-slate-600 hover:text-slate-900 flex items-center justify-between">
-                                    <span>${escapeHtml(summaryLabel)}</span>
-                                    <span class="text-[10px] text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-                                </summary>
-                                <div class="mt-2 space-y-1.5 pl-2 border-l-2 border-slate-100 text-slate-600">
-                                    ${unpricedNote ? `<div class="px-2.5 py-1.5 mb-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-500 font-medium">${escapeHtml(unpricedNote)}</div>` : ''}
-                                    ${items.map(it => {
-                                        const isItemUnpriced = hasExpenseTotal && Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0;
-                                        const itTotal = (Number(it.total || 0) / 100.0);
-                                        const ratio = totalOrig > 0 ? (itTotal / totalOrig) : 0;
-                                        const itAmountLens = ratio > 0 ? (targetTotalLens * ratio) : itTotal;
-                                        const itAmountUsd = ratio > 0 ? (totalUsd * ratio) : (moneda === 'VES' ? (tasa > 0 ? itTotal / tasa : itTotal) : itTotal);
-                                        const itAmountVes = moneda === 'VES' ? itTotal : (itAmountUsd * tasa);
+                            const isVesLens = displayCurrency === 'VES';
+                            const itSecAmount = isVesLens ? itAmountUsd : itAmountVes;
+                            const itSecCurrency = isVesLens ? 'USD' : 'VES';
 
-                                        const isVesLens = displayCurrency === 'VES';
-                                        const itSecAmount = isVesLens ? itAmountUsd : itAmountVes;
-                                        const itSecCurrency = isVesLens ? 'USD' : 'VES';
+                            const cleanDesc = String(it.descripcion || 'Producto').replace(/\s*\(\s*[EeGg]\s*\)\s*$/g, '').trim() || 'Producto';
+                            const isOtherMarker = isOtrosMarker(cleanDesc);
+                            const cant = Number(it.cantidad || 1);
+                            const cantStr = Number.isInteger(cant) ? cant.toString() : cant.toFixed(2);
 
-                                        const cleanDesc = String(it.descripcion || 'Producto').replace(/\s*\(\s*[EeGg]\s*\)\s*$/g, '').trim() || 'Producto';
-                                        const isOtherMarker = isOtrosMarker(cleanDesc);
-                                        const cant = Number(it.cantidad || 1);
-                                        const cantStr = Number.isInteger(cant) ? cant.toString() : cant.toFixed(2);
+                            let unitSubtext = '';
+                            if (cant > 1 && !isItemUnpriced) {
+                                const unitLens = itAmountLens / cant;
+                                const unitSec = itSecAmount / cant;
+                                unitSubtext = `${cantStr}x a ${formatMoney(unitLens, displayCurrency)} (${formatMoney(unitSec, itSecCurrency)}) c/u`;
+                            }
 
-                                        let unitSubtext = '';
-                                        if (cant > 1 && !isItemUnpriced) {
-                                            const unitLens = itAmountLens / cant;
-                                            const unitSec = itSecAmount / cant;
-                                            unitSubtext = `${cantStr}x a ${formatMoney(unitLens, displayCurrency)} (${formatMoney(unitSec, itSecCurrency)}) c/u`;
-                                        }
+                            const labelHtml = isOtherMarker
+                                ? `<div class="truncate text-xs text-slate-500 italic font-medium">${escapeHtml(cleanDesc)}</div>`
+                                : `<div class="truncate text-xs text-slate-700 font-medium">${cantStr}x ${escapeHtml(cleanDesc)}</div>`;
 
-                                        const labelHtml = isOtherMarker
-                                            ? `<div class="truncate text-xs text-slate-500 italic font-medium">${escapeHtml(cleanDesc)}</div>`
-                                            : `<div class="truncate text-xs text-slate-700 font-medium">${cantStr}x ${escapeHtml(cleanDesc)}</div>`;
+                            const rightHtml = allItemsUnpriced
+                                ? ''
+                                : (isItemUnpriced
+                                    ? `<div class="text-right flex-shrink-0"><span class="text-[11px] font-medium text-slate-400">Sin precio</span></div>`
+                                    : `<div class="text-right flex-shrink-0">
+                                        <span class="font-mono font-semibold text-xs text-slate-800 block">${escapeHtml(formatMoney(itAmountLens, displayCurrency))}</span>
+                                        <span class="font-mono text-[10px] text-slate-400 block">${escapeHtml(formatMoney(itSecAmount, itSecCurrency))}</span>
+                                    </div>`);
 
-                                        const rightHtml = allItemsUnpriced
-                                            ? ''
-                                            : (isItemUnpriced
-                                                ? `<div class="text-right flex-shrink-0"><span class="text-[11px] font-medium text-slate-400">Sin precio</span></div>`
-                                                : `<div class="text-right flex-shrink-0">
-                                                    <span class="font-mono font-semibold text-xs text-slate-800 block">${escapeHtml(formatMoney(itAmountLens, displayCurrency))}</span>
-                                                    <span class="font-mono text-[10px] text-slate-400 block">${escapeHtml(formatMoney(itSecAmount, itSecCurrency))}</span>
-                                                </div>`);
-
-                                        return `
-                                            <div class="flex justify-between items-center py-1 gap-2">
-                                                <div class="min-w-0 pr-2">
-                                                    ${labelHtml}
-                                                    ${unitSubtext ? `<div class="text-[10px] text-slate-400 font-medium">${escapeHtml(unitSubtext)}</div>` : ''}
-                                                </div>
-                                                ${rightHtml}
-                                            </div>
-                                        `;
-                                    }).join('')}
+                            return `
+                                <div class="flex justify-between items-center py-0.5 gap-2">
+                                    <div class="min-w-0 pr-2">
+                                        ${labelHtml}
+                                        ${unitSubtext ? `<div class="text-[10px] text-slate-400 font-medium">${escapeHtml(unitSubtext)}</div>` : ''}
+                                    </div>
+                                    ${rightHtml}
                                 </div>
-                            </details>
-                        </div>
-                        `;
-                    })() : ''}
-
-                    <div class="mt-3 pt-2 border-t border-slate-100 flex justify-end gap-3">
-                        <button class="btn-edit-expense text-[11px] font-semibold text-slate-500 hover:text-slate-900 transition-colors flex items-center gap-1" data-id="${escapeHtml(gasto.id)}">
-                            ✏️ Editar
-                        </button>
-                        <button class="btn-duplicate-expense text-[11px] font-semibold text-slate-600 hover:text-slate-900 transition-colors flex items-center gap-1" data-id="${escapeHtml(gasto.id)}">
-                            ⧉ Duplicar
-                        </button>
-                        <button class="btn-delete-expense text-[11px] font-semibold text-slate-400 hover:text-rose-600 transition-colors" data-id="${escapeHtml(gasto.id)}">
-                            Eliminar factura
-                        </button>
+                            `;
+                        }).join('')}
                     </div>
+                    ` : ''}
                 `;
+
+                // Desplegar/contraer artículos cuando hay > 1
+                card.querySelector('.btn-toggle-bill-items')?.addEventListener('click', () => {
+                    const panel = card.querySelector('.bill-items-panel');
+                    const chev = card.querySelector('.bill-chevron');
+                    if (panel) {
+                        const hidden = panel.classList.toggle('hidden');
+                        if (chev) chev.style.transform = hidden ? 'rotate(0deg)' : 'rotate(180deg)';
+                    }
+                });
+
+                // Menú ⋮
+                card.querySelector('.btn-bill-menu')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const pop = card.querySelector('.bill-menu-popover');
+                    const wasHidden = pop?.classList.contains('hidden');
+                    document.querySelectorAll('.bill-menu-popover').forEach((p) => p.classList.add('hidden'));
+                    if (wasHidden) pop?.classList.remove('hidden');
+                });
 
                 // Listener para editar
                 card.querySelector('.btn-edit-expense')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    card.querySelector('.bill-menu-popover')?.classList.add('hidden');
                     const id = (e.currentTarget).getAttribute('data-id');
                     const targetGasto = currentGastos.find(g => g.id === id);
                     if (targetGasto) {
@@ -2325,6 +2672,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
                 // Listener para duplicar (UX-21)
                 card.querySelector('.btn-duplicate-expense')?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    card.querySelector('.bill-menu-popover')?.classList.add('hidden');
                     const id = (e.currentTarget).getAttribute('data-id');
                     const targetGasto = currentGastos.find(g => g.id === id);
                     if (targetGasto) {
@@ -2338,6 +2687,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
                 // Listener para eliminar
                 card.querySelector('.btn-delete-expense')?.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    card.querySelector('.bill-menu-popover')?.classList.add('hidden');
                     const id = (e.currentTarget).getAttribute('data-id');
                     if (confirm("¿Deseas descartar esta factura? Se eliminará de tu cuenta y se sincronizará con tu teléfono.")) {
                         try {
@@ -2356,6 +2707,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 billsList.appendChild(card);
             });
         };
+
+        document.addEventListener('click', (e) => {
+            if (!e.target?.closest?.('.bill-menu-popover') && !e.target?.closest?.('.btn-bill-menu')) {
+                document.querySelectorAll('.bill-menu-popover').forEach((p) => p.classList.add('hidden'));
+            }
+        });
 
         searchBills?.addEventListener('input', (e) => {
             renderBills(e.target.value);
@@ -5074,7 +5431,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             }
 
             habitStreakCardEl.innerHTML = `
-                <div class="space-y-3">
+                <div class="space-y-3 h-full flex flex-col justify-between">
                     <!-- Fila 1: Racha + Progreso + Acción -->
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                         <div class="flex items-center gap-3 min-w-0">
@@ -5084,16 +5441,16 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <button id="btn-web-open-habits-pill" type="button" class="text-sm font-extrabold text-slate-900 hover:underline truncate tabular-nums cursor-pointer">${escapeHtml(streakHeadline)}</button>
-                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold tabular-nums ${hasFreezes ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-100 border-slate-200 text-slate-500'}" title="Streak Freezes disponibles">
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold tabular-nums ${hasFreezes ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-100 border-slate-200 text-slate-500'}" title="Protectores de racha: cubren un día que olvides registrar. Ganas 1 cada 7 días seguidos.">
                                         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                        ${snap.freezesDisponibles}/${MAX_FREEZES}
+                                        ${snap.freezesDisponibles}/${MAX_FREEZES} protectores
                                     </span>
                                 </div>
                                 <div class="flex items-center gap-2 mt-1">
                                     <div class="w-24 sm:w-28 h-1.5 rounded-full bg-slate-200 overflow-hidden">
                                         <div class="h-full rounded-full bg-[#FACC15] transition-all duration-300" style="width: ${progressPct}%;"></div>
                                     </div>
-                                    <span class="text-[11px] font-bold text-slate-500 tabular-nums">${streak}/${snap.siguienteHito}</span>
+                                    <span class="text-[11px] font-semibold text-slate-500 tabular-nums">Meta ${snap.siguienteHito}d (${snap.diasParaSiguienteHito === 0 ? 'lograda' : `faltan ${snap.diasParaSiguienteHito}`})</span>
                                 </div>
                             </div>
                         </div>
@@ -5103,8 +5460,21 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
                     <!-- Fila 2: Ventana móvil de 7 días -->
                     <div class="grid grid-cols-7 gap-1 pt-0.5">${stripHtml}</div>
+
+                    <!-- Fila 3: Leyenda compacta -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded-full bg-[#FBF18F] border border-[#FACC15] inline-flex items-center justify-center text-[9px] text-slate-900 font-bold">✓</span>Con gasto</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded-full bg-emerald-50 border border-emerald-600 inline-flex items-center justify-center text-[8px]">👍</span>Sin gastos</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-blue-50 border border-blue-500 inline-flex items-center justify-center text-[8px]">🛡</span>Protegido</span>
+                        </div>
+                        <button id="btn-web-open-habits-legend" type="button" class="text-[11px] font-bold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer">Historial →</button>
+                    </div>
                 </div>
             `;
+
+            document.getElementById('btn-web-open-habits-legend')?.addEventListener('click', openHabitsModal);
+            applyPanelLayoutPreferences?.();
 
             document.getElementById('btn-web-open-habits-header')?.addEventListener('click', openHabitsModal);
             document.getElementById('btn-web-open-habits-pill')?.addEventListener('click', openHabitsModal);
@@ -5302,6 +5672,197 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 closeChatDrawer();
             }
         });
+
+        // =========================================================================
+        // PERSONALIZACIÓN DEL PANEL (Reordenar cards por fila + visibilidad local)
+        // =========================================================================
+        const PANEL_LAYOUT_STORAGE_KEY = 'rindemas_panel_layout_v1';
+        const DEFAULT_PANEL_LAYOUT = {
+            kpi: ['spent', 'avail', 'daily', 'savings'],
+            mid: ['evo', 'streak'],
+            bot: ['cats', 'bills'],
+            showEvo: true,
+            showStreak: true,
+        };
+
+        let panelCustomizeMode = false;
+        let panelLayoutState = { ...DEFAULT_PANEL_LAYOUT };
+        let panelDragSrc = null;
+
+        function loadPanelLayoutPreferences() {
+            try {
+                const raw = localStorage.getItem(PANEL_LAYOUT_STORAGE_KEY);
+                if (!raw) return { ...DEFAULT_PANEL_LAYOUT };
+                const parsed = JSON.parse(raw);
+                const validArr = (arr, def) =>
+                    Array.isArray(arr) && arr.length === def.length && def.every((k) => arr.includes(k)) ? [...arr] : [...def];
+                return {
+                    kpi: validArr(parsed.kpi, DEFAULT_PANEL_LAYOUT.kpi),
+                    mid: validArr(parsed.mid, DEFAULT_PANEL_LAYOUT.mid),
+                    bot: validArr(parsed.bot, DEFAULT_PANEL_LAYOUT.bot),
+                    showEvo: typeof parsed.showEvo === 'boolean' ? parsed.showEvo : true,
+                    showStreak: typeof parsed.showStreak === 'boolean' ? parsed.showStreak : true,
+                };
+            } catch (err) {
+                console.warn('No se pudo leer la personalización del panel:', err);
+                return { ...DEFAULT_PANEL_LAYOUT };
+            }
+        }
+
+        function savePanelLayoutPreferences() {
+            try {
+                localStorage.setItem(PANEL_LAYOUT_STORAGE_KEY, JSON.stringify(panelLayoutState));
+            } catch (err) {
+                console.warn('No se pudo guardar la personalización del panel:', err);
+            }
+        }
+
+        function applyContainerOrder(containerId, keys) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            keys.forEach((key) => {
+                const child = container.querySelector(`:scope > [data-panel-key="${key}"]`);
+                if (child) container.appendChild(child);
+            });
+        }
+
+        function applyPanelLayoutPreferences() {
+            applyContainerOrder('panel-kpi-grid', panelLayoutState.kpi);
+            applyContainerOrder('panel-mid-grid', panelLayoutState.mid);
+            applyContainerOrder('panel-bot-grid', panelLayoutState.bot);
+
+            const evoCard = document.getElementById('daily-evolution-card');
+            const streakCard = document.getElementById('habit-streak-card');
+            const midGrid = document.getElementById('panel-mid-grid');
+
+            if (evoCard) evoCard.classList.toggle('hidden', !panelLayoutState.showEvo);
+            if (streakCard) {
+                const shouldShowStreak = panelLayoutState.showStreak && Boolean(currentHabitSnapshot);
+                streakCard.classList.toggle('hidden', !shouldShowStreak);
+            }
+
+            if (midGrid) {
+                const evoVisible = evoCard && !evoCard.classList.contains('hidden');
+                const streakVisible = streakCard && !streakCard.classList.contains('hidden');
+                if (!evoVisible && !streakVisible) {
+                    midGrid.classList.add('hidden');
+                } else {
+                    midGrid.classList.remove('hidden');
+                    midGrid.className = (evoVisible && streakVisible)
+                        ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch'
+                        : 'grid grid-cols-1 gap-4 items-stretch';
+                }
+            }
+
+            const chkEvo = document.getElementById('chk-panel-show-evo');
+            const chkStreak = document.getElementById('chk-panel-show-streak');
+            if (chkEvo) chkEvo.checked = panelLayoutState.showEvo;
+            if (chkStreak) chkStreak.checked = panelLayoutState.showStreak;
+        }
+
+        function setPanelCustomizeMode(active) {
+            panelCustomizeMode = Boolean(active);
+            const banner = document.getElementById('panel-customize-banner');
+            const btn = document.getElementById('btn-toggle-customize-layout');
+            const lbl = document.getElementById('btn-toggle-customize-label');
+            banner?.classList.toggle('hidden', !panelCustomizeMode);
+            if (lbl) lbl.textContent = panelCustomizeMode ? 'Listo' : 'Personalizar';
+            if (btn) {
+                btn.className = panelCustomizeMode
+                    ? 'inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 px-2.5 py-1.5 rounded-xl bg-[#FACC15] border border-amber-400 hover:bg-[#EAB308] transition-all cursor-pointer'
+                    : 'inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer';
+            }
+
+            document.querySelectorAll('[data-panel-group][data-panel-key]').forEach((el) => {
+                el.setAttribute('draggable', panelCustomizeMode ? 'true' : 'false');
+                el.classList.toggle('panel-draggable-active', panelCustomizeMode);
+                el.classList.remove('panel-drag-over');
+            });
+        }
+
+        function initPanelLayoutCustomization() {
+            panelLayoutState = loadPanelLayoutPreferences();
+            applyPanelLayoutPreferences();
+
+            document.getElementById('btn-toggle-customize-layout')?.addEventListener('click', () => {
+                setPanelCustomizeMode(!panelCustomizeMode);
+            });
+            document.getElementById('btn-panel-done-layout')?.addEventListener('click', () => {
+                setPanelCustomizeMode(false);
+            });
+            document.getElementById('btn-panel-reset-layout')?.addEventListener('click', () => {
+                panelLayoutState = {
+                    kpi: [...DEFAULT_PANEL_LAYOUT.kpi],
+                    mid: [...DEFAULT_PANEL_LAYOUT.mid],
+                    bot: [...DEFAULT_PANEL_LAYOUT.bot],
+                    showEvo: true,
+                    showStreak: true,
+                };
+                savePanelLayoutPreferences();
+                applyPanelLayoutPreferences();
+                showPanelToast('Orden del panel restaurado');
+            });
+            document.getElementById('chk-panel-show-evo')?.addEventListener('change', (e) => {
+                panelLayoutState.showEvo = Boolean(e.target.checked);
+                savePanelLayoutPreferences();
+                applyPanelLayoutPreferences();
+            });
+            document.getElementById('chk-panel-show-streak')?.addEventListener('change', (e) => {
+                panelLayoutState.showStreak = Boolean(e.target.checked);
+                savePanelLayoutPreferences();
+                applyPanelLayoutPreferences();
+            });
+
+            document.querySelectorAll('[data-panel-group][data-panel-key]').forEach((el) => {
+                el.addEventListener('dragstart', (e) => {
+                    if (!panelCustomizeMode) {
+                        e.preventDefault();
+                        return;
+                    }
+                    panelDragSrc = {
+                        group: el.getAttribute('data-panel-group'),
+                        key: el.getAttribute('data-panel-key'),
+                    };
+                    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+                });
+                el.addEventListener('dragover', (e) => {
+                    if (!panelCustomizeMode || !panelDragSrc) return;
+                    const g = el.getAttribute('data-panel-group');
+                    const k = el.getAttribute('data-panel-key');
+                    if (g === panelDragSrc.group && k !== panelDragSrc.key) {
+                        e.preventDefault();
+                        el.classList.add('panel-drag-over');
+                    }
+                });
+                el.addEventListener('dragleave', () => {
+                    el.classList.remove('panel-drag-over');
+                });
+                el.addEventListener('drop', (e) => {
+                    el.classList.remove('panel-drag-over');
+                    if (!panelCustomizeMode || !panelDragSrc) return;
+                    const g = el.getAttribute('data-panel-group');
+                    const k = el.getAttribute('data-panel-key');
+                    if (g !== panelDragSrc.group || k === panelDragSrc.key) return;
+                    e.preventDefault();
+                    const list = panelLayoutState[g];
+                    if (!Array.isArray(list)) return;
+                    const idxFrom = list.indexOf(panelDragSrc.key);
+                    const idxTo = list.indexOf(k);
+                    if (idxFrom >= 0 && idxTo >= 0) {
+                        [list[idxFrom], list[idxTo]] = [list[idxTo], list[idxFrom]];
+                        savePanelLayoutPreferences();
+                        applyPanelLayoutPreferences();
+                        showPanelToast('Orden guardado en este navegador');
+                    }
+                });
+                el.addEventListener('dragend', () => {
+                    panelDragSrc = null;
+                    document.querySelectorAll('.panel-drag-over').forEach((n) => n.classList.remove('panel-drag-over'));
+                });
+            });
+        }
+
+        initPanelLayoutCustomization();
 
     </script>
 </body>
