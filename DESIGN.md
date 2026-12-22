@@ -79,8 +79,8 @@ El color amarillo (`AppColors.primaryDark` preferiblemente) queda reservado de f
 
 ### 2.4 Tarjetas de Borrador y Estados Pendientes de Validación (IA)
 Para componentes que representen compras o facturas no confirmadas (`PendingExpenseCard`):
-1. **Fondo y Superficie:** Prohibido usar fondos amarillos planos intensos en la tarjeta completa para evitar fatiga visual cuando hay múltiples facturas en cola. Usar fondo marfil suave cálido (`#FFFDF5`), armónico con `GlobalScanQueueBanner`, con borde ámbar suave (`#FEF08A`, ancho 1.2px).
-2. **Contraste de Estado:** Los badges o textos de advertencia/pendiente DEBEN usar ámbar oscuro (`Color(0xFF92400E)`) sobre pastilla ámbar claro (`Color(0xFFFEF3C7)` o `#FEF9C3`), garantizando contraste WCAG AAA superior a 7:1. Prohibido usar texto o iconos ámbar claro sobre fondos amarillos.
+1. **Fondo y Superficie:** Prohibido usar fondos amarillos planos intensos ni tonos marrones en la tarjeta completa. En cola de borradores (`PendingExpenseCard`) usar marfil suave (`#FFFDF5`, borde `#FEF08A`); en tarjetas interactivas dentro del chat (`ChatExpenseActionCard`) usar superficie neutra (`AppColors.background` `#F9FAFB`, borde `AppColors.border` `#E5E7EB`) o tinte rojo suave (`#FFFBFB`, borde `AppColors.errorBorder`) en borrados.
+2. **Contraste de Estado (Prohibido Marrón):** Prohibido usar tonos marrones o ámbar oscuro (`#92400E`, `#78350F`) en badges o avisos de IA. Los badges de propuesta/selección DEBEN usar amarillo de marca (`AppColors.primaryLight` `#FEF08A`, borde `AppColors.primaryDark` `#FACC15`) con texto negro (`AppColors.textPrimary` `#111827`). Los avisos destructivos o de gasto desactualizado DEBEN usar rojo (`AppColors.errorTint` `#FEE2E2` + `AppColors.errorStrong` `#DC2626`), y los estados aplicados verde (`#D1FAE5` + `AppColors.savingsReserve` `#065F46`).
 3. **Acción Faltante:** Si la factura carece de monto detectado, mostrar un botón interactivo de acción directa con fondo amarillo de marca y texto negro explícito (`Por revisar →`).
 4. **Densidad y Ergonomía:** Mantener padding vertical compacto ($\le 12\text{dp}$, idealmente $11\text{dp}$) y márgenes entre 8dp y 10dp para permitir visualizar múltiples elementos sin scroll excesivo.
 
@@ -300,3 +300,18 @@ Para evitar que la dona se vea miniaturizada o que invada los márgenes de la ta
 4. **Columna de Montos a la Derecha:** Los montos se fijan a la derecha con `SizedBox(width: 58)` en `AppColors.textPrimary` (negro) mediante `FittedBox(alignment: Alignment.centerRight)`.
 5. **Densidad Vertical:** El padding vertical por fila de categoría debe ser de 3px para balancear la altura de las 5 categorías con la altura de la dona sin estirar la tarjeta.
 6. **Monto Secundario en Desgloses Bimonetarios:** En tarjetas con doble divisa (`ExpenseCard`, etc.), el monto secundario (ej. equivalente en Bs. bajo lente divisa) debe ir en gris (`AppColors.textSecondary`) y tamaño reducido, para que no compita jerárquicamente con el monto principal en negro.
+
+---
+
+## 7. Identidad de Marca y Uso del Logotipo (Lockup Oficial)
+
+Para mantener consistencia visual entre la app, la landing (`rindemas.cesarluis.com`), el panel web y las piezas de redes sociales:
+
+1. **Lockup Horizontal Oficial (Fondos Claros):**
+   - **Isotipo:** Cuadrado de esquinas redondeadas (*squircle*) en negro sólido (`#000000` / `#0F172A`) con la **`R`** oficial en amarillo marca (`AppColors.primaryDark` / `#FACC15`).
+   - **Texto de marca:** **`Rinde Más`** en negro negrita (`AppColors.textPrimary` / `#111827`), en *Title Case* (no en mayúsculas sostenidas), ubicado directamente sobre el fondo claro a la derecha del isotipo.
+2. **Fondos Oscuros:** Mantener el isotipo con la `R` en `#FACC15` y colocar el texto **`Rinde Más`** en blanco (`#FFFFFF`), respetando el mismo *Title Case*.
+3. **Usos Prohibidos:**
+   - Encerrar el isotipo y el nombre dentro de una sola pastilla negra (`R RINDE MÁS`).
+   - Usar dos tonos distintos de amarillo entre el icono y el texto de marca.
+   - Escribir `Rinde Más` en amarillo sobre fondos claros o en mayúsculas sostenidas en la firma de marca.

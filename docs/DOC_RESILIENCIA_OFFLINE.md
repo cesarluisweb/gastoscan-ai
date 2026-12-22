@@ -1,7 +1,7 @@
 # Resiliencia Offline y Recuperación Automática
 
-> **Estado:** `Implementada 🔧` (pendiente de CI en verde y validación en dispositivo físico).
-> **Commit / Build:** *(se completa tras CI en verde).*
+> **Estado:** `Completada ✅` *(Validada por César el 22/12/2026; incluida y verificada en CI desde build `769`+)*.
+> **Commit / Build:** `af9d076` (validada en dispositivo sobre builds `769`+).
 
 ## 1. Resumen de cambios
 

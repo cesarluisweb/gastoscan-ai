@@ -21,14 +21,15 @@ description: "Pipeline de CI/CD en GitHub Actions, inyección programática en A
 
 ## 2. Autenticación Nativa y Google Sign-In (Error 10)
 - **Registro Doble de Huellas SHA-1:** Para prevenir el Error 10 de Google Sign-In en Android, deben registrarse obligatoriamente **dos** huellas SHA-1 en el proyecto Firebase (`com.cesarluis.rindemas`):
-  1. La de la clave de subida de producción (`android_template/rindemas.jks`).
+  1. La de la clave de subida activa (inyectada desde los secretos `ANDROID_KEYSTORE_*`, SHA-1 `20:2B:B9:...72:12:5D`).
   2. La de la clave de firma de Google Play (obtenida en Play Console → Integridad de la app → Certificado de la clave de firma).
 - **Client ID Web:** En código Dart, pasar explícitamente `serverClientId: AppConstants.googleWebClientId` al constructor de `GoogleSignIn()`.
 - **Protocolo Seguro de Rotación de Upload Key:** Ante cualquier rotación o sospecha de exposición de la clave de subida:
   1. **Generación local obligatoria:** Generar el nuevo `.jks` y su `.pem` **localmente** con `keytool` fuera del repositorio (nunca en un workflow de GitHub Actions de un repo público) y respaldarlo en un gestor cifrado.
   2. **Limpieza completa en Firebase y `google-services.json`:** Agregar la nueva SHA-1 en `com.cesarluis.rindemas` y `com.cesarluis.rindemas.dev`, **eliminar la SHA-1 comprometida** en todas las apps del proyecto (incluida la legacy `com.gastoscan.ai`), conservar intacta la huella de Play App Signing (`91:41:D4:...`) y descargar/commitear el nuevo `android/app/google-services.json`.
-  3. **Sincronización de 4 secretos y guardas CI:** Actualizar en conjunto los **4 secretos** de GitHub (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`) y las guardas SHA-1/SHA-256 de `.github/workflows/build_apk.yml` **únicamente después** de la hora UTC de activación confirmada por Google Play.
-  4. **Validación pre-producción:** Subir el nuevo `app-release-aab` primero a **Prueba interna** (no Producción) y validar Google Sign-In en `Rinde Más Dev` tras desinstalar la versión Dev firmada con la clave anterior.
+  3. **Verificación activa y sincronización de 4 secretos + guardas CI:** Google Play puede no enviar correo al activarse la clave; tras cumplirse la hora UTC, verificar la huella SHA-256 directamente en *Protegida con Play → Firma de aplicaciones → Clave de subida* y solo entonces actualizar en conjunto los **4 secretos** (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`) y las guardas SHA-1/SHA-256 de `.github/workflows/build_apk.yml`.
+  4. **Validación pre-producción:** Subir el nuevo `app-release-aab` a **Prueba interna** (llegar a *Revisar y confirmar* sin errores ya valida la firma y permite *Descartar versión en borrador* sin publicar) y validar Google Sign-In en `Rinde Más Dev` tras desinstalar la versión Dev anterior.
+  5. **Limpieza post-rotación:** Buscar y eliminar copias locales antiguas de `.jks` fuera del repositorio (ej. `Desktop`, `Documents`) conservando solo el keystore nuevo en respaldo cifrado, y devolver el repositorio a **Privado**.
 
 ## 3. Estrategia de Lanzamiento Web y Eliminación de APK Directo
 - **Canal Principal de Adquisición (Google Play Store):** La app está publicada en Producción desde el 16/12/2026 (`https://play.google.com/store/apps/details?id=com.cesarluis.rindemas`). El botón principal de la landing (`rindemas.cesarluis.com`) apunta directo a Google Play Store y el Canal Oficial de WhatsApp (`channel/0029VbEPwHLDJ6H678QLlN1H`) opera como canal secundario de comunidad.
@@ -51,7 +52,7 @@ description: "Pipeline de CI/CD en GitHub Actions, inyección programática en A
 ## 5. Entorno Paralelo de Pruebas (Rinde Más Dev) y Ciclo de Promoción a Producción
 - **Coexistencia en Dispositivo:** César mantiene instalada permanentemente la app oficial de Google Play (`com.cesarluis.rindemas`, nombre visible *"Rinde Más"*) para cumplir estrictamente el requisito de 14 días continuos de la Prueba Cerrada (y preservar su entorno estable). Queda terminantemente prohibido desinstalar o pisar esa app en su teléfono.
 - **App Paralela para Pruebas:** Para validar cambios de código, César descarga e instala en su teléfono el artefacto **`rindemas-dev-apk`** (`com.cesarluis.rindemas.dev`, nombre visible *"Rinde Más Dev"*). Ambas apps conviven de forma independiente en el mismo dispositivo sin colisión de firmas ni de bases de datos locales SQLite.
-- **Credenciales y Firebase en Dev:** El archivo `android/app/google-services.json` tiene registrado oficialmente el cliente `com.cesarluis.rindemas.dev`. Soporta autenticación anónima, Firestore, Gateway de IA (Cloudflare Worker) y Google Sign-In nativo con la huella SHA-1 de `android_template/rindemas.jks`.
+- **Credenciales y Firebase en Dev:** El archivo `android/app/google-services.json` tiene registrado oficialmente el cliente `com.cesarluis.rindemas.dev`. Soporta autenticación anónima, Firestore, Gateway de IA (Cloudflare Worker) y Google Sign-In nativo con la huella SHA-1 de la clave de subida activa (`ANDROID_KEYSTORE_*`).
 - **Ciclo de Promoción (Dev → Visto Bueno → Play Store):**
   1. Cada push de código a `main` compila en paralelo el paquete oficial para la tienda (`app-release-aab`) y el paquete de pruebas (`rindemas-dev-apk`). La tarea en `ROADMAP.md` se coloca en `Pendiente de validación 🧪`.
   2. César instala/actualiza **`Rinde Más Dev`** desde el run de GitHub Actions y prueba los cambios en su teléfono.

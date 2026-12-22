@@ -34,4 +34,12 @@ Toda propuesta de contenido audiovisual, guion de redes o anuncio publicitario d
    - **Organización automática:** Clasifica por categorías y calcula la equivalencia Bs/$ sin cuentas manuales.
    - **Asistente diario de ahorro:** El asistente integrado te da recomendaciones todos los días para cuidar tu dinero.
 4. **Llamado a la Acción Transparente:**
-   - Todavía no está en Google Play $\rightarrow$ Lista de espera para ser los primeros en descargarla $\rightarrow$ 100% gratis.
+   - Ya disponible en Google Play Store (`https://play.google.com/store/apps/details?id=com.cesarluis.rindemas`) $\rightarrow$ descarga directa en 1 toque $\rightarrow$ 100% gratis. Canal oficial de WhatsApp como comunidad secundaria.
+
+## 4. Protocolo de Publicación en Reddit y Respuesta ante Competidores
+- **Reglas por subreddit (verificadas dic 2026):**
+  - `r/vzla`: No admite lanzamientos de apps en el feed principal (`vzla-ModTeam` redirige a `r/dev_venezuela`; AutoModerator exige karma mínimo). No insistir con posts promocionales allí.
+  - `r/AskVenezuela`: Su Regla 3 prohíbe contenido promocional (*No promocionar*). Publicar únicamente en formato pregunta abierta **sin enlaces ni logo en el cuerpo** (entregar el enlace solo en comentarios cuando un usuario pregunte).
+  - `r/dev_venezuela`: Canal válido para posts técnicos de Flutter/arquitectura/Google Play; si cae en *Reddit's filters*, solicitar aprobación por ModMail sin repostear.
+- **Anti-spam y horarios:** Prohibido publicar el mismo enlace de Play Store en varios subreddits dentro de 24 h (activa *Reddit's filters*). Publicar siempre en horario pico de Venezuela (**10:00–11:30 a. m.** o **7:00–8:30 p. m. VET**), nunca de madrugada.
+- **Rigor frente a competidores (Rial, Céntimos):** Nunca atribuir carencias a un competidor sin verificarlo antes (ej. Céntimos sí desglosa productos en facturas). Responder con serenidad reconociendo sus méritos y contrastando únicamente los diferenciales comprobados de Rinde Más (dictado por voz, USDT P2P aparte del BCV, presupuesto con meta de ahorro, comparador de precios, lista de compras inteligente, asistente IA, panel web y 0 anuncios).

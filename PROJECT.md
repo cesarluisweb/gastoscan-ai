@@ -62,6 +62,15 @@ La navegación principal (`MainScreen`) se basa en un patrón ergonómico de 4 p
 4. **Despliegue Dinámico (Remote Config):** Arquitectura preparada para modificar cuotas, textos de paywall y parámetros de IA desde la nube sin depender de revisiones demoradas en tiendas de aplicaciones.
 5. **Infraestructura como Activo Permanente:** Los módulos centrales (autenticación anónima/Google, base de datos SQLite con migraciones, cola offline resiliente, orquestación de Gemini y sincronización en Firestore) se diseñan como piezas desacopladas y reutilizables para futuros productos del mismo ecosistema financiero.
 
+## Competencia y Referencias Locales (Venezuela)
+
+| Referencia | Enfoque / Modelo | Fortalezas clave | Diferencial de Rinde Más |
+|---|---|---|---|
+| **Rial** | Finanzas personales y registro de cuentas/transferencias en Venezuela; freemium con cuotas tempranas de escaneo. | Reconocimiento inicial en el nicho venezolano y gestión de movimientos. | Sin conciliación bancaria ni microgestión de cuentas; escaneo básico generoso (anti-patrón Rial, tope de seguridad 50/día). |
+| **Céntimos** (`centimos.app` / `com.whitephoenix.centimos`) | Calculadora BCV + Pago Móvil (P2P/P2C/C2P) + IVA/IGTF + gastos locales con escaneo por productos; Android + iOS; gratis con anuncios y Pro (~$0,99/mes). | Calculadora de comisiones Pago Móvil/IGTF, widget de pantalla de inicio BCV, app nativa iOS y privacidad local. | Dictado por voz para gastos sin factura, tasa **USDT P2P** separada del BCV, presupuesto con meta de ahorro/semáforo, comparador histórico de precios, lista de compras inteligente, asistente IA, panel web y 0 anuncios en lanzamiento. |
+
+---
+
 ## Monetización y Políticas de Plataforma
 - **Cuotas de IA, Subvención Cruzada y Prevención del Anti-patrón Rial:** Prohibido estrangular el escaneo con cuotas mensuales artificialmente bajas (ej. 10 a 15 facturas al mes) en la etapa de lanzamiento. La experiencia local de competidores (caso Rial) demostró que bloquear o limitar tempranamente el escaneo básico genera rechazo y abandono masivo. El escaneo con cámara opera de forma abierta y generosa para el uso cotidiano, protegido exclusivamente por el cerrojo de seguridad anti-abuso de 50 peticiones/día por UID en Cloudflare Gateway (`SEC-13`). El registro manual y el dictado por voz son siempre 100% ilimitados y gratuitos. Con una conversión estimada del 1% al plan Pro ($1,99/mes), el costo de API de 1.000 usuarios queda cubierto.
 - **Publicidad en Tiempos de Espera (Better Ads Standards):** Los anuncios se muestran exclusivamente en puntos de transición naturales (ej. tras guardar exitosamente una factura o durante la pantalla de análisis). Prohibido disparar anuncios al abrir la app o interrumpiendo la captura de fotos.

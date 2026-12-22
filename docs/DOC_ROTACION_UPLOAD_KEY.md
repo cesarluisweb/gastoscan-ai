@@ -1,7 +1,7 @@
 # Procedimiento de Rotación de Upload Key (Google Play)
 
 > **Prioridad:** P0 post-lanzamiento (`REL-05`).
-> **Estado:** **Fase 2 ejecutada el 21/12/2026** (nueva clave activa en Google Play, SHA-1 vieja eliminada en Firebase, `android/app/google-services.json` regenerado, 4 secretos de GitHub y guardas en `build_apk.yml` actualizados). Pendiente: verificar CI en verde, subir AAB a Prueba interna, probar `Rinde Más Dev` y pasar el repo a Privado.
+> **Estado:** `Completada ✅` *(Validada por César el 22/12/2026: CI verde build `775` run `50967576219` SHA `a7ad11a`, nueva clave activa en Google Play, SHA-1 vieja eliminada en Firebase, `android/app/google-services.json` regenerado, 4 secretos de GitHub y guardas en `build_apk.yml` actualizados, AAB probado en Prueba interna, `Rinde Más Dev` validado y repo pasado a Privado).*
 > - **Alias:** `rindemas` (keystore local `rindemas-upload-v2.jks`, fuera del repo).
 > - **SHA-1 nueva:** `20:2B:B9:0F:92:FA:FA:86:8B:B3:0A:32:13:55:C8:EB:A6:72:12:5D` (`202bb90f92fafa868bb30a321355c8eba672125d`)
 > - **SHA-256 nueva:** `EB:52:3B:00:F3:6D:46:33:4B:DA:65:E4:6E:B4:7A:FB:BF:5E:B9:B8:5D:8D:DA:12:28:E7:E9:1A:92:9D:71:D2` (`eb523b00f36d46334bda65e46eb47afbbf5eb9b85d8dda1228e7e91a929d71d2`)

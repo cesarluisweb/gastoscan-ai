@@ -1,6 +1,6 @@
 # Documentación Técnica y Guía de Pruebas: Hábitos Financieros y Rachas Protegidas (`RET-01` — Entrega 1)
 
-- **Estado:** `Pendiente de validación 🧪`
+- **Estado:** `Completada ✅` *(Validada por César el 22/12/2026)*
 - **Build Android verificada en CI:** `build 772` · run `50963975361` · SHA `569c753` (`Compilar APK Android`: `success`)
 - **Despliegue Panel Web verificado en CI:** `build 53` · run `50963975483` · SHA `569c753` (`Desplegar Web (Landing y Panel)`: `success`, `https://rindemas.cesarluis.com/panel` HTTP 200)
 - **Reglas de Firestore verificadas en CI:** `build 20` · run `50963975558` · SHA `569c753` (`Probar Reglas de Firestore (Emulador)`: `success`, `RT-01..RT-35`)

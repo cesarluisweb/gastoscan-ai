@@ -30,6 +30,8 @@ Cumple con las políticas de Google Play (*Valoraciones de los usuarios, reseña
 | Momento en UI | Pestaña `Inicio` sin rutas encima, sin teclado, sin cola de escaneo activa y sin actualización pendiente (2 s) |
 
 ## Guía de pruebas manuales (dispositivo físico)
+- **Commit / Build CI:** `699cc16` · APK build `764` · run `50405784299` (`success`).
+
 1. **Acceso manual en `Más`:**
    - Abre la pestaña **Más** → toca **Soporte y comunidad** ([more_screen.dart:1123](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/screens/more_screen.dart#L1123)).
    - Verifica la fila **Calificar en Google Play** ([more_screen.dart:1399](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/screens/more_screen.dart#L1399)) debajo de **Escribir a soporte** y separada de **Apoyar el proyecto ☕**.

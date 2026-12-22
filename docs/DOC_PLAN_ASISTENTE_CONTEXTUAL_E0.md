@@ -1,6 +1,6 @@
 # Auditoría y Diseño Técnico: Asistente IA Contextual — Etapa 0 (`AI-11`)
 
-> **Estado:** `Pendiente de validación 🧪` (CI en verde: APK build `743` run `45884706786`, Web build `37` run `45884706743`, Reglas build `10` run `45884707429`, SHA `1cc1772`; falta prueba manual de 6 prompts en dispositivo físico por César).  
+> **Estado:** `Pendiente de validación 🧪` (CI en verde: APK build `754` run `47408668984`, SHA `b3b6002` + historial multi-mes/rangos/borrador; Panel Web SHA `caa273f` HTTP 200; Worker `796cec3a`; falta prueba manual en dispositivo físico por César).  
 > **Alcance:** Etapa 0 — Inteligencia financiera local (unificación de señales `AI-08`, coherencia fiscal `AI-06`, contexto temporal determinista, selector de señales y paridad en Worker + Panel Web).  
 > **Etapas posteriores (diseño separado):** Etapa 1 (contexto venezolano estructurado en `insight_inicio` + `Consultar ->`) y Etapa 2 (investigadora asistida con fuentes oficiales fijas + PR, post-Google Play).
 

@@ -54,7 +54,7 @@
 ---
 
 ## 4. Guía de Pruebas en Dispositivo Físico (*Rinde Más Dev*)
-> **Nota:** Actualizar SHA y número de build tras completar CI en verde.
+* **Artefacto a instalar:** `rindemas-dev-apk` del **build 788** (run `51134973465`, SHA `3c81df6`).
 
 ### Caso 1: Acceso desde `Más → Herramientas` y tablero inicial
 1. Abrir *Rinde Más Dev* e ir a la pestaña **Más**.
@@ -85,6 +85,6 @@
 ---
 
 ## 5. Estado de Validación CI
-- **Commit SHA:** *(pendiente de commit/CI)*
-- **Build CI:** *(pendiente de ejecución)*
-- **Estado:** `Implementada 🔧`
+- **Commit SHA:** `3c81df6` (implementación principal en `c41f348`)
+- **Build CI:** `788` (run `51134973465`, workflow `Compilar APK Android`)
+- **Estado:** `Pendiente de validación 🧪` *(esperando visto bueno de César en dispositivo físico)*

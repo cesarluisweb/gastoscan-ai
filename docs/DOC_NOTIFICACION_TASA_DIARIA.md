@@ -1,6 +1,6 @@
 # Notificación Diaria de Tasa de Cambio (RET-02)
 
-> **Estado:** `Pendiente de validación 🧪` (CI en verde: run `45450349971`, build `737`, SHA `47f661f`, `v1.6.0`; Worker desplegado `566a8c79-6efc-4389-bcbc-83773bd67594` con secreto `FIREBASE_SERVICE_ACCOUNT_JSON` cargado y primer envío FCM real confirmado el 25/11/2026 `projects/gastoscan-ai/messages/6137537734076172547` a `anuncios_generales` para cubrir `v1.5.0`; falta confirmación de César en dispositivo).
+> **Estado:** `Completada ✅` *(Validada por César el 22/12/2026; CI en verde: run `45450349971`, build `737`, SHA `47f661f`, `v1.6.0`; Worker en `DAILY_RATES_TOPIC = "tasa_diaria"` desde 18/12/2026 con `FIREBASE_SERVICE_ACCOUNT_JSON` cargado)*.
 
 ## 1. Resumen Ejecutivo
 

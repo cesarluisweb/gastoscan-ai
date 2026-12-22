@@ -389,3 +389,74 @@ Integración del agente de IA de Meta (Muse) con acceso a Instagram y TikTok par
 * **Aplicación en Video:**
   - *Hook:* «¿Cuánto te costó ese examen médico o el repuesto del carro hace 5 meses? Seguro el papel ya se borró».
   - *Demostración:* Escribir o dictar la búsqueda en la app y mostrar el registro exacto al instante.
+
+---
+
+## 15. Lanzamiento Público en Google Play — Post de Victoria en `r/vzla` (18 de Diciembre de 2026)
+
+* **Fecha y hora:** Viernes 18 de diciembre de 2026 (~6:44 p. m. VET).
+* **Canal:** `r/vzla` (Reddit).
+* **Enlace promovido:** Ficha pública oficial en Google Play (`https://play.google.com/store/apps/details?id=com.cesarluis.rindemas`, versión `1.6.0 / 749`, publicada en Producción el 16/12/2026).
+* **Enfoque editorial:** Post de victoria y agradecimiento a la comunidad de `r/vzla` por el feedback previo (privacidad local, IVA y registro sin factura). Título centrado en el control bimonetario en Bs y dólares para Venezuela (evitando anclaje restrictivo en "escanear facturas") y pregunta abierta final sobre funciones deseadas.
+* **Título publicado:** *«Hace unos meses pedí feedback aquí para una app de gastos en Bs y dólares para Venezuela. Hoy finalmente salió en Google Play.»*
+* **Resultado y aprendizaje:** Removido primero por karma mínimo (AutoModerator) y luego redirigido por `vzla-ModTeam` a `r/dev_venezuela` (*«Por favor comparta en el subreddit dedicado a programación y apps: r/dev_venezuela»*). **Regla aprendida:** `r/vzla` no admite lanzamientos de apps en el feed principal; canalizar posts de producto hacia `r/dev_venezuela`, `r/AskVenezuela` (formato pregunta abierta), TikTok/Reels y Canal de WhatsApp.
+* **Siguiente acción planificada:** Publicar post de lanzamiento técnico en `r/dev_venezuela`, post conversacional en `r/AskVenezuela` y activar videos cortos con enlace directo a Google Play.
+
+---
+
+## 16. Señales de Mercado y Análisis de Competencia: Céntimos (`centimos.app`) (19 de Diciembre de 2026)
+
+* **Origen del hallazgo:** Lanzamiento en `r/AskVenezuela` (19/12/2026, 260+ vistas iniciales, 2 descargas confirmadas en comentarios y mención directa de `centimos.app` / `com.whitephoenix.centimos`).
+* **Radiografía de Céntimos (`centimos.app`):**
+  - *Plataformas:* Android (Google Play) + iOS (App Store) + widget de tasa BCV.
+  - *Fortalezas reales:* Tasa BCV (USD/EUR) con notificaciones, calculadora de comisiones de Pago Móvil (P2P/P2C/C2P) + IVA/IGTF, registro local sin acceso a bancos y **escaneo de facturas con desglose por productos**.
+  - *Modelo:* Gratis con anuncios; Céntimos Pro (~$0,99/mes) para quitar anuncios, historial de tasas y escaneos ilimitados.
+* **Diferenciales reales de Rinde Más frente a Céntimos:**
+  1. **Dictado por voz** para gastos informales sin factura (transporte, pago móvil, calle).
+  2. **Tasa USDT P2P** separada de las tasas oficiales BCV.
+  3. **Comparador histórico de precios** entre comercios + **Lista de compras inteligente**.
+  4. **Presupuesto mensual con meta de ahorro** (tanque de saldo disponible y semáforo).
+  5. **Asistente IA conversacional** + **Consejos dinámicos** sobre gastos reales.
+  6. **100 % sin anuncios** en lanzamiento + **Panel Web** para PC/iPhone.
+* **Oportunidades de producto validadas por la comunidad en este hilo:**
+  - Seguimiento de pagos en cuotas / **Cashea** (pedido por `u/Dry-Perspective5204`).
+  - Toggle de **comisión Pago Móvil (0,3%) e IGTF (3%)** dentro de `CurrencyCalculatorScreen`.
+  - **Widget de pantalla de inicio** con tasas BCV y USDT.
+* **Aprendizaje operativo en Reddit:** En `r/AskVenezuela` (Regla 3: *No promocionar*), los posts con enlace directo + miniatura reciben downvotes reflejo; en `r/dev_venezuela`, pegar el mismo enlace en 3 subs en <8 h disparó *Reddit's filters*. En futuros hilos, publicar en horario pico (10:00–11:30 a. m. o 7:00–8:30 p. m. VET) y sin enlaces en el cuerpo.
+
+---
+
+## 17. Serie Tutorial Rinde Más — Plan Final (22 de Diciembre de 2026)
+
+Cada video resuelve un dolor real en los primeros segundos: anuncio orgánico para instalar + tutorial ordenado para quien ya la bajó.
+
+### Canales y Cadencia
+- Un video vertical 9:16 (25–45 s) para **Instagram Reels**, **TikTok** y **YouTube Shorts**.
+- **YouTube:** Rinde Más (`@rindemasapp`), lista «Aprende a usar Rinde Más».
+- **Instagram:** historia destacada «Cómo usar». Cada reel se comparte en historia con sticker de enlace a Google Play (tercio medio) y se guarda en la destacada.
+- **Cadencia:** martes y jueves, 19:00–21:00. Juzgar a las 48 h por descargas, guardados y compartidos.
+
+### Reglas
+- Animación evidente, amarillo/negro/blanco, texto grande, logo real arriba a la izquierda. Sin pastilla «Cómo usarla».
+- Estructura: gancho de dolor 0–2 s, una función paso a paso, cierre «Es gratis en Google Play, el enlace está en mi perfil». Comentario fijado con pregunta abierta.
+- No liderar con «tasa oficial del BCV» ni con trabajar sin conexión. Solo gastos.
+- Ejemplos con sustancia: dos gastos en dos monedas clasificados solos (pasajes + perrocalientes), para que nadie diga «eso lo hago en Keep».
+- No anunciar funciones que no estén en la versión pública. **Pendiente verificar:** manual/duplicar, calculadora con aviso diario, buscador/comparador, lista de compras, racha 7 días, Panel Web.
+
+### Bloque 1 — Registrar sin pereza
+1. **Registro por voz.** Intro: «Anotar en qué se te van los gastos cuando estás en la calle es muy difícil. Con esta app puedes hacerlo dictándolo por voz, como si le mandaras un WhatsApp a un amigo.» Ejemplo: «Dos pasajes de autobús, 60 bolívares, y dos perrocalientes con refresco, 8 dólares» → Transporte Bs 60 y Comida $8 clasificados solos.
+2. **Registro por foto.** «¿Cuánto gastaste de verdad en dólares en esta factura?» Desglose e IVA automático.
+3. **Manual y duplicar.** «Anota tus gastos fijos del mes en 2 toques».
+4. **Presupuesto y semáforo.** «¿Cuánto puedes gastar hoy sin quedarte corto antes de la quincena?»
+
+### Bloque 2 — Sacarle jugo a tus números
+5. **Calculadora y tasa diaria.** «¿Cuánto te cuesta esa compra en Bs, USD y USDT?»
+6. **Análisis y lentes de moneda.** «¿En qué se te fue la quincena este mes?»
+7. **Buscador y comparador de precios.** «¿Cuánto pagaste por ese producto hace 3 meses? El papel ya se borró».
+8. **Asistente IA y consejos.** «Pregúntale a tu app en qué puedes ahorrar este mes».
+
+### Bloque 3 — Hábito, orden y confianza
+9. **Lista de compras.** «Deja de improvisar en el pasillo del supermercado».
+10. **Racha de 7 días.** «Cómo mantener el hábito de anotar gastos sin estrés».
+11. **Privacidad, respaldo y Panel Web.** «Controla tus gastos sin dar claves de banco y véelos en tu PC». Panel: `rindemas.cesarluis.com/panel`, exportar CSV.
+12. **Tour completo (anclado).** «Cómo organizar tus gastos en Venezuela en 2 minutos».
