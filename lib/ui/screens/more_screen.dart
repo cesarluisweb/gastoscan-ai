@@ -27,6 +27,7 @@ import 'shopping_list_screen.dart';
 import 'chat_screen.dart';
 import 'receipt_gallery_screen.dart';
 import 'currency_calculator_screen.dart';
+import 'backup_restore_screen.dart';
 import '../widgets/more/more_rates_card.dart';
 import '../widgets/more/more_tools_grid.dart';
 import '../widgets/currency_lens_dropdown.dart';
@@ -1385,6 +1386,46 @@ class MoreScreenState extends State<MoreScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const Divider(height: 20, color: AppColors.border),
+                      ListTile(
+                        key: const Key('more_menu_backup_restore'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.primaryDark),
+                          ),
+                          child: const Icon(
+                            Icons.archive_outlined,
+                            color: AppColors.textPrimary,
+                            size: 18,
+                          ),
+                        ),
+                        title: const Text(
+                          'Respaldo y restauración (.zip)',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Guarda o recupera todo con tus comprobantes',
+                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                        ),
+                        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const BackupRestoreScreen(),
+                            ),
+                          );
+                        },
                       ),
                       const Divider(height: 20, color: AppColors.border),
                       ListTile(

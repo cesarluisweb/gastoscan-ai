@@ -83,7 +83,15 @@ class BackupZipService {
         _nowProvider = nowProvider ?? DateTime.now,
         _useIsolate = useIsolate;
 
-  static Future<String> _defaultAppVersion() async => '1.6.0';
+  static Future<String> _defaultAppVersion() async => '1.7.0';
+
+  /// Lee una instantánea liviana de las tablas locales para mostrar conteos y tamaño estimado en UI.
+  Future<BackupDocument> readLocalSnapshotForSummary() {
+    return _repository.exportarSnapshotRespaldo(
+      includeOcrText: false,
+      includePhotos: true,
+    );
+  }
 
   /// Construye el nombre único de archivo local para una foto restaurada.
   /// Mantiene el prefijo `recibo_` (limpiado por `ImageService.limpiarArchivosApp`)
