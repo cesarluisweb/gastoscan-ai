@@ -122,6 +122,8 @@ class SyncCoordinator {
   Timer? _debounceTimer;
   bool _isSyncing = false;
   bool _hasPendingRerun = false;
+  int _externalOperationLocks = 0;
+  Completer<void>? _activeSyncCompleter;
   DateTime? _lastSuccessfulSync;
   int _consecutiveFailures = 0;
 
@@ -130,6 +132,7 @@ class SyncCoordinator {
 
   SyncState get state => stateNotifier.value;
   bool get isSyncing => _isSyncing;
+  bool get isExternalOperationInProgress => _externalOperationLocks > 0;
   DateTime? get lastSuccessfulSync => _lastSuccessfulSync;
 
   SyncCoordinator({
@@ -158,8 +161,30 @@ class SyncCoordinator {
     requestDebounced(SyncTrigger.escritura);
   }
 
+  /// Ejecuta una operación crítica local (respaldo, restauración o importación)
+  /// pausando cualquier disparo automático de sincronización mientras dure.
+  Future<T> runWithSyncPaused<T>(Future<T> Function() action) async {
+    _externalOperationLocks++;
+    cancelDebounce();
+    try {
+      final activeSync = _activeSyncCompleter;
+      if (_isSyncing && activeSync != null && !activeSync.isCompleted) {
+        await activeSync.future;
+      }
+      return await action();
+    } finally {
+      if (_externalOperationLocks > 0) {
+        _externalOperationLocks--;
+      }
+    }
+  }
+
   /// Programa una petición con debouncing.
   void requestDebounced([SyncTrigger trigger = SyncTrigger.escritura]) {
+    if (isExternalOperationInProgress) {
+      debugPrint('[SyncCoordinator] Debounce omitido por operación de respaldo/importación en curso.');
+      return;
+    }
     _debounceTimer?.cancel();
     stateNotifier.value = SyncState.programada(lastSync: _lastSuccessfulSync);
 
@@ -179,6 +204,11 @@ class SyncCoordinator {
 
   /// Solicita una sincronización inmediata respetando cerrojo, guardas y throttle.
   Future<void> request(SyncTrigger trigger, {bool forzar = false}) async {
+    if (isExternalOperationInProgress) {
+      debugPrint('[SyncCoordinator] Sincronización omitida por operación de respaldo/importación en curso.');
+      return;
+    }
+
     // Si ya hay una en curso, registrar necesidad de repetición secuencial
     if (_isSyncing) {
       _hasPendingRerun = true;
@@ -187,6 +217,7 @@ class SyncCoordinator {
     }
 
     _isSyncing = true;
+    _activeSyncCompleter = Completer<void>();
     _hasPendingRerun = false;
     _debounceTimer?.cancel();
     _debounceTimer = null;
@@ -232,9 +263,14 @@ class SyncCoordinator {
       await _executeSync();
     } finally {
       _isSyncing = false;
+      final completer = _activeSyncCompleter;
+      _activeSyncCompleter = null;
+      if (completer != null && !completer.isCompleted) {
+        completer.complete();
+      }
 
       // Si entraron nuevas peticiones durante la ejecución, disparar repetición secuencial limpia
-      if (_hasPendingRerun) {
+      if (_hasPendingRerun && !isExternalOperationInProgress) {
         _hasPendingRerun = false;
         debugPrint('[SyncCoordinator] Ejecutando repetición secuencial por cambios pendientes.');
         scheduleMicrotask(() => request(SyncTrigger.escritura, forzar: true));
