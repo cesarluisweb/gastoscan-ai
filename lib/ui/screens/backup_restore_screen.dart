@@ -16,6 +16,7 @@ import '../../providers/gasto_provider.dart';
 import '../../providers/habitos_provider.dart';
 import '../../services/backup_zip_service.dart';
 import '../../services/sync_coordinator.dart';
+import 'csv_import_screen.dart';
 
 enum _BackupStep { hub, preview, done }
 
@@ -755,6 +756,59 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Tarjeta Importación CSV / Excel (BACKUP-02)
+        _surfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Importar desde CSV / Excel',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Migra gastos históricos desde plantilla oficial o Excel (.csv) con tasas BCV desde 2023 y vista previa por lotes.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const Key('backup_open_csv_import_btn'),
+                onPressed: _isBusy
+                    ? null
+                    : () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const CsvImportScreen(),
+                          ),
+                        );
+                      },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.table_chart_outlined, size: 18, color: AppColors.textPrimary),
+                label: const Text(
+                  'Importar CSV o descargar plantilla',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),

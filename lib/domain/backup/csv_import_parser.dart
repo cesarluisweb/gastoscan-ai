@@ -653,7 +653,7 @@ class CsvImportParser {
     if (clean == 'BS' || clean == 'BS.' || clean == 'VEF' || clean == 'BOLIVARES') {
       return 'VES';
     }
-    if (clean == r'$' || clean == 'US$' || clean == 'DOLARES') {
+    if (clean == r'$' || clean == r'US$' || clean == 'DOLARES') {
       return 'USD';
     }
     if (clean == '€' || clean == 'EURO' || clean == 'EUROS') {

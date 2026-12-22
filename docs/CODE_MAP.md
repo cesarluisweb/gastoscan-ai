@@ -13,9 +13,9 @@
 | `domain/` | 19 | 5926 |
 | `providers/` | 5 | 2871 |
 | `services/` | 24 | 10781 |
-| `ui/` | 35 | 26345 |
+| `ui/` | 36 | 27648 |
 | `(raiz)/` | 2 | 118 |
-| **Total** | **109** | **54013** |
+| **Total** | **110** | **55316** |
 
 ## core/
 
@@ -57,9 +57,9 @@
 |---|---|---|---|
 | `lib/domain/backup/backup_format.dart` | 979 | `BackupLimits`, `BackupFormatException`, `BackupManifest`, `BackupItemGasto`, +7 | `backup_sqlite_roundtrip_test.dart`, `backup_format_test.dart`, `backup_restore_screen_test.dart`, +1 |
 | `lib/domain/backup/backup_restore_plan.dart` | 233 | `BackupLocalState`, `BackupRestorePlan`, `BackupRestoreResult` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
-| `lib/domain/backup/csv_import_models.dart` | 270 | `CsvImportSourceType`, `CsvDateOrder`, `CsvRowStatus`, `CsvColumnMapping`, +6 | `csv_import_parser_and_rates_test.dart` |
+| `lib/domain/backup/csv_import_models.dart` | 270 | `CsvImportSourceType`, `CsvDateOrder`, `CsvRowStatus`, `CsvColumnMapping`, +6 | `csv_import_parser_and_rates_test.dart`, `csv_import_screen_test.dart` |
 | `lib/domain/backup/csv_import_parser.dart` | 747 | `CsvImportParser` | `csv_import_parser_and_rates_test.dart`, `csv_import_service_test.dart` |
-| `lib/domain/backup/historical_rate_book.dart` | 302 | `ManualDateRates`, `DateRatesResolution`, `HistoricalRateBook` | `csv_import_parser_and_rates_test.dart`, `csv_import_service_test.dart` |
+| `lib/domain/backup/historical_rate_book.dart` | 302 | `ManualDateRates`, `DateRatesResolution`, `HistoricalRateBook` | `csv_import_parser_and_rates_test.dart`, `csv_import_screen_test.dart`, `csv_import_service_test.dart` |
 | `lib/domain/diagnostics/rm03_copy_strategy.dart` | 108 | `Rm03DiagnosticIoException`, `Rm03CopyStrategy`, `FileRm03CopyStrategy` | `rm03_diagnostic_protocol_test.dart` |
 | `lib/domain/diagnostics/rm03_diagnostic_protocol.dart` | 710 | `Rm03DiagnosticSecurityException`, `Rm03DiagnosticSchemaException`, `Rm03QueryResult`, `Rm03DiagnosticReport`, +1 | `rm03_diagnostic_protocol_test.dart` |
 | `lib/domain/finance/fiscal_reconciliation_helper.dart` | 546 | `SesionFiscalInicial`, `SugerenciaCorreccionFiscal`, `EstadoReconciliacionFiscal`, `FiscalReconciliationHelper` | `fiscal_reconciliation_helper_test.dart` |
@@ -96,11 +96,11 @@
 | `lib/services/chat_context_builder.dart` | 792 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
 | `lib/services/chat_signal_selector.dart` | 661 | `ChatHistoryTarget`, `ChatHistoryRequest`, `ChatSignalSelection`, `ChatSignalSelector` | `chat_context_etapa0_test.dart` |
 | `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +8 |
-| `lib/services/csv_import_service.dart` | 282 | `CsvImportService` | `csv_import_service_test.dart` |
+| `lib/services/csv_import_service.dart` | 282 | `CsvImportService` | `csv_import_screen_test.dart`, `csv_import_service_test.dart` |
 | `lib/services/document_scanner_service.dart` | 66 | `DocumentScannerService` | - |
 | `lib/services/exchange_rate_service.dart` | 1155 | `ExchangeRatesData`, `PendingPurgeMutationType`, `PendingPurgeOperation`, `ExchangeRateService` | `gasto_provider_rate_cache_test.dart`, `settings_provider_rate_cache_test.dart`, `exchange_rate_service_cache_purge_test.dart`, +1 |
 | `lib/services/export_service.dart` | 117 | `ExportService` | `csv_import_parser_and_rates_test.dart`, `export_service_test.dart` |
-| `lib/services/historical_rate_book_loader.dart` | 88 | `HistoricalRateBookLoader` | - |
+| `lib/services/historical_rate_book_loader.dart` | 88 | `HistoricalRateBookLoader` | `csv_import_screen_test.dart` |
 | `lib/services/image_service.dart` | 146 | `ImageService` | `sync_service_delete_account_test.dart` |
 | `lib/services/local_ocr_service.dart` | 259 | `LocalOcrResult`, `OcrQualityScore`, `LocalOcrService` | `scan_screen_test.dart`, `local_ocr_service_test.dart`, `lote_4_ui_resilience_and_performance_test.dart` |
 | `lib/services/notification_service.dart` | 833 | `PendingLaunchAction`, `NotificationService` | `settings_provider_notifications_test.dart`, `main_screen_launch_action_test.dart`, `intent_tray_notification_test.dart`, +2 |
@@ -119,8 +119,9 @@
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 917 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
-| `lib/ui/screens/backup_restore_screen.dart` | 1227 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
+| `lib/ui/screens/backup_restore_screen.dart` | 1281 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
 | `lib/ui/screens/chat_screen.dart` | 1687 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
+| `lib/ui/screens/csv_import_screen.dart` | 1249 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
 | `lib/ui/screens/dashboard_screen.dart` | 1392 | `DashboardScreen` | `dashboard_screen_test.dart`, `periodo_observado_ui_test.dart`, `smart_empty_state_and_lifecycle_test.dart` |
 | `lib/ui/screens/expense_history_screen.dart` | 838 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
