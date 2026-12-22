@@ -266,7 +266,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         </div>
                         <div class="mt-1 flex flex-col gap-0.5">
                             <span class="text-[11px] text-slate-500 tabular-nums truncate">
-                                <span id="card-budget-status">Límite mensual</span>: <strong id="card-budget-amount" class="text-slate-700">$0.00</strong>
+                                Presupuesto: <strong id="card-budget-amount" class="text-slate-700">$0.00</strong> <span id="card-budget-status" class="text-slate-400"></span>
                             </span>
                             <span id="card-spent-ves" class="text-[11px] text-slate-400 truncate">0,00 Bs.</span>
                             <span id="card-budget-savings-info" class="text-[11px] text-emerald-700 font-semibold hidden">Meta ahorro: $0.00</span>
@@ -306,24 +306,27 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 </div>
             </div>
 
-            <!-- Barra de Progreso General y Ritmo Diario -->
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 text-xs sm:text-sm font-medium">
-                    <span id="progress-title-label" class="text-slate-700 font-semibold">Ritmo de gasto mensual</span>
-                    <span id="card-daily-pace" class="text-xs text-slate-500"></span>
-                </div>
-                <div id="progress-track" class="relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3 overflow-hidden transition-all duration-500">
-                    <div id="progress-savings-zone-tint" class="hidden absolute top-0 bottom-0 left-0 bg-rose-100 z-0"></div>
-                    <div id="progress-bar-fill" class="relative z-[5] bg-emerald-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
-                    <div id="progress-savings-band" class="hidden absolute top-0 bottom-0 left-0 bg-emerald-800 z-[6]"></div>
-                    <div id="progress-savings-marker" class="hidden absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white z-10 flex items-center justify-center" title="Reserva de meta de ahorro">
-                        <span id="progress-savings-marker-line" class="w-0.5 h-full bg-slate-600 rounded-full"></span>
+            <!-- Fila de 2 Columnas Iguales: Ritmo de Gasto Mensual + Racha de Hábitos -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                <!-- Columna 1: Barra de Progreso General y Ritmo Diario -->
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-1.5 text-xs sm:text-sm font-medium">
+                        <span id="progress-title-label" class="text-slate-800 font-bold">Ritmo de gasto mensual</span>
+                        <span id="card-daily-pace" class="text-xs text-slate-500 tabular-nums"></span>
+                    </div>
+                    <div id="progress-track" class="relative w-full bg-slate-200 ring-1 ring-inset ring-slate-300 rounded-full h-3.5 overflow-hidden transition-all duration-500">
+                        <div id="progress-savings-zone-tint" class="hidden absolute top-0 bottom-0 left-0 bg-rose-100 z-0"></div>
+                        <div id="progress-bar-fill" class="relative z-[5] bg-emerald-600 h-3.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        <div id="progress-savings-band" class="hidden absolute top-0 bottom-0 left-0 bg-emerald-800 z-[6]"></div>
+                        <div id="progress-savings-marker" class="hidden absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white z-10 flex items-center justify-center" title="Reserva de meta de ahorro">
+                            <span id="progress-savings-marker-line" class="w-0.5 h-full bg-slate-600 rounded-full"></span>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Tarjeta de Hábitos Financieros y Rachas Protegidas (RET-01 — Ventana móvil 7 días) -->
-            <section id="habit-streak-card" class="hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm"></section>
+                <!-- Columna 2: Tarjeta de Hábitos Financieros y Rachas Protegidas (RET-01 — Ventana móvil 7 días) -->
+                <section id="habit-streak-card" class="hidden bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-center"></section>
+            </div>
 
             <!-- Grid Principal: Presupuesto por Categoría + Facturas -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1826,11 +1829,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             cardBudgetAmount.textContent = formatMoney(effectiveGeneralBudget, displayCurrency);
             cardCurrencyBadge.textContent = displayCurrency;
             if (hasSavings) {
-                cardBudgetStatus.textContent = `Límite: ${formatMoney(health.limiteParaGastar, displayCurrency)}`;
+                cardBudgetStatus.textContent = `· Límite ${formatMoney(health.limiteParaGastar, displayCurrency)}`;
                 cardBudgetSavingsInfo.classList.remove('hidden');
                 cardBudgetSavingsInfo.textContent = `Meta ahorro: ${formatMoney(health.metaAhorro, displayCurrency)}`;
             } else {
-                cardBudgetStatus.textContent = 'Límite mensual';
+                cardBudgetStatus.textContent = '';
                 cardBudgetSavingsInfo.classList.add('hidden');
             }
 
@@ -5044,13 +5047,13 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             let actionHtml = '';
             if (snap.puedeConfirmarSinGastoHoy) {
                 const dualHint = snap.estadoHoy.tieneGastoCreadoEseDia
-                    ? `<p class="text-[11px] font-medium text-emerald-800 mb-1.5">✓ Hoy ya cumpliste. ¿Hoy tampoco gastaste?</p>`
+                    ? `<p class="text-[11px] font-medium text-emerald-800 mb-1">✓ Hoy ya cumpliste. ¿Hoy tampoco gastaste?</p>`
                     : '';
                 actionHtml = `
-                    <div class="w-full lg:w-auto flex flex-col items-stretch lg:items-end shrink-0">
+                    <div class="flex flex-col items-stretch sm:items-end shrink-0">
                         ${dualHint}
-                        <button id="btn-web-zero-spend" type="button" class="w-full lg:w-auto min-h-[42px] px-4 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-900 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 shadow-xs transition cursor-pointer">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#111827" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                        <button id="btn-web-zero-spend" type="button" class="px-3.5 py-2 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-900 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer whitespace-nowrap">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="#111827" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
                             <span>Hoy no gasté nada</span>
                         </button>
                     </div>
@@ -5058,47 +5061,48 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             } else {
                 const hoy = snap.estadoHoy;
                 const statusText = (hoy.tieneGastoCreadoEseDia && hoy.sinGastoConfirmado && !hoy.tieneGastoActivoEnFecha)
-                    ? '✓ Hoy cumplido · Sin gastos'
+                    ? '✓ Hoy cumplido'
                     : hoy.tieneGastoCreadoEseDia
                         ? '✓ Hoy ya registraste'
-                        : '👍 Día sin gastos confirmado';
+                        : '👍 Sin gastos hoy';
                 actionHtml = `
-                    <div class="w-full lg:w-auto flex items-center justify-between lg:justify-end gap-2.5 shrink-0">
-                        <span class="px-3 py-2 rounded-xl text-xs font-bold border ${hoy.sinGastoConfirmado && !hoy.tieneGastoCreadoEseDia ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-900'}">${escapeHtml(statusText)}</span>
-                        <button id="btn-web-open-habits-footer" type="button" class="text-xs font-bold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer">Mis hábitos →</button>
+                    <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                        <span class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border whitespace-nowrap ${hoy.sinGastoConfirmado && !hoy.tieneGastoCreadoEseDia ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-900'}">${escapeHtml(statusText)}</span>
+                        <button id="btn-web-open-habits-footer" type="button" class="text-xs font-bold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer whitespace-nowrap">Mis hábitos →</button>
                     </div>
                 `;
             }
 
             habitStreakCardEl.innerHTML = `
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    <!-- Izquierda: Racha + Progreso + Freezes -->
-                    <div class="flex items-center gap-3.5 min-w-[220px]">
-                        <button id="btn-web-open-habits-header" type="button" class="w-10 h-10 rounded-xl bg-[#FEF08A] border border-[#FACC15] flex items-center justify-center shrink-0 hover:scale-105 transition-transform cursor-pointer" title="Ver historial de hábitos">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                        </button>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <button id="btn-web-open-habits-pill" type="button" class="text-sm font-extrabold text-slate-900 hover:underline truncate tabular-nums cursor-pointer">${escapeHtml(streakHeadline)}</button>
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-bold tabular-nums ${hasFreezes ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-100 border-slate-200 text-slate-500'}" title="Streak Freezes disponibles">
-                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                                    ${snap.freezesDisponibles}/${MAX_FREEZES}
-                                </span>
-                            </div>
-                            <div class="flex items-center gap-2.5 mt-1.5">
-                                <div class="w-28 sm:w-36 h-2 rounded-full bg-slate-200 overflow-hidden">
-                                    <div class="h-full rounded-full bg-[#FACC15] transition-all duration-300" style="width: ${progressPct}%;"></div>
+                <div class="space-y-3">
+                    <!-- Fila 1: Racha + Progreso + Acción -->
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button id="btn-web-open-habits-header" type="button" class="w-9 h-9 rounded-xl bg-[#FEF08A] border border-[#FACC15] flex items-center justify-center shrink-0 hover:scale-105 transition-transform cursor-pointer" title="Ver historial de hábitos">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                            </button>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button id="btn-web-open-habits-pill" type="button" class="text-sm font-extrabold text-slate-900 hover:underline truncate tabular-nums cursor-pointer">${escapeHtml(streakHeadline)}</button>
+                                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold tabular-nums ${hasFreezes ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-100 border-slate-200 text-slate-500'}" title="Streak Freezes disponibles">
+                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                        ${snap.freezesDisponibles}/${MAX_FREEZES}
+                                    </span>
                                 </div>
-                                <span class="text-xs font-bold text-slate-600 tabular-nums">${streak}/${snap.siguienteHito}</span>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <div class="w-24 sm:w-28 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                        <div class="h-full rounded-full bg-[#FACC15] transition-all duration-300" style="width: ${progressPct}%;"></div>
+                                    </div>
+                                    <span class="text-[11px] font-bold text-slate-500 tabular-nums">${streak}/${snap.siguienteHito}</span>
+                                </div>
                             </div>
                         </div>
+
+                        ${actionHtml}
                     </div>
 
-                    <!-- Centro: Ventana móvil de 7 días -->
-                    <div class="flex items-center justify-between sm:justify-center gap-1.5 sm:gap-2.5 overflow-x-auto py-0.5">${stripHtml}</div>
-
-                    <!-- Derecha: Acción principal -->
-                    ${actionHtml}
+                    <!-- Fila 2: Ventana móvil de 7 días -->
+                    <div class="grid grid-cols-7 gap-1 pt-0.5">${stripHtml}</div>
                 </div>
             `;
 
