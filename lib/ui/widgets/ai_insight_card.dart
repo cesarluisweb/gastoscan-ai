@@ -27,6 +27,7 @@ class AiInsightCard extends StatelessWidget {
   final PeriodoObservado? periodoObservado;
   final SavingsHealthSnapshot? savingsSnapshot;
   final ValueChanged<AiDashboardInsight>? onConsultInsight;
+  final bool hideAmounts;
 
   const AiInsightCard({
     Key? key,
@@ -47,6 +48,7 @@ class AiInsightCard extends StatelessWidget {
     this.periodoObservado,
     this.savingsSnapshot,
     this.onConsultInsight,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   AiDashboardInsight resolveDashboardInsight() {
@@ -213,20 +215,22 @@ class AiInsightCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
-              InkWell(
-                key: const Key('ai_insight_card_copy_btn'),
-                onTap: () => _copyInsightToClipboard(context, insight.text),
-                borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Icon(
-                    Icons.copy_outlined,
-                    size: 15,
-                    color: AppColors.textSecondary,
+              if (!hideAmounts) ...[
+                const SizedBox(width: 4),
+                InkWell(
+                  key: const Key('ai_insight_card_copy_btn'),
+                  onTap: () => _copyInsightToClipboard(context, insight.text),
+                  borderRadius: BorderRadius.circular(12),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(
+                      Icons.copy_outlined,
+                      size: 15,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-              ),
+              ],
               const SizedBox(width: 4),
               InkWell(
                 key: const Key('ai_insight_card_consultar_btn'),
@@ -259,13 +263,27 @@ class AiInsightCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           // Cuerpo limpio a ancho completo (también permite copiar manteniendo presionado)
-          GestureDetector(
-            onLongPress: () => _copyInsightToClipboard(context, insight.text),
-            child: SizedBox(
+          if (hideAmounts)
+            const SizedBox(
               width: double.infinity,
-              child: buildFormattedText(insight.text),
+              child: Text(
+                'Montos ocultos en modo privacidad. Toca el ojo arriba para ver el consejo.',
+                key: Key('ai_insight_card_privacy_placeholder'),
+                style: TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            )
+          else
+            GestureDetector(
+              onLongPress: () => _copyInsightToClipboard(context, insight.text),
+              child: SizedBox(
+                width: double.infinity,
+                child: buildFormattedText(insight.text),
+              ),
             ),
-          ),
         ],
       ),
     );

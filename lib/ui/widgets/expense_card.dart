@@ -41,6 +41,7 @@ class ExpenseCard extends StatefulWidget {
   final double tasaEur;
   final double tasaUsdt;
   final String? searchQuery;
+  final bool hideAmounts;
 
   const ExpenseCard({
     Key? key,
@@ -55,6 +56,7 @@ class ExpenseCard extends StatefulWidget {
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
     this.searchQuery,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   @override
@@ -220,24 +222,28 @@ class _ExpenseCardState extends State<ExpenseCard> {
         : widget.gasto.totalUsdDisplay * tasa;
     final double usd = widget.gasto.totalUsdDisplay;
 
-    final primaryFormatted = CurrencyFormatter.formatPreferido(
-      usd,
-      ves,
-      tasa,
-      widget.monedaPrincipal,
-      tasaEur: (widget.gasto.tasaEurDisplay != null && widget.gasto.tasaEurDisplay! > 0) ? widget.gasto.tasaEurDisplay! : widget.tasaEur,
-      tasaUsdt: (widget.gasto.tasaUsdtDisplay != null && widget.gasto.tasaUsdtDisplay! > 0) ? widget.gasto.tasaUsdtDisplay! : widget.tasaUsdt,
-      totalUsdt: widget.gasto.totalUsdtDisplay,
-      totalEur: widget.gasto.totalEurDisplay,
-      monedaOrigen: widget.gasto.moneda,
-    );
+    final primaryFormatted = widget.hideAmounts
+        ? CurrencyFormatter.formatMasked(widget.monedaPrincipal)
+        : CurrencyFormatter.formatPreferido(
+            usd,
+            ves,
+            tasa,
+            widget.monedaPrincipal,
+            tasaEur: (widget.gasto.tasaEurDisplay != null && widget.gasto.tasaEurDisplay! > 0) ? widget.gasto.tasaEurDisplay! : widget.tasaEur,
+            tasaUsdt: (widget.gasto.tasaUsdtDisplay != null && widget.gasto.tasaUsdtDisplay! > 0) ? widget.gasto.tasaUsdtDisplay! : widget.tasaUsdt,
+            totalUsdt: widget.gasto.totalUsdtDisplay,
+            totalEur: widget.gasto.totalEurDisplay,
+            monedaOrigen: widget.gasto.moneda,
+          );
 
-    final secondaryFormatted = CurrencyFormatter.formatSecundario(
-      usd,
-      ves,
-      tasa,
-      widget.monedaPrincipal,
-    );
+    final secondaryFormatted = widget.hideAmounts
+        ? CurrencyFormatter.formatMasked(widget.monedaPrincipal == 'VES' ? 'USD' : 'VES')
+        : CurrencyFormatter.formatSecundario(
+            usd,
+            ves,
+            tasa,
+            widget.monedaPrincipal,
+          );
 
     final String tasaStr = CurrencyFormatter.formatVes(tasa).replaceAll('Bs. ', '');
 
@@ -578,7 +584,11 @@ class _ExpenseCardState extends State<ExpenseCard> {
                             break;
                         }
 
-                        final String itemText = CurrencyFormatter.formatAmount(itemDisplay, widget.monedaPrincipal);
+                        final String itemText = CurrencyFormatter.formatAmountMaybeMasked(
+                          itemDisplay,
+                          widget.monedaPrincipal,
+                          hideAmounts: widget.hideAmounts,
+                        );
                         final cleanDesc = cleanItemDescription(it.descripcion);
                         final bool isOtherMarker = AppConstants.isOtrosArticulosMarker(cleanDesc);
                         final Color itCatColor = isOtherMarker
@@ -594,7 +604,11 @@ class _ExpenseCardState extends State<ExpenseCard> {
                         final String secondaryCurrency = (widget.monedaPrincipal.toUpperCase() == 'VES')
                             ? 'USD'
                             : 'VES';
-                        final String secondaryItemText = CurrencyFormatter.formatAmount(itemSecondaryDisplay, secondaryCurrency);
+                        final String secondaryItemText = CurrencyFormatter.formatAmountMaybeMasked(
+                          itemSecondaryDisplay,
+                          secondaryCurrency,
+                          hideAmounts: widget.hideAmounts,
+                        );
 
                         final bool showUnitSubtext = it.cantidad > 1 && !isItemUnpriced;
                         final String unitPriceSubtext;
@@ -602,8 +616,16 @@ class _ExpenseCardState extends State<ExpenseCard> {
                           final double unitPrimary = itemDisplay / it.cantidad;
                           final double unitSecondary = itemSecondaryDisplay / it.cantidad;
                           final String cantStr = it.cantidad.toStringAsFixed(it.cantidad % 1 == 0 ? 0 : 2);
-                          final String unitPrimaryStr = CurrencyFormatter.formatAmount(unitPrimary, widget.monedaPrincipal);
-                          final String unitSecondaryStr = CurrencyFormatter.formatAmount(unitSecondary, secondaryCurrency);
+                          final String unitPrimaryStr = CurrencyFormatter.formatAmountMaybeMasked(
+                            unitPrimary,
+                            widget.monedaPrincipal,
+                            hideAmounts: widget.hideAmounts,
+                          );
+                          final String unitSecondaryStr = CurrencyFormatter.formatAmountMaybeMasked(
+                            unitSecondary,
+                            secondaryCurrency,
+                            hideAmounts: widget.hideAmounts,
+                          );
                           unitPriceSubtext = '${cantStr}x a $unitPrimaryStr ($unitSecondaryStr) c/u';
                         } else {
                           unitPriceSubtext = '';

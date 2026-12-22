@@ -22,6 +22,7 @@ class SummaryCard extends StatelessWidget {
   final int? mes;
   final int? anio;
   final ValueChanged<String>? onMonedaChanged;
+  final bool hideAmounts;
 
   const SummaryCard({
     Key? key,
@@ -40,6 +41,7 @@ class SummaryCard extends StatelessWidget {
     this.mes,
     this.anio,
     this.onMonedaChanged,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   double _convertBudgetToLens(double amount) {
@@ -109,11 +111,11 @@ class SummaryCard extends StatelessWidget {
     final rem = (targetBudget - effectiveSpent).clamp(0.0, double.infinity);
     final excess = (effectiveSpent - targetBudget).clamp(0.0, double.infinity);
 
-    final spentFormatted = CurrencyFormatter.formatAmount(effectiveSpent, monedaPrincipal);
-    final targetFormatted = CurrencyFormatter.formatAmount(targetBudget, monedaPrincipal);
-    final remFormatted = CurrencyFormatter.formatAmount(rem, monedaPrincipal);
-    final excessFormatted = CurrencyFormatter.formatAmount(excess, monedaPrincipal);
-    final metaFormatted = CurrencyFormatter.formatAmount(metaInLens, monedaPrincipal);
+    final spentFormatted = CurrencyFormatter.formatAmountMaybeMasked(effectiveSpent, monedaPrincipal, hideAmounts: hideAmounts);
+    final targetFormatted = CurrencyFormatter.formatAmountMaybeMasked(targetBudget, monedaPrincipal, hideAmounts: hideAmounts);
+    final remFormatted = CurrencyFormatter.formatAmountMaybeMasked(rem, monedaPrincipal, hideAmounts: hideAmounts);
+    final excessFormatted = CurrencyFormatter.formatAmountMaybeMasked(excess, monedaPrincipal, hideAmounts: hideAmounts);
+    final metaFormatted = CurrencyFormatter.formatAmountMaybeMasked(metaInLens, monedaPrincipal, hideAmounts: hideAmounts);
 
     final bool isTankExhausted = hasBudget && budgetInLens > 0 && effectiveSpent >= budgetInLens;
     final bool isSavingsInvaded =
@@ -126,9 +128,12 @@ class SummaryCard extends StatelessWidget {
         ? (budgetInLens - effectiveSpent).clamp(0.0, metaInLens)
         : 0.0;
     final String savingsRemainingFormatted =
-        CurrencyFormatter.formatAmount(savingsRemaining, monedaPrincipal);
+        CurrencyFormatter.formatAmountMaybeMasked(savingsRemaining, monedaPrincipal, hideAmounts: hideAmounts);
 
     String formatSecundarioAmount(double amountInLens) {
+      if (hideAmounts) {
+        return CurrencyFormatter.formatMasked(monedaPrincipal == 'VES' ? 'USD' : 'VES');
+      }
       if (monedaPrincipal == 'VES') {
         final inUsd = amountInLens / usdRate;
         return CurrencyFormatter.formatUsd(inUsd);

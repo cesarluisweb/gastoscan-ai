@@ -11,6 +11,7 @@ import '../../providers/scan_queue_provider.dart';
 import '../../data/models/gasto_model.dart';
 import '../../data/models/gemini_extraction_result.dart';
 import '../widgets/app_bar_month_selector.dart';
+import '../widgets/app_bar_privacy_button.dart';
 import '../widgets/expense_card.dart';
 import '../widgets/pending_expense_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
@@ -246,6 +247,8 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
           if (!_isSearching) ...[
             const AppBarMonthSelector(keyPrefix: 'expense_history_'),
             const SizedBox(width: 4),
+            const AppBarPrivacyButton(keyPrefix: 'expense_history_'),
+            const SizedBox(width: 4),
           ],
           IconButton(
             key: const Key('expense_history_search_toggle'),
@@ -365,6 +368,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                               tasaCambio: settings.tasaCambioVesUsd,
                               tasaEur: settings.tasaCambioVesEur,
                               tasaUsdt: settings.tasaCambioVesUsdt,
+                              hideAmounts: settings.modoPrivacidad,
                               onTap: () {
                                 Navigator.push(
                                   context,
@@ -392,6 +396,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                             showDirectItemBreakdown: true,
                             initiallyExpanded: query.isNotEmpty && gasto.items.any((item) => _normalizeText(item.descripcion).contains(query)),
                             searchQuery: query,
+                            hideAmounts: settings.modoPrivacidad,
                             onEdit: () {
                               Navigator.push(
                                 context,
@@ -483,15 +488,17 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
       });
     }
 
-    final String primaryFormatted = CurrencyFormatter.formatPreferido(
-      sumUsd,
-      sumVes,
-      tasa,
-      settings.monedaPrincipal,
-      tasaEur: settings.tasaCambioVesEur,
-      tasaUsdt: settings.tasaCambioVesUsdt,
-      totalUsdt: sumUsdt,
-    );
+    final String primaryFormatted = settings.modoPrivacidad
+        ? CurrencyFormatter.formatMasked(settings.monedaPrincipal)
+        : CurrencyFormatter.formatPreferido(
+            sumUsd,
+            sumVes,
+            tasa,
+            settings.monedaPrincipal,
+            tasaEur: settings.tasaCambioVesEur,
+            tasaUsdt: settings.tasaCambioVesUsdt,
+            totalUsdt: sumUsdt,
+          );
 
     final int count = currentGastos.length;
     final String countStr = count == 1 ? '1 compra' : '$count compras';

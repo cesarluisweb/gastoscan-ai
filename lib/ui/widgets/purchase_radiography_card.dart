@@ -13,6 +13,7 @@ class PurchaseRadiographyCard extends StatelessWidget {
   final double tasaCambio;
   final double tasaEur;
   final double tasaUsdt;
+  final bool hideAmounts;
 
   const PurchaseRadiographyCard({
     Key? key,
@@ -21,6 +22,7 @@ class PurchaseRadiographyCard extends StatelessWidget {
     this.tasaCambio = 1.0,
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   double _convertGastoToActiveCurrency(GastoModel gasto) {
@@ -98,7 +100,11 @@ class PurchaseRadiographyCard extends StatelessWidget {
       required Color barColor,
     }) {
       final double ratio = totalSuma > 0 ? (amount / totalSuma).clamp(0.0, 1.0) : 0.0;
-      final String formattedAmount = CurrencyFormatter.formatAmount(amount, monedaPrincipal);
+      final String formattedAmount = CurrencyFormatter.formatAmountMaybeMasked(
+        amount,
+        monedaPrincipal,
+        hideAmounts: hideAmounts,
+      );
 
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -159,7 +165,11 @@ class PurchaseRadiographyCard extends StatelessWidget {
           ? mayorGasto.comercio
           : mayorGasto.categoria;
       final double montoActivo = _convertGastoToActiveCurrency(mayorGasto);
-      final String montoFmt = CurrencyFormatter.formatAmount(montoActivo, monedaPrincipal);
+      final String montoFmt = CurrencyFormatter.formatAmountMaybeMasked(
+        montoActivo,
+        monedaPrincipal,
+        hideAmounts: hideAmounts,
+      );
 
       String fechaFmt = mayorGasto.fecha;
       final d = DateTime.tryParse(mayorGasto.fecha);

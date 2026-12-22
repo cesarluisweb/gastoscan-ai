@@ -1,6 +1,34 @@
 import 'package:intl/intl.dart';
 
 class CurrencyFormatter {
+  static const String maskedDots = '••••';
+
+  /// Devuelve el monto enmascarado conservando el símbolo de la moneda (UX-22).
+  static String formatMasked(String currency) {
+    switch (currency.toUpperCase()) {
+      case 'USD':
+        return '\$ $maskedDots';
+      case 'VES':
+        return 'Bs. $maskedDots';
+      case 'EUR':
+        return '€ $maskedDots';
+      case 'USDT':
+        return '$maskedDots USDT';
+      default:
+        return '$currency $maskedDots';
+    }
+  }
+
+  /// Formatea el monto o devuelve su versión enmascarada cuando [hideAmounts] es true.
+  static String formatAmountMaybeMasked(
+    double amount,
+    String currency, {
+    bool hideAmounts = false,
+  }) {
+    if (hideAmounts) return formatMasked(currency);
+    return formatAmount(amount, currency);
+  }
+
   static String formatAmount(double amount, String currency) {
     final formatter = NumberFormat('#,##0.00', 'es_VE');
     final formattedNumber = formatter.format(amount);

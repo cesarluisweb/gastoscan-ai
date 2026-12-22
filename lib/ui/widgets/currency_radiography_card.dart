@@ -12,6 +12,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
   final double tasaCambio;
   final double tasaEur;
   final double tasaUsdt;
+  final bool hideAmounts;
 
   const CurrencyRadiographyCard({
     Key? key,
@@ -20,6 +21,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
     this.tasaCambio = 1.0,
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   static const Map<String, Color> currencyColors = {
@@ -154,7 +156,11 @@ class CurrencyRadiographyCard extends StatelessWidget {
               final double pct = (e.value / totalSuma) * 100;
               final color = currencyColors[e.key] ?? AppColors.primaryDark;
               final label = currencyLabels[e.key] ?? 'Pagado en ${e.key}';
-              final formattedAmount = CurrencyFormatter.formatAmount(e.value, monedaPrincipal);
+              final formattedAmount = CurrencyFormatter.formatAmountMaybeMasked(
+                e.value,
+                monedaPrincipal,
+                hideAmounts: hideAmounts,
+              );
 
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),

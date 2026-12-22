@@ -106,7 +106,7 @@ class AppBarMonthSelector extends StatelessWidget {
     final int year = selectedYear ?? gastoProvider?.selectedYear ?? now.year;
 
     final double screenWidth = MediaQuery.maybeSizeOf(context)?.width ?? 0;
-    final double defaultWidth = screenWidth > 0 ? (screenWidth - 200).clamp(80.0, 400.0) : 200.0;
+    final double defaultWidth = screenWidth > 0 ? (screenWidth - 238).clamp(80.0, 400.0) : 200.0;
     final double effectiveMaxWidth = maxWidth ?? defaultWidth;
 
     final double scale = MediaQuery.textScalerOf(context).scale(13) / 13;

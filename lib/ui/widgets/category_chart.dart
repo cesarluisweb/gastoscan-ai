@@ -21,6 +21,7 @@ class CategoryChart extends StatefulWidget {
   final double tasaEur;
   final double tasaUsdt;
   final bool separateCards;
+  final bool hideAmounts;
 
   const CategoryChart({
     Key? key,
@@ -37,6 +38,7 @@ class CategoryChart extends StatefulWidget {
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
     this.separateCards = false,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   static IconData getCategoryIcon(String cat) => AppConstants.getCategoryIcon(cat);
@@ -47,7 +49,11 @@ class CategoryChart extends StatefulWidget {
 
 class _CategoryChartState extends State<CategoryChart> {
   String _fmt(double amount) {
-    return CurrencyFormatter.formatAmount(amount, widget.monedaPrincipal);
+    return CurrencyFormatter.formatAmountMaybeMasked(
+      amount,
+      widget.monedaPrincipal,
+      hideAmounts: widget.hideAmounts,
+    );
   }
 
   @override

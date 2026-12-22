@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../widgets/app_bar_month_selector.dart';
+import '../widgets/app_bar_privacy_button.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
@@ -391,6 +392,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           const AppBarMonthSelector(),
           const SizedBox(width: 4),
+          const AppBarPrivacyButton(keyPrefix: 'dashboard_'),
+          const SizedBox(width: 4),
           IconButton(
             key: const Key('dashboard_search_button'),
             icon: const Icon(
@@ -709,7 +712,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   final mesOrigenNombre =
                       DateFormatter.getMonthName(propuesta.mesOrigen).toLowerCase();
                   final String tituloBanner = propuesta.general > 0
-                      ? '¿Mantienes tu presupuesto de $mesOrigenNombre (${CurrencyFormatter.formatAmount(propuesta.general, propuesta.moneda)})?'
+                      ? '¿Mantienes tu presupuesto de $mesOrigenNombre (${CurrencyFormatter.formatAmountMaybeMasked(propuesta.general, propuesta.moneda, hideAmounts: settings.modoPrivacidad)})?'
                       : '¿Mantienes tus presupuestos de $mesOrigenNombre?';
 
                   return Container(
@@ -860,6 +863,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               mes: gastoProvider.selectedMonth,
               anio: gastoProvider.selectedYear,
               onMonedaChanged: (moneda) => settings.setMonedaPrincipal(moneda),
+              hideAmounts: settings.modoPrivacidad,
             ),
             if (habitosProvider != null && habitosProvider.snapshot != null) ...[
               const SizedBox(height: 16),
@@ -953,6 +957,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   savingsSnapshot: gastoProvider.periodoObservado != null
                       ? gastoProvider.savingsSnapshot
                       : null,
+                  hideAmounts: settings.modoPrivacidad,
                 ),
                 const SizedBox(height: 16),
                 if (gastoProvider.totalesPorCategoria.isNotEmpty ||
@@ -977,6 +982,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     tasaCambio: settings.tasaCambioVesUsd,
                     tasaEur: settings.tasaCambioVesEur,
                     tasaUsdt: settings.tasaCambioVesUsdt,
+                    hideAmounts: settings.modoPrivacidad,
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -1076,6 +1082,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     tasaCambio: settings.tasaCambioVesUsd,
                     tasaEur: settings.tasaCambioVesEur,
                     tasaUsdt: settings.tasaCambioVesUsdt,
+                    hideAmounts: settings.modoPrivacidad,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -1104,6 +1111,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   tasaCambio: settings.tasaCambioVesUsd,
                   tasaEur: settings.tasaCambioVesEur,
                   tasaUsdt: settings.tasaCambioVesUsdt,
+                  hideAmounts: settings.modoPrivacidad,
                   onEdit: () {
                     Navigator.push(
                       context,

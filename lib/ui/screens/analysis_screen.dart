@@ -13,6 +13,7 @@ import '../widgets/currency_radiography_card.dart';
 import '../widgets/daily_evolution_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
 import '../widgets/app_bar_month_selector.dart';
+import '../widgets/app_bar_privacy_button.dart';
 import '../widgets/purchase_radiography_card.dart';
 
 class AnalysisScreen extends StatelessWidget {
@@ -71,6 +72,8 @@ class AnalysisScreen extends StatelessWidget {
         title: const Text('Análisis'),
         actions: [
           const AppBarMonthSelector(keyPrefix: 'analysis_'),
+          const SizedBox(width: 4),
+          const AppBarPrivacyButton(keyPrefix: 'analysis_'),
           const SizedBox(width: 4),
           IconButton(
             key: const Key('analysis_search_button'),
@@ -214,6 +217,7 @@ class AnalysisScreen extends StatelessWidget {
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
                           periodoObservado: gastoProvider.periodoObservado,
+                          hideAmounts: settings.modoPrivacidad,
                         ),
                         const SizedBox(height: 16),
 
@@ -233,6 +237,7 @@ class AnalysisScreen extends StatelessWidget {
                           tasaCambio: settings.tasaCambioVesUsd,
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
+                          hideAmounts: settings.modoPrivacidad,
                         ),
                         const SizedBox(height: 16),
 
@@ -243,6 +248,7 @@ class AnalysisScreen extends StatelessWidget {
                           tasaCambio: settings.tasaCambioVesUsd,
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
+                          hideAmounts: settings.modoPrivacidad,
                         ),
                         const SizedBox(height: 16),
 
@@ -253,6 +259,7 @@ class AnalysisScreen extends StatelessWidget {
                           tasaCambio: settings.tasaCambioVesUsd,
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
+                          hideAmounts: settings.modoPrivacidad,
                         ),
                       ],
                     );
@@ -387,6 +394,9 @@ class AnalysisScreen extends StatelessWidget {
         mostrarProyeccion && !isPastMonth && targetBudget > 0 && (proyeccion > targetBudget);
 
     String formatSecundarioAmount(double amountInLens) {
+      if (settings.modoPrivacidad) {
+        return CurrencyFormatter.formatMasked(activeMoneda == 'VES' ? 'USD' : 'VES');
+      }
       final double usdRate =
           settings.tasaCambioVesUsd > 0 ? settings.tasaCambioVesUsd : 1.0;
       if (activeMoneda == 'VES') {
@@ -398,7 +408,11 @@ class AnalysisScreen extends StatelessWidget {
       }
     }
 
-    String fmt(double val) => CurrencyFormatter.formatAmount(val, activeMoneda);
+    String fmt(double val) => CurrencyFormatter.formatAmountMaybeMasked(
+          val,
+          activeMoneda,
+          hideAmounts: settings.modoPrivacidad,
+        );
 
     return Container(
       key: const Key('general_budget_card'),

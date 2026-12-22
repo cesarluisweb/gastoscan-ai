@@ -21,6 +21,7 @@ class DailyEvolutionCard extends StatelessWidget {
   final double tasaUsdt;
   final PeriodoObservado? periodoObservado;
   final DateTime? currentDate;
+  final bool hideAmounts;
 
   const DailyEvolutionCard({
     Key? key,
@@ -35,9 +36,14 @@ class DailyEvolutionCard extends StatelessWidget {
     this.tasaUsdt = 0.0,
     this.periodoObservado,
     this.currentDate,
+    this.hideAmounts = false,
   }) : super(key: key);
 
-  String _fmt(double val) => CurrencyFormatter.formatAmount(val, monedaPrincipal);
+  String _fmt(double val) => CurrencyFormatter.formatAmountMaybeMasked(
+        val,
+        monedaPrincipal,
+        hideAmounts: hideAmounts,
+      );
 
   @override
   Widget build(BuildContext context) {

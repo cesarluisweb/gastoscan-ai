@@ -25,6 +25,7 @@ class PendingExpenseCard extends StatelessWidget {
   final double tasaCambio;
   final double tasaEur;
   final double tasaUsdt;
+  final bool hideAmounts;
 
   const PendingExpenseCard({
     Key? key,
@@ -34,6 +35,7 @@ class PendingExpenseCard extends StatelessWidget {
     this.tasaCambio = 1.0,
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
+    this.hideAmounts = false,
   }) : super(key: key);
 
   @override
@@ -218,7 +220,11 @@ class PendingExpenseCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerRight,
                       child: Text(
-                        CurrencyFormatter.formatAmount(amount, monedaPrincipal),
+                        CurrencyFormatter.formatAmountMaybeMasked(
+                          amount,
+                          monedaPrincipal,
+                          hideAmounts: hideAmounts,
+                        ),
                         style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.bold,

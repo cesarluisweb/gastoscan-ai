@@ -43,6 +43,8 @@ class SettingsProvider with ChangeNotifier {
   bool _isSyncingRate = false;
   bool _isInitialized = false;
   double _presupuestoMensual = 0.0;
+  bool _modoPrivacidad = false;
+  int _modoPrivacidadRevision = 0;
 
   // Notificaciones y Recordatorios
   bool _recordatoriosActivos = true; // Inactividad a 30 días
@@ -84,6 +86,7 @@ class SettingsProvider with ChangeNotifier {
   bool get isSyncingRate => _isSyncingRate;
   bool get isInitialized => _isInitialized;
   double get presupuestoMensual => _presupuestoMensual;
+  bool get modoPrivacidad => _modoPrivacidad;
 
   bool get recordatoriosActivos => _recordatoriosActivos;
   bool get recordatorioFinDeSemana => _recordatorioFinDeSemana;
@@ -176,11 +179,15 @@ class SettingsProvider with ChangeNotifier {
   }
 
   Future<void> loadSettings() async {
+    final int privacyRevBeforeRead = _modoPrivacidadRevision;
     final prefs = _prefsInstance ?? await SharedPreferences.getInstance();
 
     // 1. Lectura inmediata de preferencias (primer milisegundo)
     _guardarFotos = _safeGetBool(prefs, AppConstants.prefGuardarFotos, AppConstants.defaultGuardarFotos);
     _avisoGaleriaMostrado = _safeGetBool(prefs, 'aviso_galeria_mostrado', false);
+    if (_modoPrivacidadRevision == privacyRevBeforeRead) {
+      _modoPrivacidad = _safeGetBool(prefs, 'modo_privacidad', false);
+    }
 
     // Asegurar purga de caché histórica previa al consumo de semillas (A-07 & B2)
     int purgeResult = -1;
@@ -568,6 +575,21 @@ class SettingsProvider with ChangeNotifier {
     await prefs.setDouble('presupuesto_mensual', _presupuestoMensual);
     notifyListeners();
   }
+
+  Future<void> setModoPrivacidad(bool value) async {
+    if (_modoPrivacidad == value) return;
+    _modoPrivacidadRevision++;
+    _modoPrivacidad = value;
+    notifyListeners();
+    try {
+      final prefs = _prefsInstance ?? await SharedPreferences.getInstance();
+      await prefs.setBool('modo_privacidad', value);
+    } catch (e) {
+      debugPrint('SettingsProvider: Error al guardar modo_privacidad: $e');
+    }
+  }
+
+  Future<void> toggleModoPrivacidad() => setModoPrivacidad(!_modoPrivacidad);
 
   Future<void> setRecordatoriosActivos(bool value) async {
     _recordatoriosActivos = value;
