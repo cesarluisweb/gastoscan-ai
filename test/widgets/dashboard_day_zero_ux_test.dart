@@ -149,7 +149,7 @@ void main() {
       habitosProvider = HabitosProvider(
         repository: _InMemoryHabitoRepositoryDayZero(),
       );
-      await habitosProvider.recalcular();
+      await habitosProvider.cargarDatos();
     });
 
     tearDown(() {
