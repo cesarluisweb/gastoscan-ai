@@ -13,9 +13,9 @@
 | `domain/` | 21 | 6626 |
 | `providers/` | 6 | 3149 |
 | `services/` | 25 | 11525 |
-| `ui/` | 39 | 31308 |
+| `ui/` | 39 | 31313 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **118** | **60978** |
+| **Total** | **118** | **60983** |
 
 ## core/
 
@@ -159,7 +159,7 @@
 | `lib/ui/widgets/pending_expense_card.dart` | 279 | `PendingExpenseCard` | `lote_4_ui_resilience_and_performance_test.dart`, `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/purchase_radiography_card.dart` | 307 | `PurchaseRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
-| `lib/ui/widgets/summary_card.dart` | 642 | `SummaryCard` | `dashboard_category_budget_test.dart`, `currency_display_test.dart`, `dashboard_day_zero_ux_test.dart`, +3 |
+| `lib/ui/widgets/summary_card.dart` | 647 | `SummaryCard` | `dashboard_category_budget_test.dart`, `currency_display_test.dart`, `dashboard_day_zero_ux_test.dart`, +3 |
 | `lib/ui/widgets/update_dialog.dart` | 150 | `UpdateDialog` | - |
 | `lib/ui/widgets/voice_expense_sheet.dart` | 959 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
 
