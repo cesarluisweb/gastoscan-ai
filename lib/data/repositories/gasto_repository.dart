@@ -239,6 +239,10 @@ class GastoRepository {
     return _dbHelper.repararFirestoreId(id, firestoreId);
   }
 
+  Future<int> repararFirestoreIdsSincronizados() {
+    return _dbHelper.repararFirestoreIdsSincronizados();
+  }
+
   Future<void> reemplazarDatosLocales({
     required List<GastoModel> gastos,
     required List<PresupuestoRemotoModel> presupuestos,

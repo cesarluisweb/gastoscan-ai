@@ -103,6 +103,7 @@ class DatabaseHelper {
         onCreate: instance._createDB,
         onUpgrade: instance._upgradeDB,
         onConfigure: instance._onConfigure,
+        onOpen: instance._onOpen,
         singleInstance: false,
       ),
     );
@@ -126,7 +127,36 @@ class DatabaseHelper {
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onConfigure: _onConfigure,
+      onOpen: _onOpen,
     );
+  }
+
+  Future<void> _onOpen(Database db) async {
+    try {
+      await _repararFirestoreIdsSincronizadosEnDb(db);
+    } catch (e) {
+      debugPrint('DatabaseHelper: Error en backfill de firestore_id al abrir BD: $e');
+    }
+  }
+
+  Future<int> _repararFirestoreIdsSincronizadosEnDb(Database db) async {
+    return await db.rawUpdate('''
+      UPDATE gastos
+      SET firestore_id = TRIM(uuid)
+      WHERE synced = 1
+        AND (firestore_id IS NULL OR TRIM(firestore_id) = '')
+        AND uuid IS NOT NULL
+        AND TRIM(uuid) != ''
+        AND INSTR(uuid, '/') = 0
+    ''');
+  }
+
+  /// Backfill idempotente: asigna `firestore_id = uuid` en filas ya marcadas como
+  /// sincronizadas (`synced = 1`) cuyo `firestore_id` quedó nulo o vacío.
+  /// Seguro porque Firestore usa `.doc(gasto.uuid)` y `firestore.rules` exige `uuid == gastoId`.
+  Future<int> repararFirestoreIdsSincronizados() async {
+    final db = await instance.database;
+    return _repararFirestoreIdsSincronizadosEnDb(db);
   }
 
   Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
@@ -793,9 +823,20 @@ class DatabaseHelper {
 
   Future<void> updateGastoSyncStatus(GastoModel gasto) async {
     final db = await instance.database;
+    final values = <String, dynamic>{
+      'synced': gasto.synced,
+    };
+    final cleanFirestoreId = gasto.firestoreId?.trim();
+    if (cleanFirestoreId != null && cleanFirestoreId.isNotEmpty) {
+      values['firestore_id'] = cleanFirestoreId;
+    }
+    final cleanActualizadoEn = gasto.actualizadoEn?.trim();
+    if (cleanActualizadoEn != null && cleanActualizadoEn.isNotEmpty) {
+      values['actualizado_en'] = cleanActualizadoEn;
+    }
     await db.update(
       'gastos',
-      {'firestore_id': gasto.firestoreId, 'synced': gasto.synced},
+      values,
       where: 'id = ?',
       whereArgs: [gasto.id],
     );

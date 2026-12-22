@@ -567,11 +567,17 @@ class SyncService {
     for (var remoteDoc in remoteDocs) {
       try {
         final gastoRemoto = GastoFirestoreMapper.fromPayload(remoteDoc.data, remoteDoc.id);
-        final localGasto = localMap[gastoRemoto.uuid];
+        GastoModel? localGasto = localMap[gastoRemoto.uuid];
 
         // Auto-reparación de firestoreId local si el remoto existe
-        if (localGasto != null && localGasto.firestoreId == null && localGasto.id != null) {
-          await _repository.repararFirestoreId(localGasto.id!, gastoRemoto.firestoreId!);
+        final remoteFirestoreId = gastoRemoto.firestoreId?.trim();
+        if (localGasto != null &&
+            (localGasto.firestoreId == null || localGasto.firestoreId!.trim().isEmpty) &&
+            localGasto.id != null &&
+            remoteFirestoreId != null &&
+            remoteFirestoreId.isNotEmpty) {
+          await _repository.repararFirestoreId(localGasto.id!, remoteFirestoreId);
+          localGasto = localGasto.copyWith(firestoreId: remoteFirestoreId);
         }
 
         final accion = resolverConflicto(localGasto, gastoRemoto);
@@ -621,8 +627,13 @@ class SyncService {
 
           case AccionReconciliacion.marcarSynced:
             if (localGasto?.id != null) {
+              final resolvedFirestoreId =
+                  (remoteFirestoreId != null && remoteFirestoreId.isNotEmpty)
+                      ? remoteFirestoreId
+                      : localGasto!.firestoreId;
               await _repository.actualizarGastoSyncStatus(
                 localGasto!.copyWith(
+                  firestoreId: resolvedFirestoreId,
                   actualizadoEn: gastoRemoto.actualizadoEn,
                   synced: 1,
                 ),

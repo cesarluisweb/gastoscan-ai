@@ -813,5 +813,61 @@ void main() {
       expect(report.gastosPulled, equals(1));
       expect(fakeRepo.localGastos.any((g) => g.uuid == 'legacy-16'), isTrue);
     });
+
+    test('17. marcarSynced conserva firestoreId y actualizadoEn remotos y permite propagar tombstone posterior', () async {
+      final localGasto = GastoModel(
+        id: 17,
+        uuid: 'u-sync-17',
+        fecha: '2026-11-21',
+        comercio: 'Farmatodo',
+        moneda: 'USD',
+        totalOriginal: 1500,
+        totalUsd: 1500,
+        tasaCambio: 45.0,
+        categoria: 'Salud',
+        creadoEn: '2026-11-21T10:00:00.000Z',
+        actualizadoEn: '2026-11-21T10:00:00.000Z',
+        firestoreId: null,
+        synced: 0,
+      );
+      fakeRepo.localGastos = [localGasto];
+
+      fakeRemote.remoteGastos = [
+        const RemoteGasto(
+          id: 'u-sync-17',
+          data: {
+            'uuid': 'u-sync-17',
+            'fecha': '2026-11-21',
+            'comercio': 'Farmatodo',
+            'moneda': 'USD',
+            'total_original': 1500,
+            'total_usd': 1500,
+            'tasa_cambio': 45.0,
+            'categoria': 'Salud',
+            'creado_en': '2026-11-21T10:00:00.000Z',
+            'actualizado_en': '2026-11-21T10:05:00.000Z',
+          },
+        ),
+      ];
+
+      await syncService.syncFromFirestore(fakeAuth.user!);
+
+      final reconciled = fakeRepo.localGastos.firstWhere((g) => g.id == 17);
+      expect(reconciled.synced, equals(1));
+      expect(reconciled.firestoreId, equals('u-sync-17'));
+      expect(reconciled.actualizadoEn, equals('2026-11-21T10:05:00.000Z'));
+
+      // Simular borrado lógico local posterior y push a Firestore
+      fakeRepo.localGastos = [
+        reconciled.copyWith(
+          eliminadoEn: '2026-11-21T11:00:00.000Z',
+          synced: 0,
+        ),
+      ];
+      await syncService.syncToFirestore(fakeAuth.user!);
+
+      expect(fakeRemote.softDeletedUuids, contains('u-sync-17'));
+      expect(fakeRepo.physicallyDeletedIds, contains(17));
+    });
   });
 }
