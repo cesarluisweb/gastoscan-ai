@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gastoscan_ai/core/constants/app_colors.dart';
-import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
 import 'package:gastoscan_ai/data/models/shopping_item_model.dart';
+import 'package:gastoscan_ai/data/repositories/shopping_list_repository.dart';
+import 'package:gastoscan_ai/providers/shopping_list_provider.dart';
 import 'package:gastoscan_ai/ui/screens/shopping_list_screen.dart';
 
-class FakeShoppingDatabaseHelper extends DatabaseHelper {
+class FakeShoppingListRepository extends ShoppingListRepository {
   final List<ShoppingItemModel> items = [];
   int _nextId = 1;
-
-  FakeShoppingDatabaseHelper() : super.test();
+  bool shouldFailLoad = false;
 
   @override
-  Future<List<ShoppingItemModel>> getAllShoppingItems() async {
+  Future<List<ShoppingItemModel>> getAll() async {
+    if (shouldFailLoad) {
+      throw Exception('db read error');
+    }
     return List.from(items);
   }
 
   @override
-  Future<int> insertShoppingItem(ShoppingItemModel item) async {
+  Future<int> insert(ShoppingItemModel item) async {
     final id = item.id ?? _nextId++;
     final created = item.copyWith(id: id);
     items.add(created);
@@ -25,25 +28,38 @@ class FakeShoppingDatabaseHelper extends DatabaseHelper {
   }
 
   @override
-  Future<int> deleteShoppingItem(int id) async {
+  Future<void> delete(int id) async {
     items.removeWhere((it) => it.id == id);
-    return 1;
   }
 
   @override
-  Future<void> updateShoppingItemStatus(int id, bool isPurchased, {int? gastoId}) async {
+  Future<void> updateStatus(int id, bool isPurchased, {int? gastoId}) async {
     final idx = items.indexWhere((it) => it.id == id);
     if (idx != -1) {
       items[idx] = items[idx].copyWith(isPurchased: isPurchased ? 1 : 0);
     }
   }
+
+  @override
+  Future<void> updateName(int id, String newName) async {
+    final idx = items.indexWhere((it) => it.id == id);
+    if (idx != -1) {
+      items[idx] = items[idx].copyWith(name: newName);
+    }
+  }
 }
 
 void main() {
-  late FakeShoppingDatabaseHelper fakeDb;
+  late FakeShoppingListRepository fakeRepo;
+  late ShoppingListProvider provider;
 
   setUp(() {
-    fakeDb = FakeShoppingDatabaseHelper();
+    fakeRepo = FakeShoppingListRepository();
+    provider = ShoppingListProvider(repository: fakeRepo, autoLoad: false);
+  });
+
+  tearDown(() {
+    provider.dispose();
   });
 
   Widget buildTestWidget({VoidCallback? onBack}) {
@@ -51,7 +67,7 @@ void main() {
       home: ShoppingListScreen(
         showBackButton: true,
         onBack: onBack,
-        dbHelper: fakeDb,
+        provider: provider,
       ),
     );
   }
@@ -68,7 +84,7 @@ void main() {
   });
 
   testWidgets('ShoppingListScreen deleting item shows standard fixed SnackBar with discreet undo button', (tester) async {
-    await fakeDb.insertShoppingItem(
+    await fakeRepo.insert(
       ShoppingItemModel(name: 'Leche', createdAt: DateTime.now().toIso8601String()),
     );
 
@@ -109,7 +125,7 @@ void main() {
   });
 
   testWidgets('ShoppingListScreen onBack clears active SnackBar', (tester) async {
-    await fakeDb.insertShoppingItem(
+    await fakeRepo.insert(
       ShoppingItemModel(name: 'Café', createdAt: DateTime.now().toIso8601String()),
     );
 
@@ -131,5 +147,41 @@ void main() {
 
     // Drenar cualquier temporizador remanente
     await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('ShoppingListScreen adds and toggles item via provider', (tester) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), 'Harina Pan');
+    await tester.tap(find.byIcon(Icons.add_circle));
+    await tester.pump();
+
+    expect(find.text('Harina Pan'), findsOneWidget);
+    expect(provider.pendingCount, equals(1));
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+
+    expect(provider.pendingCount, equals(0));
+    expect(provider.items.first.isPurchased, equals(1));
+  });
+
+  testWidgets('ShoppingListScreen shows error message and retry button when load fails', (tester) async {
+    fakeRepo.shouldFailLoad = true;
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pump();
+
+    expect(find.text('No se pudo cargar tu lista de compras.'), findsOneWidget);
+    expect(find.text('Reintentar'), findsOneWidget);
+
+    fakeRepo.shouldFailLoad = false;
+    await fakeRepo.insert(
+      ShoppingItemModel(name: 'Arroz', createdAt: DateTime.now().toIso8601String()),
+    );
+    await tester.tap(find.text('Reintentar'));
+    await tester.pump();
+
+    expect(find.text('Arroz'), findsOneWidget);
   });
 }

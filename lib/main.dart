@@ -10,6 +10,7 @@ import 'providers/habitos_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/scan_queue_provider.dart';
 import 'providers/chat_provider.dart';
+import 'providers/shopping_list_provider.dart';
 import 'services/notification_service.dart';
 import 'ui/screens/main_screen.dart';
 
@@ -71,6 +72,7 @@ class GastoScanApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(create: (_) => ScanQueueProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider(create: (_) => ShoppingListProvider()),
       ],
       child: MaterialApp(
         title: 'Rinde Más',

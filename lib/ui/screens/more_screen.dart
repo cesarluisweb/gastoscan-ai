@@ -14,6 +14,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/scan_queue_provider.dart';
+import '../../providers/shopping_list_provider.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/export_service.dart';
 import '../../services/profile_avatar_service.dart';
@@ -33,7 +34,6 @@ import '../widgets/more/more_rates_card.dart';
 import '../widgets/more/more_tools_grid.dart';
 import '../widgets/currency_lens_dropdown.dart';
 import '../widgets/bcv_legal_disclaimer_card.dart';
-import '../../data/datasources/local/database_helper.dart';
 
 enum MoreSubView { hub, shoppingList, chat, receiptGallery, calculator, priceRadar }
 
@@ -75,7 +75,6 @@ class MoreScreenState extends State<MoreScreen> {
   bool _isLinkingGoogle = false;
   bool _isSharingApp = false;
   String _currentAppVersion = '1.0.1';
-  int _shoppingPendingCount = 0;
 
   late final ProfileAvatarService _avatarService;
   late final ConnectivityService _connectivityService;
@@ -100,7 +99,9 @@ class MoreScreenState extends State<MoreScreen> {
     _initAvatarConnectivityListener();
     _cargarVersionActual();
     _cargarEstadoActualizacionCache();
-    _cargarComprasPendientes();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _cargarComprasPendientes();
+    });
   }
 
   void _initAvatarConnectivityListener() {
@@ -183,18 +184,21 @@ class MoreScreenState extends State<MoreScreen> {
     super.dispose();
   }
 
-  Future<void> _cargarComprasPendientes() async {
+  ShoppingListProvider? _maybeShoppingListProvider(
+    BuildContext context, {
+    bool listen = false,
+  }) {
     try {
-      final items = await DatabaseHelper.instance.getAllShoppingItems();
-      final pendientes = items.where((it) => it.isPurchased == 0).length;
-      if (mounted) {
-        setState(() {
-          _shoppingPendingCount = pendientes;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error cargando lista de compras pendientes: $e');
+      return Provider.of<ShoppingListProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
     }
+  }
+
+  Future<void> _cargarComprasPendientes() async {
+    final shoppingProvider = _maybeShoppingListProvider(context);
+    if (shoppingProvider == null) return;
+    await shoppingProvider.loadItems();
   }
 
   Future<void> _cargarVersionActual() async {
@@ -665,7 +669,8 @@ class MoreScreenState extends State<MoreScreen> {
                 ),
                 const SizedBox(height: 16),
                 MoreToolsGrid(
-                  shoppingListPendingCount: _shoppingPendingCount,
+                  shoppingListPendingCount:
+                      _maybeShoppingListProvider(context, listen: true)?.pendingCount ?? 0,
                   receiptCountMonth: gastoProvider.gastos
                       .where((g) => g.rutaFotoLocal != null && g.rutaFotoLocal!.isNotEmpty)
                       .length,

@@ -11,10 +11,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gastoscan_ai/core/constants/app_colors.dart';
 import 'package:gastoscan_ai/core/constants/app_constants.dart';
 import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
+import 'package:gastoscan_ai/data/models/shopping_item_model.dart';
+import 'package:gastoscan_ai/data/repositories/shopping_list_repository.dart';
 import 'package:gastoscan_ai/providers/gasto_provider.dart';
 import 'package:gastoscan_ai/providers/scan_queue_provider.dart';
 import 'package:gastoscan_ai/providers/settings_provider.dart';
 import 'package:gastoscan_ai/providers/chat_provider.dart';
+import 'package:gastoscan_ai/providers/shopping_list_provider.dart';
 import 'package:gastoscan_ai/services/connectivity_service.dart';
 import 'package:gastoscan_ai/services/profile_avatar_service.dart';
 import 'package:gastoscan_ai/services/sync_coordinator.dart';
@@ -81,6 +84,13 @@ class FakeTestUser extends Fake implements User {
 
   @override
   List<UserInfo> get providerData => [];
+}
+
+class _FakeShoppingListRepository extends ShoppingListRepository {
+  final List<ShoppingItemModel> items = [];
+
+  @override
+  Future<List<ShoppingItemModel>> getAll() async => List.of(items);
 }
 
 class FakeDatabaseHelper extends DatabaseHelper {
@@ -202,6 +212,12 @@ void main() {
           ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
           ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
           ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
         ],
         child: MaterialApp(
           home: MoreScreen(customUser: customUser),
@@ -312,6 +328,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(key: moreKey),
@@ -596,6 +618,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             builder: (context, child) => MediaQuery(
@@ -709,6 +737,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(
@@ -776,6 +810,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(
@@ -853,6 +893,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(
@@ -892,6 +938,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(updateService: fakeUpdateService),
@@ -953,6 +1005,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(
@@ -996,6 +1054,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(
@@ -1028,6 +1092,12 @@ void main() {
             ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
             ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
             ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ChangeNotifierProvider<ShoppingListProvider>(
+            create: (_) => ShoppingListProvider(
+              repository: _FakeShoppingListRepository(),
+              autoLoad: false,
+            ),
+          ),
           ],
           child: MaterialApp(
             home: MoreScreen(
