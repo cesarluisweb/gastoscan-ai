@@ -140,3 +140,4 @@ description: "Convenciones para pruebas unitarias y de widgets, configuración d
   1. Crear un directorio temporal con `Directory.systemTemp.createTempSync(...)` y usar un archivo `.db` físico dentro de él.
   2. Insertar los datos semilla en la versión anterior (`dbOld`) y ejecutar `await dbOld.close()` antes de abrir la nueva versión con `DatabaseHelper.openTestDatabase(...)`.
   3. Limpiar el directorio temporal en un bloque `finally` (`deleteSync(recursive: true)`).
+- **Prohibido `SqliteTestHarness` (`sqflite_common_ffi`) dentro de `testWidgets`:** `sqflite_common_ffi` ejecuta I/O en un *Isolate* real fuera de la zona `FakeAsync` de `testWidgets`, causando deadlocks o carreras con `pump()`. En pruebas de widgets usar siempre un repositorio en memoria (`_InMemory*Repository`); reservar `SqliteTestHarness` para pruebas `test()` de persistencia y migración.

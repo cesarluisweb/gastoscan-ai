@@ -30,7 +30,7 @@ de editar Dart o lanzar un build en GitHub Actions.
      - **Selector de ancho `360 dp` / `390 dp`** para verificar que títulos y subtítulos no desborden ni se corten en pantallas estrechas.
      - **Tokens exactos de `AppColors`** (`#F9FAFB`, `#FFFFFF`, `#FEF08A`, `#FACC15`, `#111827`, `#6B7280`, `#9CA3AF`, `#E5E7EB`, etc.) sobre contexto real de la app.
      - **Interactividad básica** (abrir/cerrar modal, tocar opciones o estados relevantes) para evaluar ergonomía. En maquetas con campos de texto, escuchar `input`, `keyup` y `compositionupdate`, usar `pointerdown` (`preventDefault()`) en chips/botones auxiliares para no robar el foco del teclado móvil, y ofrecer atajos de prueba rápida si aplica.
-     - **Fidelidad a pantallas existentes:** Cuando una acción reutilice una pantalla ya existente de la app (ej. `ReviewExpenseScreen`), mostrar e indicar explícitamente la transición hacia esa pantalla existente antes del estado final (`SnackBar`), sin saltarse el paso ni sugerir un diálogo o pantalla nueva innecesaria.
+     - **Fidelidad a pantallas existentes:** Cuando una acción reutilice una pantalla ya existente de la app (ej. `ReviewExpenseScreen`), mostrar e indicar explícitamente la transición hacia esa pantalla existente antes del estado final (`SnackBar`), sin saltarse el paso ni sugerir un diálogo o pantalla nueva innecesaria. Si una pestaña solo ilustra un bloque nuevo dentro de una pantalla compleja existente, rotularla explícitamente como *"Pantalla actual (`NombrePantalla`) — solo se añade el bloque resaltado"* para que no se interprete como un rediseño completo.
    - **Ubicación:**
      - Componente compacto (`<= 450 px`, p. ej. `BottomSheet` o tarjeta): incrustar en línea con `<agent-embed>`.
      - Pantalla completa (`> 450 px`): entregar como artefacto independiente en el panel lateral.
@@ -38,4 +38,5 @@ de editar Dart o lanzar un build en GitHub Actions.
    - No edites archivos `.dart` ni hagas `git push` hasta que César apruebe la maqueta o indique los ajustes finales.
 5. **Implementar 1:1 en Flutter y validar en CI:**
    - Traduce medidas, radios, colores e iconos con fidelidad exacta a Dart.
+   - Retira siempre los rótulos y marcos auxiliares del simulador (ej. etiquetas *"NUEVO · ..."* o anillos de resaltado): la traducción a Dart debe renderizar únicamente el componente limpio de producción.
    - Actualiza los widget tests afectados y verifica con `scripts/wait_ci.ps1`.
