@@ -158,6 +158,10 @@ fecha,comercio,monto,moneda,categoria
       expect(synced, isTrue);
       expect(find.byKey(const Key('csv_undo_btn')), findsOneWidget);
 
+      // Esperar a que desaparezca el SnackBar inferior antes de pulsar el botón inferior
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
       // 5. Deshacer última importación
       await tester.ensureVisible(find.byKey(const Key('csv_undo_btn')));
       await tester.pumpAndSettle();
