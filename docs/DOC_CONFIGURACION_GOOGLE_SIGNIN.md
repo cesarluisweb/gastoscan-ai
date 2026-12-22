@@ -21,8 +21,8 @@ Esto sucede por la arquitectura de firma de **Google Play App Signing**:
 ### A. Clave de Subida (GitHub Secrets `ANDROID_KEYSTORE_*`)
 *Usada para firmar el AAB en GitHub Actions y el APK Dev. El archivo físico `.jks` vive fuera del repositorio (GitHub Secrets + respaldo cifrado local).*
 * **Alias:** `rindemas`
-* **SHA-1:** `D3:85:0D:17:34:0B:EE:8D:E4:16:1D:B8:FA:DD:D5:12:1F:02:0D:10`
-* **SHA-256:** `B2:06:E4:7B:53:63:04:9F:0E:D9:D1:E1:84:22:9D:B8:99:4D:4A:EB:88:95:12:E5:11:96:C8:EE:28:69:14:5D`
+* **SHA-1:** `20:2B:B9:0F:92:FA:FA:86:8B:B3:0A:32:13:55:C8:EB:A6:72:12:5D` *(rotada el 21/12/2026)*
+* **SHA-256:** `EB:52:3B:00:F3:6D:46:33:4B:DA:65:E4:6E:B4:7A:FB:BF:5E:B9:B8:5D:8D:DA:12:28:E7:E9:1A:92:9D:71:D2`
 
 ### B. Clave de Firma de Google Play (Play App Signing)
 *Generada por Google Play Console para las descargas de la tienda y pruebas internas.*
@@ -57,7 +57,7 @@ Esto sucede por la arquitectura de firma de **Google Play App Signing**:
      - Haz clic en **Agregar huella digital**.
      - Pega la huella **SHA-1 de Google Play Console** (obtenida en el Paso 1).
      - Haz clic de nuevo en **Agregar huella digital**.
-     - Pega la huella **SHA-1 de la clave de subida**: `D3:85:0D:17:34:0B:EE:8D:E4:16:1D:B8:FA:DD:D5:12:1F:02:0D:10`.
+     - Pega la huella **SHA-1 de la clave de subida**: `20:2B:B9:0F:92:FA:FA:86:8B:B3:0A:32:13:55:C8:EB:A6:72:12:5D`.
 5. Descarga el archivo **`google-services.json`** actualizado y colócalo en `android/app/google-services.json`.
 
 ### Paso 3: Verificar Correo de Asistencia

@@ -74,8 +74,8 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android_template/rindemas.jks
           SHA1=$(keytool -list -v -keystore android_template/rindemas.jks -alias "${KEY_ALIAS:-rindemas}" -storepass "$KEYSTORE_PASSWORD" | grep -i 'SHA1:' | head -1 | sed 's/.*SHA1: *//' | tr -d '[:space:]:' | tr 'A-F' 'a-f')
           echo "SHA-1 del keystore restaurado: $SHA1"
-          if [ "$SHA1" != "d3850d17340bee8de4161db8faddd5121f020d10" ]; then
-            echo "::error::El keystore restaurado NO es la clave de subida oficial (se esperaba D3:85:0D:17:34:0B:EE:8D:E4:16:1D:B8:FA:DD:D5:12:1F:02:0D:10). Abortando para no producir un AAB invalido."
+          if [ "$SHA1" != "202bb90f92fafa868bb30a321355c8eba672125d" ]; then
+            echo "::error::El keystore restaurado NO es la clave de subida oficial (se esperaba 20:2B:B9:0F:92:FA:FA:86:8B:B3:0A:32:13:55:C8:EB:A6:72:12:5D). Abortando para no producir un AAB invalido."
             exit 1
           fi
 
@@ -242,7 +242,7 @@ jobs:
           jarsigner -verify -verbose -certs build/app/outputs/bundle/release/app-release.aab
           SHA256_AAB=$(keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -i 'SHA256:' | head -1 | sed 's/.*SHA256: *//' | tr -d '[:space:]:' | tr 'A-F' 'a-f')
           echo "SHA-256 del firmante del AAB: $SHA256_AAB"
-          if [ "$SHA256_AAB" != "b206e47b5363049f0ed9d1e184229db8994d4aeb889512e51196c8ee2869145d" ]; then
+          if [ "$SHA256_AAB" != "eb523b00f36d46334bda65e46eb47afbbf5eb9b85d8dda1228e7e91a929d71d2" ]; then
             echo "::error::El AAB no esta firmado con la clave de subida oficial. Revisa los secrets ANDROID_KEYSTORE_*."
             exit 1
           fi

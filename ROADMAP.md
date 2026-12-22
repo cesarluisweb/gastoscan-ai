@@ -27,9 +27,9 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 *Tareas integradas en `main` que permanecen pendientes de cierre administrativo:*
 
-1. **Seguridad Crítica de Firma (Keystore):** `Pendiente de validación 🧪`
+1. **Seguridad Crítica de Firma (Keystore):** `Implementada 🔧`
    - `rindemas.jks` retirado de Git y firma inyectada desde GitHub Secrets con guardas SHA-1/SHA-256 en CI (Builds 664/671).
-   - *En curso (Fase 1 lista el 19/12/2026):* Solicitud de cambio de upload key aprobada por Google Play (activación: **21/12/2026 12:49 p. m. VET / 16:49 UTC**; nueva SHA-1 `20:2B:B9:...72:12:5D`). Ver Fase 2 en [`docs/DOC_ROTACION_UPLOAD_KEY.md`](docs/DOC_ROTACION_UPLOAD_KEY.md).
+   - *Rotación completada el 21/12/2026:* nueva upload key activa en Play Console (`20:2B:B9:...72:12:5D`), SHA-1 vieja eliminada de Firebase, `google-services.json` regenerado, 4 secretos de GitHub y guardas de `build_apk.yml` actualizados. Pendiente: CI en verde, validación en Prueba interna + `Rinde Más Dev` y pasar repo a Privado ([`docs/DOC_ROTACION_UPLOAD_KEY.md`](docs/DOC_ROTACION_UPLOAD_KEY.md)).
 
 ---
 
@@ -37,8 +37,8 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 > **Documento canónico de análisis:** [`consejo_arquitectura_rinde_mas.md`](file:///c:/Users/cesar/.gemini/antigravity/brain/76540cb9-a8d1-4d3f-8230-6bc5cb272025/consejo_arquitectura_rinde_mas.md)
 
-### 🔴 Acción en Curso (Fase 2: 21/12/2026 12:49 p. m. VET)
-- **Rotación de la clave de subida (upload key):** Fase 1 completada el 19/12/2026 (`rindemas-upload-v2.jks` generado localmente y `.pem` aprobado en Play Console). En Fase 2: eliminar SHA-1 vieja en Firebase (`com.cesarluis.rindemas`, `.dev`, `com.gastoscan.ai`), regenerar `android/app/google-services.json`, actualizar los **4 secretos** en GitHub junto con las guardas SHA en `build_apk.yml` y validar en Prueba interna + `Rinde Más Dev`. Ver [`docs/DOC_ROTACION_UPLOAD_KEY.md`](docs/DOC_ROTACION_UPLOAD_KEY.md).
+### 🟢 Acción Ejecutada (Pendiente de validación 🧪)
+- **Rotación de la clave de subida (upload key):** Ejecutada el 21/12/2026 (Play Console activa, SHA-1 vieja eliminada en Firebase, `android/app/google-services.json` regenerado, 4 secretos en GitHub y guardas SHA en `build_apk.yml` actualizados). Falta confirmar CI en verde, probar AAB en Prueba interna, validar Google Sign-In en `Rinde Más Dev` y pasar el repo a Privado. Ver [`docs/DOC_ROTACION_UPLOAD_KEY.md`](docs/DOC_ROTACION_UPLOAD_KEY.md).
 
 ### 🟢 Qué NO Implementar (Condicionado a métricas)
 - **Búsqueda FTS5:** No conectar a ciegas; migrar a SQL indexado únicamente si las métricas en dispositivo superan 300 ms.
