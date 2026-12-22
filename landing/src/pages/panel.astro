@@ -36,18 +36,18 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
     <!-- Top Navbar -->
     <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-16">
+            <div class="flex justify-between items-center gap-2 h-16">
                 <!-- Brand -->
-                <div class="flex items-center gap-3">
-                    <a href="/" class="flex items-center gap-3 group">
-                        <img src="/logo.jpg" alt="Logo Rinde Más" class="w-9 h-9 rounded-xl shadow-sm transition-transform group-hover:scale-105" />
-                        <span class="font-bold text-xl tracking-tight text-slate-900">Rinde Más</span>
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <a href="/" class="flex items-center gap-2 sm:gap-3 group shrink-0">
+                        <img src="/logo.jpg" alt="Logo Rinde Más" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-sm transition-transform group-hover:scale-105 shrink-0" />
+                        <span class="font-bold text-base sm:text-xl tracking-tight text-slate-900 whitespace-nowrap">Rinde Más</span>
                     </a>
-                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Panel Web</span>
+                    <span class="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap shrink-0">Panel Web</span>
                 </div>
 
                 <!-- Right Nav / Auth Profile -->
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                     <a
                         id="btn-share-whatsapp-header"
                         href={SHARE_WHATSAPP_HREF}
@@ -55,19 +55,19 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         rel="noopener noreferrer"
                         aria-label="Compartir Rinde Más por WhatsApp"
                         title="Compartir por WhatsApp"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
+                        class="inline-flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0"
                     >
                         <svg class="w-4 h-4 text-[#25D366] flex-shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.87 11.87 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42ZM12.07 21.8h-.01a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.85 9.85 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.9-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.88-9.9 9.88Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
                         </svg>
                         <span class="hidden sm:inline">Compartir</span>
                     </a>
-                    <a href="/" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors hidden sm:inline-block">
+                    <a href="/" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors hidden sm:inline-block whitespace-nowrap">
                         Web principal
                     </a>
 
                     <!-- Logged Out Button (Top) -->
-                    <button id="btn-login-top" class="hidden items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-slate-900 bg-[#FACC15] hover:bg-[#EAB308] rounded-full shadow-sm transition-all">
+                    <button id="btn-login-top" class="hidden items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold text-slate-900 bg-[#FACC15] hover:bg-[#EAB308] rounded-full shadow-sm transition-all whitespace-nowrap shrink-0">
                         <svg class="w-4 h-4" viewBox="0 0 24 24">
                             <path fill="currentColor" d="M21.35 11.1h-9.17v2.98h5.27c-.23 1.21-.92 2.24-1.95 2.93v2.43h3.16c1.85-1.7 2.92-4.21 2.92-7.24 0-.48-.04-.95-.1-1.39z"/>
                             <path fill="currentColor" d="M12.18 21c2.65 0 4.88-.88 6.51-2.39l-3.16-2.43c-.88.59-2.01.94-3.35.94-2.58 0-4.76-1.74-5.54-4.08H3.36v2.51C5 18.8 8.35 21 12.18 21z"/>
@@ -122,9 +122,10 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     Iniciar sesión con Google
                 </button>
 
-                <div class="relative flex items-center justify-center my-2">
-                    <div class="border-t border-slate-200 w-full"></div>
-                    <span class="bg-[#F8FAFC] px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider relative">o con correo</span>
+                <div class="flex items-center gap-3 my-2">
+                    <div class="flex-1 border-t border-slate-200"></div>
+                    <span class="shrink-0 whitespace-nowrap text-[11px] font-semibold text-slate-400 uppercase tracking-wider">o con correo</span>
+                    <div class="flex-1 border-t border-slate-200"></div>
                 </div>
 
                 <form id="form-auth-email" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
@@ -295,8 +296,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 </div>
             </div>
 
-            <!-- Tarjetas de Métricas Clave (4 Cards en 1 fila, sin duplicación) -->
-            <div id="panel-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Tarjetas de Métricas Clave (4 Cards en 1 fila en escritorio, 1 col en móvil) -->
+            <div id="panel-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <!-- Tarjeta 1: Gastado -->
                 <div data-panel-group="kpi" data-panel-key="spent" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-start gap-3">
                     <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0" aria-hidden="true">
