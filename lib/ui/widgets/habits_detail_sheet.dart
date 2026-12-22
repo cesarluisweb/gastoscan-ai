@@ -9,7 +9,7 @@ import '../../providers/habitos_provider.dart';
 /// Sigue el patrón shrink-wrapped edge-to-edge de `DESIGN.md` §4.11:
 /// fondo transparente en la ruta, `Material` con esquinas superiores de 24 dp,
 /// barrita superior de 40×4 sin botón `X`, `SafeArea(top: false)` y scroll interno.
-class HabitsDetailSheet extends StatelessWidget {
+class HabitsDetailSheet extends StatefulWidget {
   final HabitosProvider habitosProvider;
   final Future<void> Function(DiaHabitoEvaluado dia) onRecoverWithExpense;
   final void Function(String message)? onFeedbackMessage;
@@ -64,11 +64,25 @@ class HabitsDetailSheet extends StatelessWidget {
     return esHoy ? '$base (Hoy)' : base;
   }
 
-  Future<void> _confirmarRecuperacionSinGasto(
-    BuildContext context,
-    DiaHabitoEvaluado dia,
-  ) async {
-    final label = formatDayLabel(dia.fecha);
+  static String formatRangeLabel(DateTime firstDay, DateTime lastDay) {
+    final firstMon = _monthShortNames[(firstDay.month - 1).clamp(0, 11)];
+    final lastMon = _monthShortNames[(lastDay.month - 1).clamp(0, 11)];
+    if (firstDay.month == lastDay.month && firstDay.year == lastDay.year) {
+      return '${firstDay.day}–${lastDay.day} $lastMon';
+    }
+    return '${firstDay.day} $firstMon – ${lastDay.day} $lastMon';
+  }
+
+  @override
+  State<HabitsDetailSheet> createState() => _HabitsDetailSheetState();
+}
+
+class _HabitsDetailSheetState extends State<HabitsDetailSheet> {
+  int _offsetDias = 0;
+  String? _offsetHoyIso;
+
+  Future<void> _confirmarRecuperacionSinGasto(DiaHabitoEvaluado dia) async {
+    final label = HabitsDetailSheet.formatDayLabel(dia.fecha);
     final esProtegido = dia.estado == EstadoDiaHabito.protegido;
 
     final confirmed = await showDialog<bool>(
@@ -123,9 +137,9 @@ class HabitsDetailSheet extends StatelessWidget {
     );
 
     if (confirmed != true) return;
-    final ok = await habitosProvider.registrarRecuperacionSinGasto(dia.fechaIso);
+    final ok = await widget.habitosProvider.registrarRecuperacionSinGasto(dia.fechaIso);
     if (!ok) return;
-    onFeedbackMessage?.call(
+    widget.onFeedbackMessage?.call(
       esProtegido
           ? '$label recuperado · Se devolvió 1 Freeze'
           : '$label completado con puesta al día',
@@ -149,9 +163,9 @@ class HabitsDetailSheet extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxSheetHeight),
             child: AnimatedBuilder(
-              animation: habitosProvider,
-              builder: (context, _) {
-                final snapshot = habitosProvider.snapshot;
+              animation: widget.habitosProvider,
+              builder: (builderContext, _) {
+                final snapshot = widget.habitosProvider.snapshot;
                 if (snapshot == null) {
                   return const Padding(
                     padding: EdgeInsets.all(24),
@@ -160,6 +174,9 @@ class HabitsDetailSheet extends StatelessWidget {
                     ),
                   );
                 }
+
+                // Lectura pura: si cambió el día mientras la hoja estaba abierta, el offset vuelve a 0
+                final int effectiveOffset = _offsetHoyIso == snapshot.hoyIso ? _offsetDias : 0;
 
                 return Column(
                   mainAxisSize: MainAxisSize.min,
@@ -193,9 +210,9 @@ class HabitsDetailSheet extends StatelessWidget {
                             ],
                             _buildFreezeSection(snapshot),
                             const SizedBox(height: 16),
-                            _buildCatchupSection(context, snapshot),
+                            _buildCatchupSection(snapshot),
                             const SizedBox(height: 16),
-                            _buildWeekDetailSection(snapshot),
+                            _buildHistorySection(snapshot, effectiveOffset),
                             const SizedBox(height: 14),
                             _buildBackupNote(),
                             const SizedBox(height: 16),
@@ -211,7 +228,7 @@ class HabitsDetailSheet extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
-                                onPressed: () => Navigator.pop(context),
+                                onPressed: () => Navigator.pop(builderContext),
                                 child: const Text(
                                   'Cerrar',
                                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
@@ -430,7 +447,7 @@ class HabitsDetailSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildCatchupSection(BuildContext context, HabitoSnapshot snapshot) {
+  Widget _buildCatchupSection(HabitoSnapshot snapshot) {
     final remainingSlots =
         (HabitoEngine.maxDiasPuestaAlDiaPorSemana - snapshot.diasRecuperadosEstaSemana)
             .clamp(0, HabitoEngine.maxDiasPuestaAlDiaPorSemana);
@@ -505,7 +522,7 @@ class HabitsDetailSheet extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          formatDayLabel(dia.fecha),
+                          HabitsDetailSheet.formatDayLabel(dia.fecha),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -559,7 +576,7 @@ class HabitsDetailSheet extends StatelessWidget {
                           ),
                           onPressed: () {
                             Navigator.pop(context);
-                            onRecoverWithExpense(dia);
+                            widget.onRecoverWithExpense(dia);
                           },
                           child: const FittedBox(
                             fit: BoxFit.scaleDown,
@@ -583,7 +600,7 @@ class HabitsDetailSheet extends StatelessWidget {
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          onPressed: () => _confirmarRecuperacionSinGasto(context, dia),
+                          onPressed: () => _confirmarRecuperacionSinGasto(dia),
                           child: const FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
@@ -604,9 +621,35 @@ class HabitsDetailSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildWeekDetailSection(HabitoSnapshot snapshot) {
-    final visibleDays = snapshot.semanaActual.where((d) => !d.esFuturo).toList();
-    final canRevokeToday = snapshot.estadoHoy.sinGastoConfirmado &&
+  Widget _buildHistorySection(HabitoSnapshot snapshot, int effectiveOffset) {
+    final hist = snapshot.historial;
+    if (hist.isEmpty) return const SizedBox.shrink();
+
+    final int maxOffset = (hist.length - 1).clamp(0, hist.length - 1);
+    final int clampedOffset = effectiveOffset.clamp(0, maxOffset);
+    final int endIdx = (hist.length - 1 - clampedOffset).clamp(0, hist.length - 1);
+    final int startIdx = (endIdx - 6).clamp(0, endIdx);
+    final List<DiaHabitoEvaluado> windowAsc = hist.sublist(startIdx, endIdx + 1);
+    final List<DiaHabitoEvaluado> windowDesc = windowAsc.reversed.toList();
+
+    // Botón ‹ solo habilitado cuando existe actividad real anterior al inicio de la ventana visible
+    int firstActiveIdx = hist.length;
+    final firstActiveIso = snapshot.primerDiaActivoIso;
+    if (firstActiveIso != null) {
+      final idx = hist.indexWhere((d) => d.fechaIso == firstActiveIso);
+      if (idx != -1) {
+        firstActiveIdx = idx;
+      }
+    }
+    final bool canGoBack = startIdx > firstActiveIdx;
+    final bool canGoForward = clampedOffset > 0;
+
+    final String rangeLabel = clampedOffset == 0
+        ? 'Últimos 7 días'
+        : HabitsDetailSheet.formatRangeLabel(windowAsc.first.fecha, windowAsc.last.fecha);
+
+    final bool canRevokeToday = clampedOffset == 0 &&
+        snapshot.estadoHoy.sinGastoConfirmado &&
         !snapshot.estadoHoy.tieneGastoActivoEnFecha;
 
     return Column(
@@ -614,9 +657,11 @@ class HabitsDetailSheet extends StatelessWidget {
       children: [
         Row(
           children: [
+            const Icon(Icons.history_rounded, size: 17, color: AppColors.textPrimary),
+            const SizedBox(width: 6),
             const Expanded(
               child: Text(
-                'Esta semana',
+                'Historial',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -626,39 +671,97 @@ class HabitsDetailSheet extends StatelessWidget {
                 ),
               ),
             ),
-            if (canRevokeToday) ...[
+            if (clampedOffset > 0) ...[
               const SizedBox(width: 8),
-              Flexible(
-                child: InkWell(
-                  key: const Key('btn_quitar_sin_gasto_hoy'),
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () async {
-                    final ok = await habitosProvider.revocarSinGastoHoy();
-                    if (ok) {
-                      onFeedbackMessage?.call('Confirmación de hoy retirada');
-                    }
-                  },
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'Quitar confirmación de hoy',
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
+              InkWell(
+                key: const Key('btn_volver_a_hoy'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => setState(() {
+                  _offsetHoyIso = snapshot.hoyIso;
+                  _offsetDias = 0;
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.primaryDark),
+                  ),
+                  child: const Text(
+                    'Volver a hoy',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ),
               ),
             ],
           ],
+        ),
+        const SizedBox(height: 8),
+        // Navegador ‹ Últimos 7 días ›
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                key: const Key('btn_historial_anterior'),
+                tooltip: '7 días anteriores',
+                onPressed: canGoBack
+                    ? () => setState(() {
+                          _offsetHoyIso = snapshot.hoyIso;
+                          _offsetDias = clampedOffset + 7;
+                        })
+                    : null,
+                icon: Icon(
+                  Icons.chevron_left_rounded,
+                  size: 20,
+                  color: canGoBack ? AppColors.textPrimary : AppColors.textMuted,
+                ),
+                constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                padding: EdgeInsets.zero,
+              ),
+              Expanded(
+                child: Text(
+                  rangeLabel,
+                  key: const Key('historial_rango_label'),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('btn_historial_siguiente'),
+                tooltip: '7 días siguientes',
+                onPressed: canGoForward
+                    ? () => setState(() {
+                          _offsetHoyIso = snapshot.hoyIso;
+                          _offsetDias = (clampedOffset - 7).clamp(0, maxOffset);
+                        })
+                    : null,
+                icon: Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: canGoForward ? AppColors.textPrimary : AppColors.textMuted,
+                ),
+                constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                padding: EdgeInsets.zero,
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
         Container(
@@ -670,14 +773,42 @@ class HabitsDetailSheet extends StatelessWidget {
           ),
           child: Column(
             children: [
-              for (int i = 0; i < visibleDays.length; i++) ...[
-                _buildWeekRow(visibleDays[i]),
-                if (i < visibleDays.length - 1)
+              for (int i = 0; i < windowDesc.length; i++) ...[
+                _buildWeekRow(windowDesc[i]),
+                if (i < windowDesc.length - 1)
                   const Divider(height: 1, thickness: 1, color: AppColors.divider),
               ],
             ],
           ),
         ),
+        if (canRevokeToday) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              key: const Key('btn_quitar_sin_gasto_hoy'),
+              borderRadius: BorderRadius.circular(6),
+              onTap: () async {
+                final ok = await widget.habitosProvider.revocarSinGastoHoy();
+                if (ok) {
+                  widget.onFeedbackMessage?.call('Confirmación de hoy retirada');
+                }
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Text(
+                  'Quitar confirmación de hoy',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -704,7 +835,6 @@ class HabitsDetailSheet extends StatelessWidget {
         fg = const Color(0xFF1D4ED8);
         break;
       case EstadoDiaHabito.vacio:
-      case EstadoDiaHabito.futuro:
         label = dia.esHoy ? 'En curso' : 'Vacío';
         bg = AppColors.cardLighter;
         fg = const Color(0xFF4B5563);
@@ -717,7 +847,7 @@ class HabitsDetailSheet extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              formatDayLabel(dia.fecha, esHoy: dia.esHoy),
+              HabitsDetailSheet.formatDayLabel(dia.fecha, esHoy: dia.esHoy),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -768,7 +898,7 @@ class HabitsDetailSheet extends StatelessWidget {
   }
 
   Widget _buildBackupNote() {
-    final isSignedIn = habitosProvider.isSignedInAccount;
+    final isSignedIn = widget.habitosProvider.isSignedInAccount;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

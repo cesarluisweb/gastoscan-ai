@@ -36,11 +36,19 @@ class HabitoEngine {
     final Set<String> diasConGastoCreado = {};
     final Set<String> diasConGastoActivoEnFecha = {};
     DateTime? earliestDate;
+    DateTime? earliestActiveDate;
 
     void trackEarliest(DateTime candidate) {
       if (candidate.isAfter(hoy)) return;
       if (earliestDate == null || candidate.isBefore(earliestDate!)) {
         earliestDate = candidate;
+      }
+    }
+
+    void trackEarliestActive(DateTime candidate) {
+      if (candidate.isAfter(hoy)) return;
+      if (earliestActiveDate == null || candidate.isBefore(earliestActiveDate!)) {
+        earliestActiveDate = candidate;
       }
     }
 
@@ -52,6 +60,7 @@ class HabitoEngine {
         if (!diaCreado.isAfter(hoy)) {
           diasConGastoCreado.add(HabitoSnapshot.formatIsoDate(diaCreado));
           trackEarliest(diaCreado);
+          trackEarliestActive(diaCreado);
         }
       }
 
@@ -73,6 +82,7 @@ class HabitoEngine {
       final key = HabitoSnapshot.formatIsoDate(diaRec);
       habitoPorDia[key] = rec;
       trackEarliest(diaRec);
+      trackEarliestActive(diaRec);
     }
 
     // Semana calendario actual (Lunes..Domingo)
@@ -149,7 +159,6 @@ class HabitoEngine {
         fechaIso: iso,
         estado: estadoDia,
         esHoy: esHoy,
-        esFuturo: false,
         cumpliDia: cumpliDia,
         sinGastoConfirmado: sinGastoEfectivo,
         tieneGastoActivoEnFecha: hasActiveOnDate,
@@ -186,7 +195,6 @@ class HabitoEngine {
           fechaIso: eval.fechaIso,
           estado: eval.estado,
           esHoy: false,
-          esFuturo: false,
           cumpliDia: eval.cumpliDia,
           sinGastoConfirmado: eval.sinGastoConfirmado,
           tieneGastoActivoEnFecha: eval.tieneGastoActivoEnFecha,
@@ -200,34 +208,25 @@ class HabitoEngine {
       }
     }
 
-    // 6. Construir tira semanal L..D
-    final List<DiaHabitoEvaluado> semanaActual = [];
-    for (int i = 0; i < 7; i++) {
-      final d = DateTime(lunesSemana.year, lunesSemana.month, lunesSemana.day + i);
-      final iso = HabitoSnapshot.formatIsoDate(d);
-      if (d.isAfter(hoy)) {
-        semanaActual.add(
-          DiaHabitoEvaluado(
-            fecha: d,
-            fechaIso: iso,
-            estado: EstadoDiaHabito.futuro,
-            esHoy: false,
-            esFuturo: true,
-            cumpliDia: false,
-            sinGastoConfirmado: false,
-            tieneGastoActivoEnFecha: false,
-            tieneGastoCreadoEseDia: false,
-            fueRecuperado: false,
-          ),
-        );
-      } else {
-        semanaActual.add(evaluadosPorDia[iso]!);
-      }
+    // 6. Construir historial ascendente (startDay..hoy) y ventana móvil de 7 días (hoy-6..hoy)
+    final List<DiaHabitoEvaluado> historial = [];
+    DateTime histCursor = startDay;
+    while (!histCursor.isAfter(hoy)) {
+      final iso = HabitoSnapshot.formatIsoDate(histCursor);
+      historial.add(evaluadosPorDia[iso]!);
+      histCursor = DateTime(histCursor.year, histCursor.month, histCursor.day + 1);
     }
+
+    final List<DiaHabitoEvaluado> ultimos7Dias = historial.length >= 7
+        ? historial.sublist(historial.length - 7)
+        : List<DiaHabitoEvaluado>.from(historial);
 
     final estadoHoy = evaluadosPorDia[hoyIso]!;
     final siguienteHito = calcularSiguienteHito(streak);
     final diasParaSiguienteHito = (siguienteHito - streak).clamp(0, siguienteHito);
+    final firstActive = earliestActiveDate;
+    final primerDiaActivoIso =
+        firstActive != null ? HabitoSnapshot.formatIsoDate(firstActive) : null;
 
     return HabitoSnapshot(
       hoy: hoy,
@@ -239,7 +238,9 @@ class HabitoEngine {
       freezesDisponibles: freezeStock,
       progresoFreezeDias: freezeStock >= maxFreezes ? 0 : freezeProgress,
       freezeActivoDesde: freezeStartIso,
-      semanaActual: semanaActual,
+      historial: historial,
+      ultimos7Dias: ultimos7Dias,
+      primerDiaActivoIso: primerDiaActivoIso,
       estadoHoy: estadoHoy,
       puedeConfirmarSinGastoHoy: !estadoHoy.tieneGastoActivoEnFecha && !estadoHoy.sinGastoConfirmado,
       puestaAlDiaDisponibleEstaSemana: puestaAlDiaDisponible,

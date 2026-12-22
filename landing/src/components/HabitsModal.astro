@@ -1,0 +1,83 @@
+<!-- Modal "Mis hábitos" (z-[90]) y diálogo de confirmación (z-[100]) — Marcado puro sin <script> -->
+<div
+  id="modal-habits"
+  class="hidden fixed inset-0 z-[90] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+  style="z-index: 90;"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-habits-title"
+>
+  <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+    <!-- Encabezado -->
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <h2 id="modal-habits-title" class="text-base font-extrabold text-slate-900">Mis hábitos</h2>
+        <p id="modal-habits-subtitle" class="text-xs text-slate-500 truncate">Constancia diaria</p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="modal-habits-streak-pill" class="px-2.5 py-1 rounded-xl bg-[#FEF08A] border border-[#FACC15] text-xs font-extrabold text-slate-900 tabular-nums">
+          0 días
+        </span>
+        <button
+          id="btn-close-habits-modal"
+          type="button"
+          class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 flex items-center justify-center transition"
+          aria-label="Cerrar Mis hábitos"
+        >
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Cuerpo desplazable -->
+    <div id="modal-habits-body" class="overflow-y-auto px-5 py-4 space-y-4">
+      <!-- Renderizado por panel.astro -->
+    </div>
+
+    <!-- Pie -->
+    <div class="px-5 py-3 border-t border-slate-100 bg-slate-50/70 shrink-0">
+      <button
+        id="btn-close-habits-footer"
+        type="button"
+        class="w-full py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-200 text-xs font-bold text-slate-900 transition"
+      >
+        Cerrar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Diálogo de confirmación accesible para "Hoy no gasté nada" y "No gasté ese día" (z-[100]) -->
+<div
+  id="modal-habit-confirm"
+  class="hidden fixed inset-0 z-[100] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4"
+  style="z-index: 100;"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-habit-confirm-title"
+>
+  <div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-3">
+    <h3 id="modal-habit-confirm-title" class="text-base font-bold text-slate-900">
+      ¿Hoy no gastaste nada?
+    </h3>
+    <p id="modal-habit-confirm-body" class="text-xs leading-relaxed text-slate-600">
+      Es tu declaración personal de hoy. Si más tarde registras un gasto con fecha de hoy, el día cambia automáticamente a "Registrado" sin perder tu racha.
+    </p>
+    <div class="pt-2 flex items-center justify-end gap-2">
+      <button
+        id="btn-habit-confirm-cancel"
+        type="button"
+        class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 transition"
+      >
+        Cancelar
+      </button>
+      <button
+        id="btn-habit-confirm-ok"
+        type="button"
+        class="px-4 py-2 rounded-xl text-xs font-bold bg-[#FBF18F] hover:bg-[#FEF08A] text-slate-900 border border-[#FACC15] transition"
+      >
+        Confirmar
+      </button>
+    </div>
+  </div>
+</div>

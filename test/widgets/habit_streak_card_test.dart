@@ -249,6 +249,90 @@ void main() {
       expect(find.byKey(const Key('sheet_dual_sin_gasto_banner')), findsOneWidget);
       expect(find.text('Protección de racha (Freeze)'), findsOneWidget);
       expect(find.text('Recuperado'), findsOneWidget);
+      expect(find.text('Últimos 7 días'), findsOneWidget);
+      // Usuario con actividad solo en la ventana actual -> boton ‹ deshabilitado
+      final prevBtn = tester.widget<IconButton>(find.byKey(const Key('btn_historial_anterior')));
+      expect(prevBtn.onPressed, isNull);
+    });
+
+    testWidgets('3. Lunes con 10 dias en 360dp (1.3x) sin overflow, sin guiones futuros y navegador de historial operativo', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final mondayProvider = HabitosProvider(
+        repository: repo,
+        syncCoordinator: null,
+        clock: () => DateTime(2026, 12, 21, 9, 0), // Lunes 21 dic
+        autoLoad: false,
+        enableMidnightTimer: false,
+      );
+      addTearDown(mondayProvider.dispose);
+
+      repo.freezeDesde = '2026-12-11';
+      for (int d = 11; d <= 20; d++) {
+        final iso = '2026-12-${d.toString().padLeft(2, '0')}';
+        repo.gastos.add(HabitoGastoInput(fecha: iso, creadoEn: '${iso}T10:00:00.000'));
+      }
+      await mondayProvider.cargarDatos(currentDate: DateTime(2026, 12, 21, 9, 0));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              final mq = MediaQuery.of(context);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: const TextScaler.linear(1.3)),
+                child: Scaffold(
+                  body: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: HabitStreakCard(
+                      snapshot: mondayProvider.snapshot!,
+                      onOpenDetails: () {
+                        HabitsDetailSheet.show(
+                          context,
+                          habitosProvider: mondayProvider,
+                          onRecoverWithExpense: (_) async {},
+                        );
+                      },
+                      onConfirmSinGastoHoy: () => mondayProvider.confirmarSinGastoHoy(),
+                      onRevocarSinGastoHoy: () => mondayProvider.revocarSinGastoHoy(),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('10 días seguidos'), findsOneWidget);
+      expect(find.text('Hoy'), findsOneWidget);
+      expect(find.text('—'), findsNothing); // Sin placeholders futuros
+
+      // Abrir hoja y navegar 7 dias atras
+      await tester.tap(find.byKey(const Key('habit_card_header')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Últimos 7 días'), findsOneWidget);
+      expect(find.byKey(const Key('btn_volver_a_hoy')), findsNothing);
+
+      final prevBtn = tester.widget<IconButton>(find.byKey(const Key('btn_historial_anterior')));
+      expect(prevBtn.onPressed, isNotNull);
+
+      await tester.tap(find.byKey(const Key('btn_historial_anterior')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Últimos 7 días'), findsNothing);
+      expect(find.byKey(const Key('btn_volver_a_hoy')), findsOneWidget);
+
+      // Volver a hoy
+      await tester.tap(find.byKey(const Key('btn_volver_a_hoy')));
+      await tester.pumpAndSettle();
+      expect(find.text('Últimos 7 días'), findsOneWidget);
     });
   });
 }

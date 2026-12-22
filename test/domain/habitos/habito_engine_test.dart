@@ -18,9 +18,12 @@ void main() {
         currentDate: DateTime(2026, 12, 19, 10, 0),
       );
 
-      final vie18 = snap.semanaActual.firstWhere((d) => d.fechaIso == '2026-12-18');
+      final vie18 = snap.ultimos7Dias.firstWhere((d) => d.fechaIso == '2026-12-18');
       final sab19 = snap.estadoHoy;
 
+      expect(snap.ultimos7Dias.length, equals(7));
+      expect(snap.ultimos7Dias.last.esHoy, isTrue);
+      expect(snap.primerDiaActivoIso, equals('2026-12-18'));
       expect(vie18.estado, equals(EstadoDiaHabito.registrado));
       expect(vie18.cumpliDia, isTrue);
       // Hoy (sab 19) sigue abierto sin accion, conservando racha de 1 dia
@@ -170,7 +173,7 @@ void main() {
         currentDate: DateTime(2026, 12, 16, 15, 0),
       );
 
-      final mar15 = snapProtegido.semanaActual.firstWhere((d) => d.fechaIso == '2026-12-15');
+      final mar15 = snapProtegido.ultimos7Dias.firstWhere((d) => d.fechaIso == '2026-12-15');
       expect(mar15.estado, equals(EstadoDiaHabito.protegido));
       expect(snapProtegido.rachaActual, equals(15));
       expect(snapProtegido.freezesDisponibles, equals(1));
@@ -193,7 +196,7 @@ void main() {
         currentDate: DateTime(2026, 12, 16, 16, 5),
       );
 
-      final mar15Rec = snapRecuperado.semanaActual.firstWhere((d) => d.fechaIso == '2026-12-15');
+      final mar15Rec = snapRecuperado.ultimos7Dias.firstWhere((d) => d.fechaIso == '2026-12-15');
       expect(mar15Rec.estado, equals(EstadoDiaHabito.sinGasto));
       expect(mar15Rec.fueRecuperado, isTrue);
       expect(snapRecuperado.freezesDisponibles, equals(2));
@@ -250,6 +253,35 @@ void main() {
       expect(HabitoEngine.calcularSiguienteHito(7), equals(14));
       expect(HabitoEngine.calcularSiguienteHito(30), equals(60));
       expect(HabitoEngine.calcularSiguienteHito(365), equals(365));
+    });
+
+    test('8. Lunes con racha de 10 dias entrega ultimos7Dias con 6 dias previos llenos y historial completo', () {
+      final gastos = <HabitoGastoInput>[];
+      // 10 dias: 11 dic .. 20 dic (lunes 21 dic en curso)
+      for (int d = 11; d <= 20; d++) {
+        final iso = '2026-12-${d.toString().padLeft(2, '0')}';
+        gastos.add(HabitoGastoInput(fecha: iso, creadoEn: '${iso}T10:00:00.000'));
+      }
+
+      final snap = HabitoEngine.evaluar(
+        gastos: gastos,
+        registrosHabito: const [],
+        freezeActivoDesdeIso: '2026-12-11',
+        currentDate: DateTime(2026, 12, 21, 9, 0), // Lunes
+      );
+
+      expect(snap.rachaActual, equals(10));
+      expect(snap.primerDiaActivoIso, equals('2026-12-11'));
+      expect(snap.historial.length, equals(11)); // 11 dic .. 21 dic
+      expect(snap.ultimos7Dias.length, equals(7));
+      expect(snap.ultimos7Dias.first.fechaIso, equals('2026-12-15'));
+      expect(snap.ultimos7Dias.last.fechaIso, equals('2026-12-21'));
+      expect(snap.ultimos7Dias.last.esHoy, isTrue);
+      // Los 6 dias previos estan registrados (sin efecto "lunes vacio")
+      expect(
+        snap.ultimos7Dias.take(6).every((d) => d.estado == EstadoDiaHabito.registrado),
+        isTrue,
+      );
     });
   });
 }

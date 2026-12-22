@@ -1,16 +1,14 @@
 import '../finance/periodo_observado.dart';
 
-/// Estados visibles de un día en la tira semanal (`L M M J V S D`).
+/// Estados visibles de un día en la tira móvil de 7 días y el historial.
 ///
-/// Para los días `<= hoy` existen exactamente 4 estados visibles:
+/// Solo existen 4 estados reales (sin celdas futuras):
 /// [registrado], [sinGasto], [protegido] y [vacio].
-/// Los días posteriores a hoy dentro de la semana actual usan [futuro].
 enum EstadoDiaHabito {
   registrado,
   sinGasto,
   protegido,
   vacio,
-  futuro,
 }
 
 /// Proyección mínima de un registro de `gastos` para alimentar al motor puro.
@@ -164,7 +162,6 @@ class DiaHabitoEvaluado {
   final String fechaIso;
   final EstadoDiaHabito estado;
   final bool esHoy;
-  final bool esFuturo;
   final bool cumpliDia;
   final bool sinGastoConfirmado;
   final bool tieneGastoActivoEnFecha;
@@ -178,7 +175,6 @@ class DiaHabitoEvaluado {
     required this.fechaIso,
     required this.estado,
     required this.esHoy,
-    required this.esFuturo,
     required this.cumpliDia,
     required this.sinGastoConfirmado,
     required this.tieneGastoActivoEnFecha,
@@ -200,7 +196,9 @@ class HabitoSnapshot {
   final int freezesDisponibles;
   final int progresoFreezeDias;
   final String freezeActivoDesde;
-  final List<DiaHabitoEvaluado> semanaActual;
+  final List<DiaHabitoEvaluado> historial;
+  final List<DiaHabitoEvaluado> ultimos7Dias;
+  final String? primerDiaActivoIso;
   final DiaHabitoEvaluado estadoHoy;
   final bool puedeConfirmarSinGastoHoy;
   final bool puestaAlDiaDisponibleEstaSemana;
@@ -217,7 +215,9 @@ class HabitoSnapshot {
     required this.freezesDisponibles,
     required this.progresoFreezeDias,
     required this.freezeActivoDesde,
-    required this.semanaActual,
+    required this.historial,
+    required this.ultimos7Dias,
+    required this.primerDiaActivoIso,
     required this.estadoHoy,
     required this.puedeConfirmarSinGastoHoy,
     required this.puestaAlDiaDisponibleEstaSemana,

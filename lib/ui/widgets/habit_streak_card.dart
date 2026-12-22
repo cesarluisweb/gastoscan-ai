@@ -19,6 +19,42 @@ class HabitStreakCard extends StatelessWidget {
   });
 
   static const List<String> _weekLetters = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  static const List<String> _dayFullNames = [
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+    'domingo',
+  ];
+  static const List<String> _monthFullNames = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
+
+  static String _estadoSemantics(DiaHabitoEvaluado dia) {
+    switch (dia.estado) {
+      case EstadoDiaHabito.registrado:
+        return 'registrado';
+      case EstadoDiaHabito.sinGasto:
+        return 'sin gasto';
+      case EstadoDiaHabito.protegido:
+        return 'protegido con Freeze';
+      case EstadoDiaHabito.vacio:
+        return dia.esHoy ? 'en curso' : 'vacío';
+    }
+  }
 
   Future<void> _handleZeroSpendTap(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -270,12 +306,12 @@ class HabitStreakCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // Tira semanal L M M J V S D (4 estados diferenciados por icono + forma)
+          // Tira móvil de últimos 7 días (Hoy siempre a la derecha, sin celdas futuras)
           Row(
             children: [
-              for (int i = 0; i < snapshot.semanaActual.length && i < 7; i++)
+              for (final dia in snapshot.ultimos7Dias)
                 Expanded(
-                  child: _buildDayCell(snapshot.semanaActual[i], _weekLetters[i]),
+                  child: _buildDayCell(dia),
                 ),
             ],
           ),
@@ -334,26 +370,10 @@ class HabitStreakCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDayCell(DiaHabitoEvaluado dia, String letter) {
+  Widget _buildDayCell(DiaHabitoEvaluado dia) {
     final Widget badge;
 
-    if (dia.esFuturo || dia.estado == EstadoDiaHabito.futuro) {
-      badge = Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: AppColors.background,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.border),
-        ),
-        child: const Center(
-          child: Text(
-            '—',
-            style: TextStyle(fontSize: 11, color: AppColors.textMuted),
-          ),
-        ),
-      );
-    } else if (dia.estado == EstadoDiaHabito.registrado) {
+    if (dia.estado == EstadoDiaHabito.registrado) {
       badge = Container(
         width: 34,
         height: 34,
@@ -430,21 +450,34 @@ class HabitStreakCard extends StatelessWidget {
       );
     }
 
+    final weekdayIdx = (dia.fecha.weekday - 1).clamp(0, 6);
+    final monthIdx = (dia.fecha.month - 1).clamp(0, 11);
+    final letter = _weekLetters[weekdayIdx];
+    final labelText = dia.esHoy ? 'Hoy' : '$letter ${dia.fecha.day}';
+    final semanticsLabel =
+        '${_dayFullNames[weekdayIdx]} ${dia.fecha.day} de ${_monthFullNames[monthIdx]} · ${_estadoSemantics(dia)}';
+
     return Semantics(
-      label: '$letter ${dia.estado.name}',
+      label: semanticsLabel,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           badge,
           const SizedBox(height: 5),
-          Text(
-            letter,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: dia.esHoy ? FontWeight.w800 : FontWeight.w500,
-              color: dia.esFuturo
-                  ? AppColors.textMuted
-                  : (dia.esHoy ? AppColors.textPrimary : AppColors.textSecondary),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                labelText,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: dia.esHoy ? FontWeight.w800 : FontWeight.w500,
+                  color: dia.esHoy ? AppColors.textPrimary : AppColors.textSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 2),

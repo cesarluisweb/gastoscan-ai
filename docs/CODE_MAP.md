@@ -10,12 +10,12 @@
 |---|---|---|
 | `core/` | 8 | 977 |
 | `data/` | 16 | 6235 |
-| `domain/` | 14 | 3394 |
+| `domain/` | 14 | 3395 |
 | `providers/` | 5 | 2871 |
 | `services/` | 21 | 9504 |
-| `ui/` | 34 | 24914 |
+| `ui/` | 34 | 25077 |
 | `(raiz)/` | 2 | 118 |
-| **Total** | **100** | **48013** |
+| **Total** | **100** | **48177** |
 
 ## core/
 
@@ -61,7 +61,7 @@
 | `lib/domain/finance/periodo_observado.dart` | 472 | `EstadoPeriodoObservado`, `PeriodoObservado` | `periodo_observado_test.dart`, `periodo_observado_ui_test.dart` |
 | `lib/domain/finance/savings_health_calculator.dart` | 109 | `SavingsHealthCalculator` | `periodo_observado_test.dart`, `savings_health_calculator_test.dart`, `chat_context_etapa0_test.dart`, +1 |
 | `lib/domain/finance/savings_health_models.dart` | 52 | `SavingsGoalStatus`, `SavingsHealthSnapshot` | `periodo_observado_test.dart`, `savings_health_calculator_test.dart`, `periodo_observado_ui_test.dart` |
-| `lib/domain/habitos/habito_engine.dart` | 259 | `HabitoEngine` | `habito_engine_test.dart` |
+| `lib/domain/habitos/habito_engine.dart` | 260 | `HabitoEngine` | `habito_engine_test.dart` |
 | `lib/domain/habitos/habito_models.dart` | 241 | `EstadoDiaHabito`, `HabitoGastoInput`, `HabitoDiaRecord`, `DiaHabitoEvaluado`, +1 | `database_helper_migration_v20_test.dart`, `habito_engine_test.dart`, `habitos_provider_test.dart`, +2 |
 | `lib/domain/monetary/expense_tuple.dart` | 347 | `ExpenseTuple`, `TupleFailureCode`, `TupleBuildResult`, `TupleBuildSuccess`, +1 | `build_new_expense_tuple_test.dart` |
 | `lib/domain/monetary/metodo_liquidacion.dart` | 12 | `MetodoLiquidacion` | `build_new_expense_tuple_test.dart` |
@@ -133,8 +133,8 @@
 | `lib/ui/widgets/expense_card.dart` | 791 | `ExpenseCard` | `duplicate_expense_flow_test.dart`, `currency_display_test.dart`, `expense_card_test.dart` |
 | `lib/ui/widgets/frequent_commerce_chips.dart` | 209 | `FrequentCommerceChips` | `review_expense_frequent_commerces_test.dart` |
 | `lib/ui/widgets/global_scan_queue_banner.dart` | 645 | `GlobalScanQueueBanner` | `global_scan_queue_banner_test.dart` |
-| `lib/ui/widgets/habit_streak_card.dart` | 590 | `HabitStreakCard` | `habit_streak_card_test.dart` |
-| `lib/ui/widgets/habits_detail_sheet.dart` | 805 | `HabitsDetailSheet` | `habit_streak_card_test.dart` |
+| `lib/ui/widgets/habit_streak_card.dart` | 623 | `HabitStreakCard` | `habit_streak_card_test.dart` |
+| `lib/ui/widgets/habits_detail_sheet.dart` | 935 | `HabitsDetailSheet` | `habit_streak_card_test.dart` |
 | `lib/ui/widgets/month_selector_bar.dart` | 241 | `MonthSelectorBar` | `month_selector_bar_test.dart` |
 | `lib/ui/widgets/more/more_rates_card.dart` | 254 | `MoreRatesCard` | - |
 | `lib/ui/widgets/more/more_tools_grid.dart` | 175 | `MoreToolsGrid` | - |
