@@ -1,6 +1,6 @@
-# Respaldo Completo y Restauración (`BACKUP-01`)
+# Respaldo Completo y Restauración (`BACKUP-01`) + Importación CSV (`BACKUP-02`)
 
-> **Estado:** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, run `50976098020`, SHA `19519d9`).
+> **Estado:** `Pendiente de validación 🧪` (CI verde: **`build 788 · run #783`**, run `51102267573`, SHA `711c15d`).
 > **Versión:** `1.7.0+5` · **Esquema SQLite:** `v20` (sin migración nueva).
 > **Panel web:** fuera de alcance en v1 (aprobado por César el 21/12/2026).
 
@@ -43,7 +43,7 @@
 
 ## 3. Guía de Pruebas en Dispositivo (`Rinde Más Dev`)
 
-> **Paquete de prueba:** `Rinde Más Dev` (`rindemas-dev-apk`) — `build 784 · run #779` (run `50976098020`, SHA `19519d9`, `v1.7.0+5`).
+> **Paquete de prueba:** `Rinde Más Dev` (`rindemas-dev-apk`) — **`build 788 · run #783`** (run `51102267573`, SHA `711c15d`, `v1.7.0+5`).
 
 1. **Acceso:** abrir pestaña **Más** → tocar **Preferencias y datos** → tocar **Respaldo y restauración (.zip)** (`lib/ui/screens/more_screen.dart:1391-1431`).
 2. **Exportar respaldo:** verificar el aviso *"El archivo .zip no va cifrado"*, probar los interruptores **Incluir comprobantes** e **Incluir textos de búsqueda (OCR)** y pulsar **Exportar y compartir (.zip)** (`lib/ui/screens/backup_restore_screen.dart:693-717`). Guardar el `.zip` en Google Drive o en *Descargas*.
