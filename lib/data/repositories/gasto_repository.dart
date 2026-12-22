@@ -275,6 +275,22 @@ class GastoRepository {
     );
   }
 
+  Future<List<String>> insertarLoteGastosImportados(List<GastoModel> gastos) {
+    return _dbHelper.insertImportedGastosBatch(gastos);
+  }
+
+  Future<({int softDeleted, int skippedEdited, int notFound})> deshacerGastosImportadosSinEditar({
+    required List<String> uuids,
+    required String expectedActualizadoEn,
+    required String deletedAtIso,
+  }) {
+    return _dbHelper.softDeleteUneditedImportedGastos(
+      uuids: uuids,
+      expectedActualizadoEn: expectedActualizadoEn,
+      deletedAtIso: deletedAtIso,
+    );
+  }
+
   Future<void> reemplazarDatosLocales({
     required List<GastoModel> gastos,
     required List<PresupuestoRemotoModel> presupuestos,

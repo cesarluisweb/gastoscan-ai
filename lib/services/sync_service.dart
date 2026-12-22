@@ -20,6 +20,7 @@ import '../data/repositories/habito_repository.dart';
 import '../domain/finance/periodo_observado.dart';
 import '../domain/habitos/habito_models.dart';
 import 'connectivity_service.dart';
+import 'csv_import_service.dart';
 import 'image_service.dart';
 import 'profile_avatar_service.dart';
 import 'receipt_photo_registry.dart';
@@ -249,6 +250,7 @@ class SyncService {
         gastos: gastos,
         presupuestos: presupuestos,
       );
+      await CsvImportService.clearUndoRecord();
 
       await _hidratarHabitosRemotosEnReemplazo(user.uid);
 
@@ -934,6 +936,7 @@ class SyncService {
       }
 
       await _repository.limpiarDatosLocales();
+      await CsvImportService.clearUndoRecord();
       if (_auth != null) {
         await _auth!.signInAnonymously();
       }
@@ -1122,6 +1125,7 @@ class SyncService {
 
       // 7. Limpiar base de datos local (SQLite)
       await _repository.limpiarDatosLocales();
+      await CsvImportService.clearUndoRecord();
 
       // 8. Recrear sesión anónima limpia
       if (_auth != null) {
@@ -1159,6 +1163,7 @@ class SyncService {
         gastos: gastos,
         presupuestos: presupuestos,
       );
+      await CsvImportService.clearUndoRecord();
 
       await _hidratarHabitosRemotosEnReemplazo(uid);
 

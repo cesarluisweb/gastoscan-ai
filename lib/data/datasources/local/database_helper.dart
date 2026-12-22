@@ -3335,6 +3335,115 @@ class DatabaseHelper {
     });
   }
 
+  /// Inserta un lote de gastos importados por CSV en una única transacción SQLite (`BACKUP-02`).
+  /// Idempotente por `uuid`: omite filas cuyo `uuid` ya exista en `gastos`.
+  /// Retorna la lista de `uuid` efectivamente insertados en este lote.
+  Future<List<String>> insertImportedGastosBatch(List<GastoModel> gastos) async {
+    if (gastos.isEmpty) return const [];
+    final db = await instance.database;
+    return await db.transaction((txn) async {
+      final existingRows = await txn.query('gastos', columns: ['uuid']);
+      final existingUuids = <String>{
+        for (final row in existingRows)
+          if (row['uuid'] is String) (row['uuid'] as String).trim(),
+      };
+
+      final insertedUuids = <String>[];
+      for (final gasto in gastos) {
+        final cleanUuid = gasto.uuid.trim();
+        if (cleanUuid.isEmpty || existingUuids.contains(cleanUuid)) continue;
+
+        final map = gasto.toMap()..remove('id');
+        map['uuid'] = cleanUuid;
+        map['firestore_id'] = null;
+        map['synced'] = 0;
+        map['eliminado_en'] = null;
+
+        final newId = await txn.insert('gastos', map);
+        existingUuids.add(cleanUuid);
+        insertedUuids.add(cleanUuid);
+
+        for (final item in gasto.items) {
+          await txn.insert('items_gasto', _itemRow(item, newId));
+        }
+
+        try {
+          await txn.insert('gastos_fts', {
+            'gasto_id': newId,
+            'comercio': gasto.comercio,
+            'ocr_text': gasto.ocrText ?? '',
+          });
+        } catch (_) {
+          debugPrint('DatabaseHelper: FTS5 no disponible al importar lote CSV ($cleanUuid)');
+        }
+      }
+      return insertedUuids;
+    });
+  }
+
+  /// Aplica borrado lógico (`eliminado_en`, `synced = 0`) únicamente a los gastos de [uuids]
+  /// que NO fueron editados tras la importación (`actualizado_en == expectedActualizadoEn`).
+  Future<({int softDeleted, int skippedEdited, int notFound})> softDeleteUneditedImportedGastos({
+    required List<String> uuids,
+    required String expectedActualizadoEn,
+    required String deletedAtIso,
+  }) async {
+    if (uuids.isEmpty) {
+      return (softDeleted: 0, skippedEdited: 0, notFound: 0);
+    }
+    final db = await instance.database;
+    return await db.transaction((txn) async {
+      int softDeleted = 0;
+      int skippedEdited = 0;
+      int notFound = 0;
+
+      for (final uuid in uuids) {
+        final rows = await txn.query(
+          'gastos',
+          columns: ['id', 'actualizado_en', 'eliminado_en'],
+          where: 'uuid = ?',
+          whereArgs: [uuid],
+        );
+        if (rows.isEmpty) {
+          notFound++;
+          continue;
+        }
+        final row = rows.first;
+        if (row['eliminado_en'] != null) {
+          notFound++;
+          continue;
+        }
+        final currentActualizado = row['actualizado_en']?.toString() ?? '';
+        if (currentActualizado != expectedActualizadoEn) {
+          skippedEdited++;
+          continue;
+        }
+        final id = (row['id'] as num).toInt();
+        await txn.update(
+          'gastos',
+          {
+            'eliminado_en': deletedAtIso,
+            'actualizado_en': deletedAtIso,
+            'synced': 0,
+          },
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        try {
+          await txn.delete('gastos_fts', where: 'gasto_id = ?', whereArgs: [id]);
+        } catch (_) {
+          debugPrint('DatabaseHelper: FTS5 no disponible al deshacer gasto importado $uuid');
+        }
+        softDeleted++;
+      }
+      return (
+        softDeleted: softDeleted,
+        skippedEdited: skippedEdited,
+        notFound: notFound,
+      );
+    });
+  }
+
   Future<void> close() async {
     if (_database != null) {
       await _database!.close();
