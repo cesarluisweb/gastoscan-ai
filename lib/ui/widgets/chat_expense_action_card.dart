@@ -64,12 +64,36 @@ class ChatExpenseActionCard extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,
           color: fg,
         ),
       ),
+    );
+  }
+
+  Widget _buildHeaderRow({
+    required Widget badge,
+    required String trailingText,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(child: badge),
+        const SizedBox(width: 8),
+        Text(
+          trailingText,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 11,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 
@@ -106,23 +130,14 @@ class ChatExpenseActionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildBadge(
-                label: 'Elige un gasto',
-                bg: AppColors.primaryLight,
-                fg: AppColors.textPrimary,
-                borderColor: AppColors.primaryDark,
-              ),
-              Text(
-                '${candidates.length} coincidencias',
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+          _buildHeaderRow(
+            badge: _buildBadge(
+              label: 'Elige un gasto',
+              bg: AppColors.primaryLight,
+              fg: AppColors.textPrimary,
+              borderColor: AppColors.primaryDark,
+            ),
+            trailingText: '${candidates.length} coincidencias',
           ),
           const SizedBox(height: 8),
           ...List.generate(candidates.length, (i) {
@@ -288,22 +303,12 @@ class ChatExpenseActionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              badge,
-              Text(
-                _formatShortDate(target.fecha),
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+          _buildHeaderRow(
+            badge: badge,
+            trailingText: _formatShortDate(target.fecha),
           ),
           const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
@@ -318,11 +323,16 @@ class ChatExpenseActionCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Text(
-                _itemsSummaryLabel(target),
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
+              Flexible(
+                child: Text(
+                  _itemsSummaryLabel(target),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -551,23 +561,14 @@ class ChatExpenseActionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildBadge(
-                label: isCancelled ? 'Cancelado' : 'Requiere revisión completa',
-                bg: isCancelled ? AppColors.cardLighter : AppColors.primaryLight,
-                fg: isCancelled ? AppColors.markerNeutral : AppColors.textPrimary,
-                borderColor: isCancelled ? null : AppColors.primaryDark,
-              ),
-              Text(
-                _formatShortDate(target.fecha),
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+          _buildHeaderRow(
+            badge: _buildBadge(
+              label: isCancelled ? 'Cancelado' : 'Requiere revisión completa',
+              bg: isCancelled ? AppColors.cardLighter : AppColors.primaryLight,
+              fg: isCancelled ? AppColors.markerNeutral : AppColors.textPrimary,
+              borderColor: isCancelled ? null : AppColors.primaryDark,
+            ),
+            trailingText: _formatShortDate(target.fecha),
           ),
           const SizedBox(height: 8),
           _buildExpenseSummaryBox(target, amountText),
@@ -587,28 +588,31 @@ class ChatExpenseActionCard extends StatelessWidget {
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             )
           else
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: ElevatedButton(
-                    key: const Key('chat_ai12_open_btn'),
-                    onPressed: onOpenExpense,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: AppColors.textPrimary,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                ElevatedButton(
+                  key: const Key('chat_ai12_open_btn'),
+                  onPressed: onOpenExpense,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.textPrimary,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                    child: const Text(
-                      'Abrir gasto',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
+                  child: const Text(
+                    'Abrir gasto',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                  ),
                 ),
-                const SizedBox(width: 8),
                 TextButton(
                   key: const Key('chat_ai12_cancel_btn'),
                   onPressed: onCancel,
@@ -670,18 +674,9 @@ class ChatExpenseActionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              badge,
-              Text(
-                _formatShortDate(target.fecha),
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
+          _buildHeaderRow(
+            badge: badge,
+            trailingText: _formatShortDate(target.fecha),
           ),
           const SizedBox(height: 8),
           _buildExpenseSummaryBox(target, amountText),

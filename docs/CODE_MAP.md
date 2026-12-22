@@ -13,9 +13,9 @@
 | `domain/` | 21 | 6626 |
 | `providers/` | 6 | 3149 |
 | `services/` | 25 | 11513 |
-| `ui/` | 39 | 30898 |
+| `ui/` | 39 | 30893 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **118** | **60556** |
+| **Total** | **118** | **60551** |
 
 ## core/
 
@@ -144,7 +144,7 @@
 | `lib/ui/widgets/bcv_legal_disclaimer_card.dart` | 87 | `BcvLegalDisclaimerCard` | - |
 | `lib/ui/widgets/budget_bottom_sheet.dart` | 970 | `BudgetBottomSheet` | `budget_bottom_sheet_test.dart`, `sheet_geometry_test.dart` |
 | `lib/ui/widgets/category_chart.dart` | 747 | `CategoryChart` | `dashboard_screen_test.dart`, `category_chart_test.dart`, `currency_display_test.dart`, +2 |
-| `lib/ui/widgets/chat_expense_action_card.dart` | 849 | `ChatExpenseActionCard` | `chat_expense_action_card_test.dart` |
+| `lib/ui/widgets/chat_expense_action_card.dart` | 844 | `ChatExpenseActionCard` | `chat_expense_action_card_test.dart` |
 | `lib/ui/widgets/currency_lens_dropdown.dart` | 132 | `CurrencyLensDropdown` | `analysis_screen_redesign_test.dart` |
 | `lib/ui/widgets/currency_radiography_card.dart` | 223 | `CurrencyRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/daily_evolution_card.dart` | 425 | `DailyEvolutionCard` | `daily_evolution_card_test.dart`, `periodo_observado_ui_test.dart`, `privacy_mode_ux22_test.dart` |
