@@ -567,7 +567,7 @@ class SyncService {
     for (var remoteDoc in remoteDocs) {
       try {
         final gastoRemoto = GastoFirestoreMapper.fromPayload(remoteDoc.data, remoteDoc.id);
-        GastoModel? localGasto = localMap[gastoRemoto.uuid];
+        var localGasto = localMap[gastoRemoto.uuid];
 
         // Auto-reparación de firestoreId local si el remoto existe
         final remoteFirestoreId = gastoRemoto.firestoreId?.trim();
