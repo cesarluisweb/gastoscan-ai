@@ -92,6 +92,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Comprobantes Guardados'), findsOneWidget);
+      expect(find.byKey(const Key('receipt_gallery_local_only_notice')), findsOneWidget);
+      expect(find.textContaining('no se sincronizan en la nube'), findsOneWidget);
       expect(find.textContaining('No hay comprobantes en'), findsOneWidget);
       expect(find.textContaining('Las facturas escaneadas'), findsOneWidget);
     });
@@ -172,6 +174,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('2 comprobantes guardados'), findsOneWidget);
+      expect(find.byKey(const Key('receipt_gallery_local_only_notice')), findsOneWidget);
       expect(find.byKey(const Key('btn_seleccionar_comprobantes')), findsOneWidget);
 
       // Enter selection mode via button
@@ -179,6 +182,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Selecciona comprobantes'), findsOneWidget);
+      expect(find.byKey(const Key('receipt_gallery_local_only_notice')), findsNothing);
 
       // Tap first receipt card to select
       await tester.tap(find.text('Supermercado Día a Día'));

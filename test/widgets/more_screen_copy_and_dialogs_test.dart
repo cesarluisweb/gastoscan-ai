@@ -255,4 +255,28 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(AppConstants.prefTasaDiariaActiva), isFalse);
   });
+
+  testWidgets('Preferencias y datos aclara que las fotos no se sincronizan en la nube', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final user = FakeTestUser(isAnonymous: false);
+    await tester.pumpWidget(createWidgetUnderTest(customUser: user));
+    await tester.pumpAndSettle();
+
+    final btnPreferencias = find.byKey(const Key('more_group_preferences'));
+    expect(btnPreferencias, findsOneWidget);
+    await tester.tap(btnPreferencias);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('switch_guardar_fotos_galeria')), findsOneWidget);
+    expect(
+      find.textContaining('no se sincronizan en la nube'),
+      findsOneWidget,
+    );
+  });
 }

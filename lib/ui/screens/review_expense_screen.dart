@@ -1370,13 +1370,13 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
             style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary, fontSize: 16),
           ),
           content: const Text(
-            'Además de dentro de la app, guardamos una copia en el álbum "Rinde Más" de la galería de tu teléfono. Esa copia es tuya: queda fuera de la app y no se borra al eliminar tu cuenta. Puedes desactivarlo en Más > Almacenamiento de fotos.',
+            'Las fotos de tus comprobantes se guardan solo en este teléfono y no se sincronizan en la nube.\n\nAdemás de dentro de la app, guardamos una copia en el álbum "Rinde Más" de la galería de tu teléfono. Esa copia es tuya: queda fuera de la app y no se borra al eliminar tu cuenta. Puedes desactivarlo en Más > Preferencias y datos.',
             style: TextStyle(color: AppColors.textSecondary, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Entendido', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold)),
+              child: const Text('Entendido', style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold)),
             ),
           ],
         ),

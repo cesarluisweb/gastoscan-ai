@@ -1344,6 +1344,7 @@ class MoreScreenState extends State<MoreScreen> {
                               ),
                               const Divider(height: 20, color: AppColors.border),
                               SwitchListTile(
+                                key: const Key('switch_guardar_fotos_galeria'),
                                 contentPadding: EdgeInsets.zero,
                                 activeThumbColor: AppColors.primaryDark,
                                 title: const Text(
@@ -1351,7 +1352,7 @@ class MoreScreenState extends State<MoreScreen> {
                                   style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
                                 ),
                                 subtitle: const Text(
-                                  'Guarda una copia en el álbum "Rinde Más" de tu galería. Queda en tu teléfono aunque elimines tu cuenta.',
+                                  'Las fotos se guardan solo en este teléfono (no se sincronizan en la nube) y en el álbum "Rinde Más" de tu galería. Quedan en tu equipo aunque elimines tu cuenta.',
                                   style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
                                 ),
                                 value: settings.guardarFotos,

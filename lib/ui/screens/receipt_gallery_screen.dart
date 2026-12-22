@@ -280,6 +280,45 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
                   padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
                 ),
 
+                // Aviso discreto: comprobantes solo locales (no suben a la nube)
+                if (!_isSelectionMode)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                    child: Container(
+                      key: const Key('receipt_gallery_local_only_notice'),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardLighter,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Los comprobantes se guardan solo en este teléfono y no se sincronizan en la nube. Si reinstalas o cambias de equipo, usa un respaldo .zip o revisa el álbum "Rinde Más" en tu galería.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
                 // Resumen de cantidad
                 if (receipts.isNotEmpty)
                   Padding(
@@ -318,7 +357,7 @@ class _ReceiptGalleryScreenState extends State<ReceiptGalleryScreen> {
                 Expanded(
                   child: receipts.isEmpty
                       ? Center(
-                          child: Padding(
+                          child: SingleChildScrollView(
                             padding: const EdgeInsets.all(32.0),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
