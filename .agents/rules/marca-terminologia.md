@@ -48,3 +48,7 @@ Para garantizar coherencia y precisión en la experiencia de usuario, los térmi
 - **Confirmar primero el dato seguro:** Ante descuadres parciales que no impiden guardar (ej. IVA por revisar en facturas), indicar explícitamente que el total del gasto se guardará exacto.
 - **Tono neutro sin culpa:** Evitar títulos o estados alarmistas (*"El IVA no cuadra"*, *"Error"*). Preferir fórmulas accionables (*"IVA por revisar"*, *"Guardar con IVA aparte"*).
 - **Acción principal hacia adelante:** En diálogos de confirmación no bloqueante, el botón primario debe completar el guardado (`Guardar factura`) y el secundario abrir directo la hoja de ajuste (`Revisar IVA` → `Ajustar IVA por artículo`), nunca cerrar a ciegas.
+
+## 7. Correos Transaccionales HTML (Vista Previa, Marca y Gmail)
+- **Vista previa autocontenida antes de publicar:** Antes de commitear o desplegar cambios en correos HTML, generar una vista previa `.html` en el directorio de artefactos con las imágenes locales inyectadas en base64 (`data:image/png;base64,...`) para evitar bloqueos `file:///` del navegador y validar diseño y texto con César.
+- **Identidad y prioridad de la App:** Todo correo oficial debe incluir el logo (`https://rindemas.cesarluis.com/logo-80.png`) sobre cabecera amarilla con texto negro (`DESIGN.md`), priorizar el uso de la **app móvil** (mencionando el Panel Web solo como opción secundaria) y usar íconos sociales en **PNG alojados en `https://rindemas.cesarluis.com/icons/`** (`mail.png`, `instagram.png`, `tiktok.png`, `x.png`), nunca `<svg>` inline (Gmail los elimina).
