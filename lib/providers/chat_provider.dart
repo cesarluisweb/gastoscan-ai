@@ -81,6 +81,13 @@ class ChatProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Actualiza un mensaje existente in-place (p. ej. estado de tarjetas interactivas AI-12).
+  void updateMessageAt(int index, Map<String, dynamic> updatedMessage) {
+    if (index < 0 || index >= _messages.length) return;
+    _messages[index] = updatedMessage;
+    notifyListeners();
+  }
+
   /// Presenta en el chat un consejo como mensaje del asistente (sin disparar llamada en vivo).
   void presentDetailedInsight(String detailedInsight) {
     final clean = detailedInsight.trim();

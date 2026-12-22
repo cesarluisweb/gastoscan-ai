@@ -12,13 +12,17 @@ import '../../data/models/item_gasto_model.dart';
 import '../../data/datasources/remote/gemini_service.dart';
 import '../../data/datasources/local/database_helper.dart';
 import '../../data/models/shopping_item_model.dart';
+import '../../data/repositories/shopping_list_repository.dart';
 import '../../data/models/gemini_extraction_result.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/shopping_list_provider.dart';
 import '../../services/ai_insight_service.dart';
 import '../../services/ai_report_service.dart';
 import '../../services/chat_context_builder.dart';
+import '../../services/chat_expense_action_service.dart';
 import '../../services/chat_signal_selector.dart';
+import '../widgets/chat_expense_action_card.dart';
 import '../widgets/voice_expense_sheet.dart';
 import 'review_expense_screen.dart';
 
@@ -154,6 +158,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  ShoppingListProvider? _maybeShoppingListProvider(BuildContext context) {
+    if (widget.dbHelper != null) return null;
+    try {
+      return Provider.of<ShoppingListProvider>(context, listen: false);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  ShoppingListRepository get _shoppingListRepository =>
+      ShoppingListRepository(dbHelper: _dbHelper);
+
+  Future<List<ShoppingItemModel>> _loadShoppingItemsForChat() async {
+    final shoppingProvider = _maybeShoppingListProvider(context);
+    if (shoppingProvider != null) {
+      await shoppingProvider.loadItems();
+      return shoppingProvider.items;
+    }
+    return _shoppingListRepository.getAll();
+  }
+
+  Future<T> _withShoppingListProvider<T>(
+    Future<T> Function(ShoppingListProvider provider) action,
+  ) async {
+    final existing = _maybeShoppingListProvider(context);
+    if (existing != null) {
+      return action(existing);
+    }
+    final temp = ShoppingListProvider(
+      repository: _shoppingListRepository,
+      autoLoad: false,
+    );
+    try {
+      return await action(temp);
+    } finally {
+      temp.dispose();
+    }
+  }
+
   Future<void> _runInsightDeepDive(
     ChatProvider chatProvider,
     String insightText,
@@ -167,7 +210,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
       List<ShoppingItemModel> shoppingItems = const [];
       try {
-        shoppingItems = await _dbHelper.getAllShoppingItems();
+        shoppingItems = await _loadShoppingItemsForChat();
       } catch (e) {
         debugPrint('ChatScreen: Lista de compras omitida en profundización: $e');
       }
@@ -599,6 +642,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     Map<String, dynamic>? referencedMonthSummary,
     Map<String, dynamic>? historicalRangeSummary,
     Map<String, dynamic>? prevMonthComparisonOverride,
+    List<Map<String, dynamic>>? expenseCandidates,
   }) {
     return ChatContextBuilder.buildSemanticChatContext(
       gastos: gastoProvider.gastos,
@@ -625,6 +669,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       referencedMonthSummary: referencedMonthSummary,
       historicalRangeSummary: historicalRangeSummary,
       prevMonthComparisonOverride: prevMonthComparisonOverride,
+      expenseCandidates: expenseCandidates,
     );
   }
 
@@ -687,7 +732,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     try {
       final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
       final settings = Provider.of<SettingsProvider>(context, listen: false);
-      final shoppingItems = await _dbHelper.getAllShoppingItems();
+      final shoppingItems = await _loadShoppingItemsForChat();
       if (!mounted) return;
 
       final knownProducts = <String>{};
@@ -801,6 +846,59 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         if (!mounted) return;
       }
 
+      List<GastoModel> expenseCandidatePool = const [];
+      List<Map<String, dynamic>>? serializedExpenseCandidates;
+      if (selection.includeExpenseCandidates) {
+        final rawPool = <GastoModel>[...gastoProvider.gastos];
+        final loadedMonths = <String>{
+          '${gastoProvider.selectedYear}-${gastoProvider.selectedMonth}',
+        };
+
+        // Incluir meses mencionados explícitamente (ej. "en noviembre")
+        if (historyReq != null) {
+          for (final target in historyReq.targets.take(3)) {
+            final key = '${target.year}-${target.month}';
+            if (loadedMonths.add(key)) {
+              final targetList = await _loadMonthGastosForChat(
+                gastoProvider,
+                target.year,
+                target.month,
+              );
+              if (!mounted) return;
+              rawPool.addAll(targetList);
+            }
+          }
+        }
+
+        // Incluir siempre el mes anterior al seleccionado (~60 días de cobertura)
+        final prevY = gastoProvider.selectedMonth == 1
+            ? gastoProvider.selectedYear - 1
+            : gastoProvider.selectedYear;
+        final prevM = gastoProvider.selectedMonth == 1
+            ? 12
+            : gastoProvider.selectedMonth - 1;
+        if (loadedMonths.add('$prevY-$prevM')) {
+          final prevList = await _loadMonthGastosForChat(
+            gastoProvider,
+            prevY,
+            prevM,
+          );
+          if (!mounted) return;
+          rawPool.addAll(prevList);
+        }
+
+        expenseCandidatePool = ChatExpenseActionService.selectCandidates(
+          pool: rawPool,
+          userMessage: text,
+        );
+        if (expenseCandidatePool.isNotEmpty) {
+          serializedExpenseCandidates =
+              ChatExpenseActionService.serializeCandidatesForPrompt(
+            expenseCandidatePool,
+          );
+        }
+      }
+
       final contextData = _buildSemanticChatContext(
         gastoProvider: gastoProvider,
         settings: settings,
@@ -810,6 +908,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         referencedMonthSummary: referencedMonthSummary,
         historicalRangeSummary: historicalRangeSummary,
         prevMonthComparisonOverride: prevMonthComparisonOverride,
+        expenseCandidates: serializedExpenseCandidates,
       );
 
       // Historial acotado: hasta 20 mensajes o ~8.000 caracteres, para que la IA recuerde la conversación.
@@ -918,19 +1017,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         } else if (callName == 'agregar_items_lista_compras') {
           final args = call['args'] as Map;
           final List nombres = args['nombres'] ?? (args['nombre'] != null ? [args['nombre']] : []);
-          final List<String> agregados = [];
-          for (final n in nombres) {
-            final nombreStr = n.toString().trim();
-            if (nombreStr.isNotEmpty) {
-              await _dbHelper.insertShoppingItem(
-                ShoppingItemModel(
-                  name: nombreStr,
-                  createdAt: DateTime.now().toIso8601String(),
-                ),
-              );
-              agregados.add(nombreStr);
-            }
-          }
+          final agregados = await _withShoppingListProvider(
+            (provider) => provider.addItemsByNames(nombres),
+          );
           if (!mounted) return;
           if (agregados.isNotEmpty) {
             final plural = agregados.length == 1 ? 'producto' : 'productos';
@@ -948,22 +1037,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           final args = call['args'] as Map;
           final String nombreActual = (args['nombre_actual'] ?? args['nombre'] ?? '').toString().trim().toLowerCase();
           final String nuevoNombre = (args['nuevo_nombre'] ?? '').toString().trim();
-          final allItems = await _dbHelper.getAllShoppingItems();
-          ShoppingItemModel? match;
-          for (final item in allItems) {
-            final iname = item.name.toLowerCase();
-            if (iname == nombreActual || iname.contains(nombreActual) || nombreActual.contains(iname)) {
-              match = item;
-              break;
-            }
-          }
-
+          final anteriorNombre = await _withShoppingListProvider(
+            (provider) => provider.renameItemByMatch(nombreActual, nuevoNombre),
+          );
           if (!mounted) return;
-          if (match != null && match.id != null && nuevoNombre.isNotEmpty) {
-            _dbHelper.updateShoppingItemName(match.id!, nuevoNombre);
+          if (anteriorNombre != null) {
             chatProvider.addMessage({
               'role': 'assistant',
-              'text': 'Cambié "${match.name}" por "$nuevoNombre" en tu lista de compras.',
+              'text': 'Cambié "$anteriorNombre" por "$nuevoNombre" en tu lista de compras.',
             });
           } else {
             chatProvider.addMessage({
@@ -974,21 +1055,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         } else if (callName == 'eliminar_items_lista_compras') {
           final args = call['args'] as Map;
           final List nombres = args['nombres'] ?? (args['nombre'] != null ? [args['nombre']] : []);
-          final allItems = await _dbHelper.getAllShoppingItems();
-          final List<String> eliminados = [];
-          for (final n in nombres) {
-            final target = n.toString().trim().toLowerCase();
-            for (final item in allItems) {
-              final iname = item.name.toLowerCase();
-              if (iname == target || iname.contains(target) || target.contains(iname)) {
-                if (item.id != null && !eliminados.contains(item.name)) {
-                  await _dbHelper.deleteShoppingItem(item.id!);
-                  eliminados.add(item.name);
-                  break;
-                }
-              }
-            }
-          }
+          final eliminados = await _withShoppingListProvider(
+            (provider) => provider.deleteItemsByNames(nombres),
+          );
           if (!mounted) return;
           if (eliminados.isNotEmpty) {
             chatProvider.addMessage({
@@ -1005,21 +1074,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           final args = call['args'] as Map;
           final List nombres = args['nombres'] ?? (args['nombre'] != null ? [args['nombre']] : []);
           final bool comprado = args['comprado'] ?? true;
-          final allItems = await _dbHelper.getAllShoppingItems();
-          final List<String> modificados = [];
-          for (final n in nombres) {
-            final target = n.toString().trim().toLowerCase();
-            for (final item in allItems) {
-              final iname = item.name.toLowerCase();
-              if (iname == target || iname.contains(target) || target.contains(iname)) {
-                if (item.id != null && !modificados.contains(item.name)) {
-                  await _dbHelper.updateShoppingItemStatus(item.id!, comprado);
-                  modificados.add(item.name);
-                  break;
-                }
-              }
-            }
-          }
+          final modificados = await _withShoppingListProvider(
+            (provider) => provider.setItemsPurchasedByNames(nombres, comprado),
+          );
           if (!mounted) return;
           final estado = comprado ? 'comprado(s)' : 'pendiente(s)';
           if (modificados.isNotEmpty) {
@@ -1031,6 +1088,48 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             chatProvider.addMessage({
               'role': 'assistant',
               'text': 'No encontré los productos solicitados en tu lista de compras.',
+            });
+          }
+        } else if (callName == 'proponer_edicion_gasto' ||
+            callName == 'proponer_borrado_gasto') {
+          final args = call['args'] as Map? ?? const {};
+          final effectivePool = expenseCandidatePool.isNotEmpty
+              ? expenseCandidatePool
+              : gastoProvider.gastos;
+          final proposal = ChatExpenseActionService.buildProposalFromFunctionCall(
+            callName: callName.toString(),
+            args: args,
+            candidatesPool: effectivePool,
+            rawUserText: text,
+          );
+          if (!mounted) return;
+          if (proposal == null) {
+            chatProvider.addMessage({
+              'role': 'assistant',
+              'text':
+                  'No encontré ese gasto en el período revisado. Puedes buscarlo directamente en la pestaña "Gastos".',
+            });
+          } else {
+            final String introText;
+            if (proposal.status == ChatExpenseActionStatus.selecting) {
+              final verb = proposal.kind == ChatExpenseActionKind.delete
+                  ? 'eliminar'
+                  : 'editar';
+              introText =
+                  'Encontré ${proposal.candidates.length} gastos que coinciden. Toca el que quieres $verb:';
+            } else if (proposal.kind == ChatExpenseActionKind.delete) {
+              introText = '¿Confirmas que deseas eliminar este gasto?';
+            } else if (proposal.requiresFullReview) {
+              introText =
+                  'Encontré tu compra en **${proposal.targetGasto!.comercio}**. Este ajuste requiere abrir la ventana de edición:';
+            } else {
+              introText =
+                  'Encontré tu compra en **${proposal.targetGasto!.comercio}**. Revisa el cambio antes de aplicarlo:';
+            }
+            chatProvider.addMessage({
+              'role': 'assistant',
+              'text': introText,
+              'expenseActionProposal': proposal,
             });
           }
         }
@@ -1102,6 +1201,285 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     return Text.rich(
       TextSpan(children: spans),
+    );
+  }
+
+  Future<GastoModel?> _fetchLatestGasto(GastoModel gasto) async {
+    try {
+      if (gasto.uuid.trim().isNotEmpty) {
+        final byUuid = await _dbHelper.getGastoByUuid(gasto.uuid);
+        if (byUuid != null) return byUuid;
+      }
+      if (gasto.id != null) {
+        return await _dbHelper.getGastoById(gasto.id!);
+      }
+    } catch (e) {
+      debugPrint('ChatScreen: Error leyendo gasto actualizado: $e');
+    }
+    return null;
+  }
+
+  void _showAi12SnackBar(String text, {VoidCallback? onUndo}) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.hideCurrentSnackBar();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+            if (onUndo != null) ...[
+              const SizedBox(width: 8),
+              InkWell(
+                key: const Key('chat_ai12_undo_btn'),
+                onTap: () {
+                  messenger?.hideCurrentSnackBar();
+                  onUndo();
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.undo_rounded, size: 15, color: Colors.black87),
+                      SizedBox(width: 4),
+                      Text(
+                        'Deshacer',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        backgroundColor: AppColors.primary,
+        duration: const Duration(seconds: 5),
+      ),
+    );
+  }
+
+  void _handleSelectExpenseCandidate(
+    ChatProvider chatProvider,
+    int msgIndex,
+    GastoModel picked,
+  ) {
+    if (msgIndex < 0 || msgIndex >= chatProvider.messages.length) return;
+    final msg = Map<String, dynamic>.from(chatProvider.messages[msgIndex]);
+    final oldProposal = msg['expenseActionProposal'];
+    if (oldProposal is! ChatExpenseActionProposal) return;
+
+    final nextProposal = ChatExpenseActionService.buildProposalForTarget(
+      kind: oldProposal.kind,
+      target: picked,
+      patch: oldProposal.patch,
+    );
+    msg['expenseActionProposal'] = nextProposal;
+    if (nextProposal.kind == ChatExpenseActionKind.delete) {
+      msg['text'] = '¿Confirmas que deseas eliminar este gasto?';
+    } else if (nextProposal.requiresFullReview) {
+      msg['text'] =
+          'Encontré tu compra en **${picked.comercio}**. Este ajuste requiere abrir la ventana de edición:';
+    } else {
+      msg['text'] =
+          'Encontré tu compra en **${picked.comercio}**. Revisa el cambio antes de aplicarlo:';
+    }
+    chatProvider.updateMessageAt(msgIndex, msg);
+  }
+
+  Future<void> _handleApplyExpenseEdit(
+    ChatProvider chatProvider,
+    int msgIndex,
+  ) async {
+    if (msgIndex < 0 || msgIndex >= chatProvider.messages.length) return;
+    final msg = Map<String, dynamic>.from(chatProvider.messages[msgIndex]);
+    final proposal = msg['expenseActionProposal'];
+    if (proposal is! ChatExpenseActionProposal ||
+        proposal.status != ChatExpenseActionStatus.pending ||
+        proposal.targetGasto == null ||
+        proposal.updatedGastoPreview == null) {
+      return;
+    }
+
+    final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
+    final current = await _fetchLatestGasto(proposal.targetGasto!);
+    if (!mounted) return;
+
+    if (!ChatExpenseActionService.isStillFresh(
+      current,
+      proposal.expectedVersionToken,
+    )) {
+      msg['expenseActionProposal'] = proposal.copyWith(
+        status: ChatExpenseActionStatus.staleBlocked,
+      );
+      chatProvider.updateMessageAt(msgIndex, msg);
+      return;
+    }
+
+    final beforeSnapshot = current!;
+    final updated = ChatExpenseActionService.buildUpdatedGasto(
+      beforeSnapshot,
+      proposal.patch,
+    );
+    final ok = await gastoProvider.actualizarGasto(updated.gasto, updated.items);
+    if (!mounted) return;
+
+    if (!ok) {
+      _showAi12SnackBar('No pude actualizar el gasto. Intenta de nuevo.');
+      return;
+    }
+
+    msg['expenseActionProposal'] = proposal.copyWith(
+      status: ChatExpenseActionStatus.applied,
+      targetGasto: beforeSnapshot,
+      updatedGastoPreview: updated.gasto,
+      updatedItemsPreview: updated.items,
+      undoBeforeGasto: beforeSnapshot,
+    );
+    chatProvider.updateMessageAt(msgIndex, msg);
+
+    final amountStr = CurrencyFormatter.formatAmount(
+      updated.gasto.totalOriginalDisplay,
+      updated.gasto.moneda,
+    );
+    _showAi12SnackBar(
+      'Gasto actualizado: ${updated.gasto.comercio} ($amountStr)',
+      onUndo: () async {
+        final reverted = await gastoProvider.actualizarGasto(
+          beforeSnapshot,
+          beforeSnapshot.items,
+        );
+        if (!mounted || !reverted) return;
+        if (msgIndex < chatProvider.messages.length) {
+          final currentMsg =
+              Map<String, dynamic>.from(chatProvider.messages[msgIndex]);
+          final p = currentMsg['expenseActionProposal'];
+          if (p is ChatExpenseActionProposal) {
+            final latestAfterUndo = await _fetchLatestGasto(beforeSnapshot);
+            currentMsg['expenseActionProposal'] = p.copyWith(
+              status: ChatExpenseActionStatus.pending,
+              targetGasto: latestAfterUndo ?? beforeSnapshot,
+              expectedVersionToken: ChatExpenseActionService.versionTokenFor(
+                latestAfterUndo ?? beforeSnapshot,
+              ),
+            );
+            chatProvider.updateMessageAt(msgIndex, currentMsg);
+          }
+        }
+        _showAi12SnackBar('Edición revertida.');
+      },
+    );
+  }
+
+  Future<void> _handleConfirmExpenseDelete(
+    ChatProvider chatProvider,
+    int msgIndex,
+  ) async {
+    if (msgIndex < 0 || msgIndex >= chatProvider.messages.length) return;
+    final msg = Map<String, dynamic>.from(chatProvider.messages[msgIndex]);
+    final proposal = msg['expenseActionProposal'];
+    if (proposal is! ChatExpenseActionProposal ||
+        proposal.status != ChatExpenseActionStatus.pending ||
+        proposal.targetGasto == null) {
+      return;
+    }
+
+    final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
+    final current = await _fetchLatestGasto(proposal.targetGasto!);
+    if (!mounted) return;
+
+    if (!ChatExpenseActionService.isStillFresh(
+          current,
+          proposal.expectedVersionToken,
+        ) ||
+        current?.id == null) {
+      msg['expenseActionProposal'] = proposal.copyWith(
+        status: ChatExpenseActionStatus.staleBlocked,
+      );
+      chatProvider.updateMessageAt(msgIndex, msg);
+      return;
+    }
+
+    final deletedId = current!.id!;
+    final deletedComercio = current.comercio;
+    final ok = await gastoProvider.eliminarGasto(deletedId);
+    if (!mounted) return;
+
+    if (!ok) {
+      _showAi12SnackBar('No pude eliminar el gasto. Intenta de nuevo.');
+      return;
+    }
+
+    msg['expenseActionProposal'] = proposal.copyWith(
+      status: ChatExpenseActionStatus.deleted,
+    );
+    chatProvider.updateMessageAt(msgIndex, msg);
+
+    _showAi12SnackBar(
+      'Gasto eliminado: $deletedComercio',
+      onUndo: () async {
+        final restored = await gastoProvider.restaurarGasto(deletedId);
+        if (!mounted || !restored) return;
+        if (msgIndex < chatProvider.messages.length) {
+          final currentMsg =
+              Map<String, dynamic>.from(chatProvider.messages[msgIndex]);
+          final p = currentMsg['expenseActionProposal'];
+          if (p is ChatExpenseActionProposal) {
+            final latestAfterUndo = await _fetchLatestGasto(current);
+            currentMsg['expenseActionProposal'] = p.copyWith(
+              status: ChatExpenseActionStatus.pending,
+              targetGasto: latestAfterUndo ?? current,
+              expectedVersionToken: ChatExpenseActionService.versionTokenFor(
+                latestAfterUndo ?? current,
+              ),
+            );
+            chatProvider.updateMessageAt(msgIndex, currentMsg);
+          }
+        }
+        _showAi12SnackBar('Gasto restaurado.');
+      },
+    );
+  }
+
+  void _handleCancelExpenseAction(ChatProvider chatProvider, int msgIndex) {
+    if (msgIndex < 0 || msgIndex >= chatProvider.messages.length) return;
+    final msg = Map<String, dynamic>.from(chatProvider.messages[msgIndex]);
+    final proposal = msg['expenseActionProposal'];
+    if (proposal is! ChatExpenseActionProposal) return;
+
+    msg['expenseActionProposal'] = proposal.copyWith(
+      status: ChatExpenseActionStatus.cancelled,
+    );
+    chatProvider.updateMessageAt(msgIndex, msg);
+  }
+
+  Future<void> _handleOpenExpenseFromChat(GastoModel fallbackGasto) async {
+    _stopListening();
+    final latest = await _fetchLatestGasto(fallbackGasto);
+    if (!mounted) return;
+    if (latest == null) {
+      _showAi12SnackBar('Este gasto ya no existe en tu historial.');
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ReviewExpenseScreen(existingGasto: latest),
+      ),
     );
   }
 
@@ -1443,7 +1821,41 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                 AppColors.textPrimary,
                               ),
                             ),
-                            if (msg['extractionResult'] != null && msg['extractionResult'] is GeminiExtractionResult) ...[
+                            if (msg['expenseActionProposal'] != null &&
+                                msg['expenseActionProposal']
+                                    is ChatExpenseActionProposal) ...[
+                              ChatExpenseActionCard(
+                                proposal: msg['expenseActionProposal']
+                                    as ChatExpenseActionProposal,
+                                onSelectCandidate: (picked) =>
+                                    _handleSelectExpenseCandidate(
+                                  chatProvider,
+                                  index,
+                                  picked,
+                                ),
+                                onApplyEdit: () => _handleApplyExpenseEdit(
+                                  chatProvider,
+                                  index,
+                                ),
+                                onConfirmDelete: () =>
+                                    _handleConfirmExpenseDelete(
+                                  chatProvider,
+                                  index,
+                                ),
+                                onOpenExpense: () {
+                                  final p = msg['expenseActionProposal']
+                                      as ChatExpenseActionProposal;
+                                  final g = p.targetGasto;
+                                  if (g != null) {
+                                    _handleOpenExpenseFromChat(g);
+                                  }
+                                },
+                                onCancel: () => _handleCancelExpenseAction(
+                                  chatProvider,
+                                  index,
+                                ),
+                              ),
+                            ] else if (msg['extractionResult'] != null && msg['extractionResult'] is GeminiExtractionResult) ...[
                               const SizedBox(height: 8),
                               ElevatedButton.icon(
                                 key: const Key('chat_review_expense_button'),

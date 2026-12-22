@@ -1079,7 +1079,12 @@ REGLAS DE CONTEXTO TEMPORAL Y SEÑALES (ESTRICTO):
 - Si existe 'diferencias_precios', cita siempre las fechas ('fecha_anterior'/'fecha_mas_barato' y 'fecha_reciente') y las cantidades ('cantidad_anterior'/'cantidad_mas_barato' y 'cantidad_reciente') cuando expliques o revises un precio, para que el usuario detecte de inmediato si una factura tuvo una cantidad distinta (ej. 2x a $1,24 c/u).
 - Si 'diferencias_precios', 'gastos_hormiga' o 'comparativa_mes_anterior' no están en el JSON, NO inventes porcentajes ni asumas que existen.
 - HONESTIDAD DE DATOS (ESTRICTO): NUNCA inventes que hubo un "error de registro en el sistema" ni contradigas un dato que no aparece detallado en el JSON actual. Si el usuario pide revisar una factura específica que no está desglosada en el JSON de este turno, indícale con claridad qué período tienes a la vista y sugiérele buscar el producto en la pestaña "Gastos" para revisar el comprobante exacto.
-- LÍMITES DE HERRAMIENTAS (ESTRICTO): Solo puedes registrar gastos nuevos y gestionar la lista de compras. NO tienes herramientas para editar ni eliminar gastos existentes; por lo tanto, NUNCA ofrezcas eliminar, borrar ni modificar un gasto ya guardado. Si el usuario necesita corregirlo o eliminarlo, indícale que puede abrirlo directamente en la pestaña "Gastos".
+- REGLAS DE EDICIÓN Y BORRADO ASISTIDO (AI-12, ESTRICTO):
+  * Puedes proponer editar o eliminar gastos existentes ÚNICAMENTE invocando "proponer_edicion_gasto" o "proponer_borrado_gasto" con un "gasto_id" exacto presente en "gastos_candidatos" del JSON de este turno.
+  * NUNCA inventes, modifiques ni adivines un "gasto_id". Si "gastos_candidatos" no existe, está vacío o ningún registro coincide con lo solicitado, responde en texto explicando que no encontraste ese gasto y sugiere buscarlo en la pestaña "Gastos".
+  * Si hay ambigüedad entre 2 o más registros de "gastos_candidatos" (ej. varias compras en el mismo comercio sin fecha ni monto exacto), pasa esos IDs en "gasto_ids_candidatos" (de 2 a 5 IDs) en lugar de adivinar uno solo.
+  * Estas funciones SOLO muestran una tarjeta interactiva de confirmación al usuario; NUNCA ejecutan cambios silenciosos ni debes afirmar en texto que el gasto "ya fue editado" o "ya fue eliminado".
+  * En "proponer_edicion_gasto", incluye solo los campos solicitados ("nuevo_comercio", "nueva_fecha" en YYYY-MM-DD, "nueva_categoria" de las 10 oficiales, "nuevo_monto", "nueva_moneda"). Si el usuario pide modificar artículos específicos de una factura o cambiar tasa/IVA, marca "requiere_revision_completa": true.
 - Si el usuario hizo una consulta puntual (ej. cuánto gastó en una categoría o comercio), responde solo ese dato sin añadir consejos ni alertas no pedidas.
 
 Aquí están los datos financieros del usuario en formato JSON (resumen mensual compacto, totales por categoría en 'totales_categoria', productos más comprados en 'top_productos_mes', compras recientes en 'ultimas_compras', presupuesto y lista de compras):
@@ -1278,6 +1283,74 @@ async function handleChatAnalyst(request, geminiKey, isCustomKey = false) {
                         }
                       },
                       required: ["nombres", "comprado"]
+                    }
+                  },
+                  {
+                    name: "proponer_edicion_gasto",
+                    description: "Propone editar un gasto existente mediante una tarjeta interactiva de confirmación (nunca silencioso). Usa exclusivamente gasto_id presentes en gastos_candidatos del contexto.",
+                    parameters: {
+                      type: "object",
+                      properties: {
+                        gasto_id: {
+                          type: "string",
+                          description: "ID exacto (gasto_id) del gasto a editar tomado de gastos_candidatos. Omitir o dejar vacío si hay ambigüedad y se envía gasto_ids_candidatos."
+                        },
+                        gasto_ids_candidatos: {
+                          type: "array",
+                          description: "Lista de 2 a 5 gasto_id de gastos_candidatos cuando el mensaje del usuario sea ambiguo entre varias compras.",
+                          items: { type: "string" }
+                        },
+                        nuevo_comercio: {
+                          type: "string",
+                          description: "Nuevo nombre del comercio, solo si el usuario pidió cambiarlo."
+                        },
+                        nueva_fecha: {
+                          type: "string",
+                          description: "Nueva fecha en formato YYYY-MM-DD, solo si el usuario pidió cambiarla. Interpreta fechas numéricas como DD/MM/YYYY."
+                        },
+                        nueva_categoria: {
+                          type: "string",
+                          description: "Nueva categoría oficial (Alimentación, Salud, Higiene, Educación, Hogar, Servicios, Transporte, Ropa, Entretenimiento, Otros), solo si el usuario pidió cambiarla."
+                        },
+                        nuevo_monto: {
+                          type: "number",
+                          description: "Nuevo monto total numérico (con punto decimal), solo si el usuario pidió cambiarlo."
+                        },
+                        nueva_moneda: {
+                          type: "string",
+                          description: "Nueva moneda (VES, USD, EUR, USDT), solo si el usuario pidió cambiarla."
+                        },
+                        requiere_revision_completa: {
+                          type: "boolean",
+                          description: "true si el usuario pidió editar ítems específicos, IVA, tasas o cambios complejos que requieren abrir el formulario completo."
+                        },
+                        motivo_usuario: {
+                          type: "string",
+                          description: "Resumen breve en español del cambio solicitado por el usuario."
+                        }
+                      }
+                    }
+                  },
+                  {
+                    name: "proponer_borrado_gasto",
+                    description: "Propone eliminar un gasto existente mediante una tarjeta interactiva de confirmación (nunca silencioso). Usa exclusivamente gasto_id presentes en gastos_candidatos del contexto.",
+                    parameters: {
+                      type: "object",
+                      properties: {
+                        gasto_id: {
+                          type: "string",
+                          description: "ID exacto (gasto_id) del gasto a eliminar tomado de gastos_candidatos. Omitir o dejar vacío si hay ambigüedad y se envía gasto_ids_candidatos."
+                        },
+                        gasto_ids_candidatos: {
+                          type: "array",
+                          description: "Lista de 2 a 5 gasto_id de gastos_candidatos cuando el mensaje del usuario sea ambiguo entre varias compras.",
+                          items: { type: "string" }
+                        },
+                        motivo_usuario: {
+                          type: "string",
+                          description: "Resumen breve en español de por qué el usuario solicita eliminar el gasto."
+                        }
+                      }
                     }
                   }
                 ]

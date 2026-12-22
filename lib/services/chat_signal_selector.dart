@@ -38,6 +38,7 @@ class ChatSignalSelection {
   final bool includePriceFindings;
   final bool includeTemporalContext;
   final bool includeTopComercios;
+  final bool includeExpenseCandidates;
   final String intentGroup;
   final ChatHistoryRequest? historyRequest;
 
@@ -47,12 +48,15 @@ class ChatSignalSelection {
     required this.includePriceFindings,
     required this.includeTemporalContext,
     required this.includeTopComercios,
+    this.includeExpenseCandidates = false,
     required this.intentGroup,
     this.historyRequest,
   });
 
-  const ChatSignalSelection.directOrAction({this.historyRequest})
-      : includeAntExpenses = false,
+  const ChatSignalSelection.directOrAction({
+    this.historyRequest,
+    this.includeExpenseCandidates = false,
+  })  : includeAntExpenses = false,
         includePrevMonthComparison = false,
         includePriceFindings = false,
         includeTemporalContext = false,
@@ -62,14 +66,17 @@ class ChatSignalSelection {
   const ChatSignalSelection.all({
     this.intentGroup = 'analysis_or_budget',
     this.historyRequest,
+    this.includeExpenseCandidates = false,
   })  : includeAntExpenses = true,
         includePrevMonthComparison = true,
         includePriceFindings = true,
         includeTemporalContext = true,
         includeTopComercios = true;
 
-  const ChatSignalSelection.neutral({this.historyRequest})
-      : includeAntExpenses = false,
+  const ChatSignalSelection.neutral({
+    this.historyRequest,
+    this.includeExpenseCandidates = false,
+  })  : includeAntExpenses = false,
         includePrevMonthComparison = false,
         includePriceFindings = false,
         includeTemporalContext = true,
@@ -87,6 +94,7 @@ class ChatSignalSelection {
     bool? includePriceFindings,
     bool? includeTemporalContext,
     bool? includeTopComercios,
+    bool? includeExpenseCandidates,
     String? intentGroup,
     ChatHistoryRequest? historyRequest,
   }) {
@@ -98,6 +106,8 @@ class ChatSignalSelection {
       includeTemporalContext:
           includeTemporalContext ?? this.includeTemporalContext,
       includeTopComercios: includeTopComercios ?? this.includeTopComercios,
+      includeExpenseCandidates:
+          includeExpenseCandidates ?? this.includeExpenseCandidates,
       intentGroup: intentGroup ?? this.intentGroup,
       historyRequest: historyRequest ?? this.historyRequest,
     );
@@ -122,6 +132,28 @@ class ChatSignalSelector {
   static final RegExp _recordExpenseVerb = RegExp(
     r'\b(compre|gaste|pague|acabo de comprar|acabo de pagar|acabo de gastar|registra|registrar)\b',
   );
+
+  static final RegExp _expenseEditDeleteVerb = RegExp(
+    r'\b(edita|editar|corrige|corregir|modifica|modificar|cambia|cambiar|cambiale|pasalo|pasala|muevelo|muevela|actualiza|actualizar|borra|borrar|elimina|eliminar|quita|quitar|deshaz|deshacer|equivoc|duplicad)\b',
+  );
+
+  static final RegExp _expenseNounCue = RegExp(
+    r'\b(gasto|gastos|compra|compras|factura|facturas|recibo|recibos|ticket|comprobante|pago|pagos|categoria|monto|precio|fecha|comercio)\b',
+  );
+
+  /// Detecta si el mensaje tiene intención de editar o borrar un gasto existente (AI-12).
+  static bool detectsExpenseEditOrDeleteIntent(String rawMessage) {
+    final normalized = normalizeText(rawMessage);
+    if (normalized.isEmpty) return false;
+    if (_shoppingListCue.hasMatch(normalized)) return false;
+    if (!_expenseEditDeleteVerb.hasMatch(normalized)) return false;
+    // Evitar confundir "borra leche" (lista de compras corta sin referencia de gasto/monto/fecha)
+    // con "borra el gasto de Farmatodo", "borra el café de $3", "cambia la compra de ayer a Salud".
+    final hasExpenseNoun = _expenseNounCue.hasMatch(normalized);
+    final hasMoneyOrDate = RegExp(r'\d+|ayer|antier|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|mes pasado|reciente|ultimo|ultima').hasMatch(normalized);
+    final hasEditOnlyVerb = RegExp(r'\b(edita|editar|corrige|corregir|modifica|modificar|cambiale|pasalo|pasala|muevelo|muevela|actualiza|actualizar|equivoc|duplicad)\b').hasMatch(normalized);
+    return hasExpenseNoun || hasMoneyOrDate || hasEditOnlyVerb;
+  }
 
   static final RegExp _questionCue = RegExp(
     r'^(cuanto|cuantos|cuanta|cuantas|que|cual|cuales|donde|como|cuando|por que|estoy|voy|me alcanza|he gastado|llevo)\b',
@@ -569,6 +601,14 @@ class ChatSignalSelector {
         wantsAnt ||
         wantsFullAnalysis ||
         hasHistoricalScope;
+
+    // 0. Edición o borrado asistido de gasto existente (AI-12) -> inyectar candidatos locales
+    if (detectsExpenseEditOrDeleteIntent(rawMessage)) {
+      return ChatSignalSelection.directOrAction(
+        historyRequest: historyRequest,
+        includeExpenseCandidates: true,
+      );
+    }
 
     // 1. Lista de compras o registro directo de gastos -> 0 señales ocultas ni ruido
     if (!hasAnalyticalCue) {

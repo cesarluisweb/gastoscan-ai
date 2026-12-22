@@ -42,6 +42,15 @@ class GastoRepository {
     return _dbHelper.softDeleteGasto(id);
   }
 
+  /// Restaura un gasto borrado lógicamente (Deshacer)
+  Future<int> restaurarGasto(int id) {
+    return _dbHelper.restoreSoftDeletedGasto(id);
+  }
+
+  Future<GastoModel?> obtenerGastoPorUuid(String uuid) {
+    return _dbHelper.getGastoByUuid(uuid);
+  }
+
   /// Borrado físico (usado por el SyncService cuando ya se borró en Firebase)
   Future<int> eliminarGastoFisico(int id) {
     return _dbHelper.deleteGasto(id);

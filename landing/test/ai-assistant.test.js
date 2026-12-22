@@ -19,6 +19,12 @@ import {
     escapeHtml,
     formatAssistantMessageHtml,
     mapChatHttpError,
+    detectsExpenseEditOrDeleteIntent,
+    evaluateExpenseEditComplexity,
+    buildUpdatedExpenseForChat,
+    buildExpenseActionProposal,
+    isExpenseStillFresh,
+    versionTokenForExpense,
 } from '../src/lib/ai-assistant.js';
 
 const LIVE_RATES = { usd: 50.0, eur: 54.0, usdt: 58.0 };
@@ -745,4 +751,105 @@ test('selectChatSignals conserva diferencias_precios al repreguntar/dudar tras a
     });
     assert.equal(selAction.includePriceFindings, false);
     assert.equal(selAction.intentGroup, 'direct_or_action');
+});
+
+
+test('AI-12 web: detecta intención de edición/borrado sin confundir lista de compras', () => {
+    assert.equal(detectsExpenseEditOrDeleteIntent('Cambia el gasto de Farmatodo de ayer a $18,50'), true);
+    assert.equal(detectsExpenseEditOrDeleteIntent('Borra el café de $3 que anoté hoy'), true);
+    assert.equal(detectsExpenseEditOrDeleteIntent('Borra leche de mi lista de compras'), false);
+    assert.equal(detectsExpenseEditOrDeleteIntent('¿Cuánto gasté este mes?'), false);
+
+    const sel = selectChatSignals({
+        currentMessage: 'Elimina la compra de Farmatodo de noviembre',
+        referenceYear: 2026,
+        referenceMonth: 12,
+    });
+    assert.equal(sel.includeExpenseCandidates, true);
+    assert.ok(sel.historyRequest);
+});
+
+test('AI-12 web: evalúa complejidad fiscal/ítems y conserva tasas históricas al editar monto', () => {
+    const simpleGasto = {
+        id: 'doc-1',
+        uuid: 'u-1',
+        fecha: '2026-12-21',
+        comercio: 'Farmatodo',
+        moneda: 'USD',
+        total_original: 1500,
+        total_usd: 1500,
+        total_usdt: 1200,
+        tasa_cambio: 51.2,
+        tasa_usdt: 64.0,
+        categoria: 'Higiene',
+        creado_en: '2026-12-21T10:00:00.000Z',
+        items: [{ descripcion: 'Jabón', cantidad: 1, precio_unitario: 1500, total: 1500, categoria: 'Higiene' }],
+    };
+
+    const compSimple = evaluateExpenseEditComplexity(simpleGasto, { nuevoMonto: 18.5, nuevaCategoria: 'Salud' });
+    assert.equal(compSimple.requiresFullReview, false);
+
+    const updated = buildUpdatedExpenseForChat(simpleGasto, { nuevoMonto: 18.5, nuevaCategoria: 'Salud' });
+    assert.equal(updated.total_original, 1850);
+    assert.equal(updated.total_usd, 1850);
+    assert.equal(updated.tasa_cambio, 51.2);
+    assert.equal(updated.tasa_usdt, 64.0);
+    assert.equal(updated.categoria, 'Salud');
+    assert.equal(updated.items[0].categoria, 'Salud');
+    assert.equal(updated.items[0].total, 1850);
+
+    const complexGasto = {
+        ...simpleGasto,
+        items: [
+            { descripcion: 'Arroz', cantidad: 1, precio_unitario: 500, total: 500, categoria: 'Alimentación' },
+            { descripcion: 'IVA 16%', cantidad: 1, precio_unitario: 80, total: 80, categoria: 'Alimentación' },
+        ],
+    };
+    const compIva = evaluateExpenseEditComplexity(complexGasto, { nuevoMonto: 10 });
+    assert.equal(compIva.requiresFullReview, true);
+
+    const mixedCats = {
+        ...simpleGasto,
+        items: [
+            { descripcion: 'Arroz', cantidad: 1, precio_unitario: 500, total: 500, categoria: 'Alimentación' },
+            { descripcion: 'Champú', cantidad: 1, precio_unitario: 1000, total: 1000, categoria: 'Higiene' },
+        ],
+    };
+    const compMixed = evaluateExpenseEditComplexity(mixedCats, { nuevaCategoria: 'Salud' });
+    assert.equal(compMixed.requiresFullReview, true);
+});
+
+test('AI-12 web: resuelve candidatos ambiguos, rechaza IDs alucinados y valida vigencia', () => {
+    const g1 = {
+        id: 'd1', uuid: 'u-1', fecha: '2026-12-21', comercio: 'Farmatodo', moneda: 'USD',
+        total_original: 1500, total_usd: 1500, tasa_cambio: 51.2, categoria: 'Higiene',
+        creado_en: '2026-12-21T10:00:00.000Z', actualizado_en: '2026-12-21T10:05:00.000Z',
+        items: [{ descripcion: 'Jabón', cantidad: 1, precio_unitario: 1500, total: 1500, categoria: 'Higiene' }],
+    };
+    const g2 = { ...g1, id: 'd2', uuid: 'u-2', fecha: '2026-12-18', total_original: 620, total_usd: 620 };
+
+    // ID alucinado -> null
+    assert.equal(
+        buildExpenseActionProposal({
+            callName: 'proponer_borrado_gasto',
+            args: { gasto_id: 'inventado-99' },
+            candidatesPool: [g1, g2],
+        }),
+        null
+    );
+
+    // Ambigüedad -> selecting
+    const amb = buildExpenseActionProposal({
+        callName: 'proponer_borrado_gasto',
+        args: { gasto_ids_candidatos: ['u-1', 'u-2'] },
+        candidatesPool: [g1, g2],
+    });
+    assert.equal(amb.status, 'selecting');
+    assert.equal(amb.candidates.length, 2);
+
+    // Vigencia (stale check)
+    const token = versionTokenForExpense(g1);
+    assert.equal(isExpenseStillFresh(g1, token), true);
+    assert.equal(isExpenseStillFresh({ ...g1, actualizado_en: '2026-12-21T11:00:00.000Z' }, token), false);
+    assert.equal(isExpenseStillFresh({ ...g1, eliminado_en: '2026-12-21T12:00:00.000Z' }, token), false);
 });

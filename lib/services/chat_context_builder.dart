@@ -637,6 +637,7 @@ class ChatContextBuilder {
     Map<String, dynamic>? referencedMonthSummary,
     Map<String, dynamic>? historicalRangeSummary,
     Map<String, dynamic>? prevMonthComparisonOverride,
+    List<Map<String, dynamic>>? expenseCandidates,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
@@ -772,6 +773,10 @@ class ChatContextBuilder {
 
     if (historicalRangeSummary != null) {
       contextMap['resumen_rango_historico'] = historicalRangeSummary;
+    }
+
+    if (expenseCandidates != null && expenseCandidates.isNotEmpty) {
+      contextMap['gastos_candidatos'] = expenseCandidates;
     }
 
     return contextMap;

@@ -862,6 +862,22 @@ class GastoProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> restaurarGasto(int id) async {
+    _errorMessage = null;
+    try {
+      final restored = await _repository.restaurarGasto(id);
+      if (restored <= 0) return false;
+      _dataMutationCount++;
+      await cargarDatos();
+      _syncCoordinator.notifyLocalChange();
+      return true;
+    } catch (e) {
+      _errorMessage = _mapHumanFriendlyError(e, 'Error al restaurar el gasto: ${e.toString()}');
+      notifyListeners();
+      return false;
+    }
+  }
+
   void cambiarMes(int year, int month) {
     _selectedYear = year;
     _selectedMonth = month;

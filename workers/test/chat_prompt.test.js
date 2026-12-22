@@ -95,7 +95,7 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /precio_unitario = 0/);
   });
 
-  test("chat normal exige citar fechas y cantidades en diferencias_precios, honestidad de datos y prohíbe ofrecer borrar/editar gastos", () => {
+  test("chat normal exige citar fechas y cantidades en diferencias_precios, honestidad de datos y reglas estrictas AI-12", () => {
     const prompt = buildChatSystemPrompt({
       modo: undefined,
       contextData: {
@@ -124,7 +124,11 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /cantidad_anterior/);
     assert.match(prompt, /HONESTIDAD DE DATOS/);
     assert.match(prompt, /error de registro en el sistema/);
-    assert.match(prompt, /LÍMITES DE HERRAMIENTAS/);
-    assert.match(prompt, /NUNCA ofrezcas eliminar, borrar ni modificar un gasto/);
+    assert.match(prompt, /REGLAS DE EDICIÓN Y BORRADO ASISTIDO \(AI-12/);
+    assert.match(prompt, /proponer_edicion_gasto/);
+    assert.match(prompt, /proponer_borrado_gasto/);
+    assert.match(prompt, /gastos_candidatos/);
+    assert.match(prompt, /gasto_ids_candidatos/);
+    assert.match(prompt, /NUNCA ejecutan cambios silenciosos/);
   });
 });

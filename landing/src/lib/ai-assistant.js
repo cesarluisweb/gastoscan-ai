@@ -728,6 +728,7 @@ export function selectChatSignals({
             includePriceFindings: false,
             includeTemporalContext: true,
             includeTopComercios: false,
+            includeExpenseCandidates: false,
             intentGroup: 'neutral',
             historyRequest: null,
         };
@@ -738,6 +739,19 @@ export function selectChatSignals({
         referenceYear: refY,
         referenceMonth: refM,
     });
+
+    if (detectsExpenseEditOrDeleteIntent(currentMessage)) {
+        return {
+            includeAntExpenses: false,
+            includePrevMonthComparison: false,
+            includePriceFindings: false,
+            includeTemporalContext: false,
+            includeTopComercios: false,
+            includeExpenseCandidates: true,
+            intentGroup: 'direct_or_action',
+            historyRequest: currentHistory,
+        };
+    }
 
     const wordCount = normalized.split(' ').length;
     const isShortFollowup = wordCount <= 5 && SELECTOR_SHORT_FOLLOWUP.test(normalized);
@@ -1425,6 +1439,32 @@ export function buildSemanticChatContext({
                 todayCaracasIso,
             });
         }
+        if (effectiveSelection.includeExpenseCandidates) {
+            const rawPool = [...list];
+            const loadedMonths = new Set([`${effYear}-${effMonth}`]);
+            if (historyReq && Array.isArray(historyReq.targets)) {
+                for (const t of historyReq.targets.slice(0, 3)) {
+                    const k = `${t.year}-${t.month}`;
+                    if (!loadedMonths.has(k)) {
+                        loadedMonths.add(k);
+                        rawPool.push(...filterByYearMonth(t.year, t.month));
+                    }
+                }
+            }
+            const prev = shiftYearMonth(effYear, effMonth, -1);
+            const prevKey = `${prev.year}-${prev.month}`;
+            if (!loadedMonths.has(prevKey)) {
+                loadedMonths.add(prevKey);
+                rawPool.push(...filterByYearMonth(prev.year, prev.month));
+            }
+            const selectedCandidates = selectExpenseCandidatesForChat({
+                pool: rawPool,
+                userMessage: currentMessage || '',
+            });
+            if (selectedCandidates.length > 0) {
+                contextMap.gastos_candidatos = serializeExpenseCandidatesForPrompt(selectedCandidates);
+            }
+        }
     }
 
     return contextMap;
@@ -1822,4 +1862,486 @@ export function mapChatHttpError(status, errorBody = null, { isAbort = false } =
         return errorBody.error.trim();
     }
     return `Error al comunicarse con el asistente (${status || 'red'}). Intenta nuevamente.`;
+}
+
+
+// ============================================================================
+// AI-12: Edición y Borrado Asistido de Gastos desde el Chat (Paridad Flutter)
+// ============================================================================
+
+const AI12_EDIT_DELETE_VERB = /\b(edita|editar|corrige|corregir|modifica|modificar|cambia|cambiar|cambiale|pasalo|pasala|muevelo|muevela|actualiza|actualizar|borra|borrar|elimina|eliminar|quita|quitar|deshaz|deshacer|equivoc|duplicad)\b/;
+const AI12_EXPENSE_NOUN_CUE = /\b(gasto|gastos|compra|compras|factura|facturas|recibo|recibos|ticket|comprobante|pago|pagos|categoria|monto|precio|fecha|comercio)\b/;
+const AI12_MONEY_OR_DATE = /\d+|ayer|antier|hoy|lunes|martes|miercoles|jueves|viernes|sabado|domingo|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|mes pasado|reciente|ultimo|ultima/;
+const AI12_EDIT_ONLY_VERB = /\b(edita|editar|corrige|corregir|modifica|modificar|cambiale|pasalo|pasala|muevelo|muevela|actualiza|actualizar|equivoc|duplicad)\b/;
+const AI12_ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const AI12_STOP_WORDS = new Set([
+    'que', 'del', 'los', 'las', 'por', 'para', 'con', 'una', 'uno', 'ese', 'esa',
+    'este', 'esta', 'gasto', 'gastos', 'compra', 'compras', 'factura', 'borra',
+    'borrar', 'elimina', 'eliminar', 'edita', 'editar', 'cambia', 'cambiar',
+    'corrige', 'corregir', 'pasalo', 'pasala',
+]);
+
+export function detectsExpenseEditOrDeleteIntent(rawMessage = '') {
+    const normalized = normalizeSelectorText(rawMessage);
+    if (!normalized) return false;
+    if (SELECTOR_SHOPPING_LIST_CUE.test(normalized)) return false;
+    if (!AI12_EDIT_DELETE_VERB.test(normalized)) return false;
+    return (
+        AI12_EXPENSE_NOUN_CUE.test(normalized) ||
+        AI12_MONEY_OR_DATE.test(normalized) ||
+        AI12_EDIT_ONLY_VERB.test(normalized)
+    );
+}
+
+export function candidateIdForExpense(gasto) {
+    if (!gasto) return '';
+    const u = String(gasto.uuid || '').trim();
+    if (u) return u;
+    return String(gasto.id || '').trim();
+}
+
+export function versionTokenForExpense(gasto) {
+    if (!gasto) return '';
+    const updated = String(gasto.actualizado_en || '').trim();
+    if (updated) return updated;
+    return String(gasto.creado_en || '').trim();
+}
+
+export function isExpenseStillFresh(currentGasto, expectedVersionToken) {
+    if (!currentGasto) return false;
+    if (currentGasto.eliminado_en) return false;
+    if (!expectedVersionToken) return true;
+    return versionTokenForExpense(currentGasto) === expectedVersionToken;
+}
+
+export function hasExpenseTaxBreakdown(gasto) {
+    const items = Array.isArray(gasto?.items) ? gasto.items : [];
+    return items.some((it) => isTaxItem(it?.descripcion || ''));
+}
+
+export function hasMixedExpenseCategories(gasto) {
+    const items = Array.isArray(gasto?.items) ? gasto.items : [];
+    if (items.length < 2) return false;
+    const cats = new Set();
+    const fallbackCat = normalizarCategoriaCanonica(gasto?.categoria);
+    for (const it of items) {
+        if (isTaxItem(it?.descripcion || '')) continue;
+        const rawCat = String(it?.categoria || '').trim();
+        cats.add(normalizarCategoriaCanonica(rawCat || fallbackCat));
+        if (cats.size >= 2) return true;
+    }
+    return false;
+}
+
+export function evaluateExpenseEditComplexity(gasto, patch = {}) {
+    if (patch.requiereRevisionCompleta) {
+        return {
+            requiresFullReview: true,
+            reason: 'Este cambio requiere abrir la ventana de edición para ajustar los detalles con precisión.',
+        };
+    }
+
+    if (
+        patch.nuevaMoneda &&
+        normalizarMoneda(patch.nuevaMoneda) !== normalizarMoneda(gasto?.moneda, 'USD')
+    ) {
+        return {
+            requiresFullReview: true,
+            reason: 'Cambiar la moneda requiere validar la tasa de cambio en la ventana de edición.',
+        };
+    }
+
+    const items = Array.isArray(gasto?.items) ? gasto.items : [];
+    if (patch.nuevoMonto !== null && patch.nuevoMonto !== undefined) {
+        if (!(Number(patch.nuevoMonto) > 0)) {
+            return {
+                requiresFullReview: true,
+                reason: 'El monto debe ser mayor a cero. Abre el gasto para ajustarlo manualmente.',
+            };
+        }
+        if (hasExpenseTaxBreakdown(gasto)) {
+            return {
+                requiresFullReview: true,
+                reason: 'Esta compra tiene IVA desglosado. Ábrela para ajustar el monto sin descuadrar los impuestos.',
+            };
+        }
+        if (items.length > 1) {
+            return {
+                requiresFullReview: true,
+                reason: `Esta compra tiene ${items.length} artículos. Ábrela para ajustar el monto sin descuadrar los precios por producto.`,
+            };
+        }
+    }
+
+    if (patch.nuevaCategoria && hasMixedExpenseCategories(gasto)) {
+        return {
+            requiresFullReview: true,
+            reason: 'Esta compra tiene artículos en varias categorías. Ábrela para recategorizar cada artículo.',
+        };
+    }
+
+    const hasAnyDirectField = Boolean(
+        (patch.nuevoComercio && String(patch.nuevoComercio).trim()) ||
+        (patch.nuevaFecha && AI12_ISO_DATE.test(String(patch.nuevaFecha).trim())) ||
+        (patch.nuevaCategoria && String(patch.nuevaCategoria).trim()) ||
+        (patch.nuevoMonto !== null && patch.nuevoMonto !== undefined && Number(patch.nuevoMonto) > 0)
+    );
+
+    if (!hasAnyDirectField) {
+        return {
+            requiresFullReview: true,
+            reason: 'Abre el gasto para realizar este ajuste directamente en el formulario.',
+        };
+    }
+
+    return { requiresFullReview: false, reason: null };
+}
+
+export function buildUpdatedExpenseForChat(original, patch = {}) {
+    const nextComercio = patch.nuevoComercio && String(patch.nuevoComercio).trim()
+        ? String(patch.nuevoComercio).trim()
+        : original.comercio;
+    const nextFecha = patch.nuevaFecha && AI12_ISO_DATE.test(String(patch.nuevaFecha).trim())
+        ? String(patch.nuevaFecha).trim()
+        : original.fecha;
+    const nextCategoria = patch.nuevaCategoria && String(patch.nuevaCategoria).trim()
+        ? normalizarCategoriaCanonica(patch.nuevaCategoria)
+        : original.categoria;
+
+    const origTotal = Number(original.total_original || 0);
+    const origUsd = Number(original.total_usd || 0);
+    const origUsdt = original.total_usdt !== null && original.total_usdt !== undefined ? Number(original.total_usdt) : null;
+    const origEur = original.total_eur !== null && original.total_eur !== undefined ? Number(original.total_eur) : null;
+    const tasaCambio = Number(original.tasa_cambio || 0);
+    const tasaUsdt = Number(original.tasa_usdt || 0);
+    const tasaEur = Number(original.tasa_eur || 0);
+
+    let nextTotalOriginal = origTotal;
+    let nextTotalUsd = origUsd;
+    let nextTotalUsdt = origUsdt;
+    let nextTotalEur = origEur;
+
+    const changedAmount = patch.nuevoMonto !== null && patch.nuevoMonto !== undefined && Number(patch.nuevoMonto) > 0;
+    if (changedAmount) {
+        nextTotalOriginal = Math.round(Number(patch.nuevoMonto) * 100);
+        const currency = normalizarMoneda(original.moneda, 'USD');
+        const ratio = origTotal > 0 ? nextTotalOriginal / origTotal : 0;
+
+        if (currency === 'USD') {
+            nextTotalUsd = nextTotalOriginal;
+            if (tasaCambio > 0 && tasaUsdt > 0) {
+                nextTotalUsdt = Math.round((nextTotalOriginal * tasaCambio) / tasaUsdt);
+            } else if (origUsdt !== null && ratio > 0) {
+                nextTotalUsdt = Math.round(origUsdt * ratio);
+            } else {
+                nextTotalUsdt = nextTotalOriginal;
+            }
+            if (tasaCambio > 0 && tasaEur > 0) {
+                nextTotalEur = Math.round((nextTotalOriginal * tasaCambio) / tasaEur);
+            } else if (origEur !== null && ratio > 0) {
+                nextTotalEur = Math.round(origEur * ratio);
+            }
+        } else if (currency === 'VES') {
+            nextTotalUsd = tasaCambio > 0
+                ? Math.round(nextTotalOriginal / tasaCambio)
+                : (ratio > 0 ? Math.round(origUsd * ratio) : origUsd);
+            if (tasaUsdt > 0) {
+                nextTotalUsdt = Math.round(nextTotalOriginal / tasaUsdt);
+            } else if (origUsdt !== null && ratio > 0) {
+                nextTotalUsdt = Math.round(origUsdt * ratio);
+            }
+            if (tasaEur > 0) {
+                nextTotalEur = Math.round(nextTotalOriginal / tasaEur);
+            } else if (origEur !== null && ratio > 0) {
+                nextTotalEur = Math.round(origEur * ratio);
+            }
+        } else if (currency === 'EUR') {
+            nextTotalEur = nextTotalOriginal;
+            const ves = tasaEur > 0 ? nextTotalOriginal * tasaEur : null;
+            if (ves !== null && tasaCambio > 0) {
+                nextTotalUsd = Math.round(ves / tasaCambio);
+            } else if (ratio > 0) {
+                nextTotalUsd = Math.round(origUsd * ratio);
+            }
+            if (ves !== null && tasaUsdt > 0) {
+                nextTotalUsdt = Math.round(ves / tasaUsdt);
+            } else if (origUsdt !== null && ratio > 0) {
+                nextTotalUsdt = Math.round(origUsdt * ratio);
+            }
+        } else if (currency === 'USDT') {
+            nextTotalUsdt = nextTotalOriginal;
+            const ves = tasaUsdt > 0 ? nextTotalOriginal * tasaUsdt : null;
+            if (ves !== null && tasaCambio > 0) {
+                nextTotalUsd = Math.round(ves / tasaCambio);
+            } else if (ratio > 0) {
+                nextTotalUsd = Math.round(origUsd * ratio);
+            } else {
+                nextTotalUsd = nextTotalOriginal;
+            }
+            if (ves !== null && tasaEur > 0) {
+                nextTotalEur = Math.round(ves / tasaEur);
+            } else if (origEur !== null && ratio > 0) {
+                nextTotalEur = Math.round(origEur * ratio);
+            }
+        }
+    }
+
+    const changedCategory = Boolean(patch.nuevaCategoria && String(patch.nuevaCategoria).trim());
+    const origItems = Array.isArray(original.items) ? original.items : [];
+    const nextItems = origItems.map((it) => {
+        const cant = Number(it.cantidad || 1);
+        let nextPrecio = Number(it.precio_unitario || 0);
+        let nextTotal = Number(it.total || 0);
+        if (changedAmount && origItems.length === 1) {
+            nextTotal = nextTotalOriginal;
+            nextPrecio = cant > 0 ? Math.round(nextTotalOriginal / cant) : nextTotalOriginal;
+        }
+        return {
+            ...it,
+            precio_unitario: nextPrecio,
+            total: nextTotal,
+            categoria: changedCategory ? nextCategoria : it.categoria,
+        };
+    });
+
+    return {
+        ...original,
+        comercio: nextComercio,
+        fecha: nextFecha,
+        categoria: nextCategoria,
+        total_original: nextTotalOriginal,
+        total_usd: nextTotalUsd,
+        total_usdt: nextTotalUsdt,
+        total_eur: nextTotalEur,
+        items: nextItems,
+    };
+}
+
+export function selectExpenseCandidatesForChat({ pool = [], userMessage = '', maxCandidates = 10 } = {}) {
+    if (!Array.isArray(pool) || pool.length === 0) return [];
+    const byId = new Map();
+    for (const g of pool) {
+        if (!g || g.eliminado_en) continue;
+        const id = candidateIdForExpense(g);
+        if (id) byId.set(id, g);
+    }
+
+    const normalizedMsg = normalizeSelectorText(userMessage);
+    const tokens = new Set(
+        normalizedMsg.split(' ').filter((t) => t.length >= 3 && !AI12_STOP_WORDS.has(t))
+    );
+    const mentionedAmounts = [...String(userMessage || '').matchAll(/\d+(?:[.,]\d+)?/g)]
+        .map((m) => Number(m[0].replace(',', '.')))
+        .filter((n) => Number.isFinite(n) && n > 0);
+
+    const scored = [...byId.values()].map((g) => {
+        let score = 0;
+        const normCom = normalizeSelectorText(g.comercio || '');
+        const normCat = normalizeSelectorText(g.categoria || '');
+
+        if (normCom.length >= 3 && normalizedMsg.includes(normCom)) {
+            score += 10;
+        } else {
+            for (const t of tokens) {
+                if (normCom.includes(t)) score += 4;
+                if (normCat.includes(t)) score += 2;
+            }
+        }
+
+        const items = Array.isArray(g.items) ? g.items : [];
+        for (const it of items) {
+            if (isTaxItem(it?.descripcion || '')) continue;
+            const normItem = normalizeSelectorText(it?.descripcion || '');
+            if (normItem.length >= 3 && normalizedMsg.includes(normItem)) {
+                score += 8;
+                break;
+            }
+            for (const t of tokens) {
+                if (normItem.includes(t)) {
+                    score += 3;
+                    break;
+                }
+            }
+        }
+
+        const origDisplay = Number(g.total_original || 0) / 100;
+        const usdDisplay = Number(g.total_usd || 0) / 100;
+        for (const numVal of mentionedAmounts) {
+            if (Math.abs(origDisplay - numVal) <= 0.05 || Math.abs(usdDisplay - numVal) <= 0.05) {
+                score += 6;
+                break;
+            }
+        }
+
+        return { gasto: g, score };
+    });
+
+    scored.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return String(b.gasto.fecha || '').localeCompare(String(a.gasto.fecha || ''));
+    });
+
+    return scored.slice(0, maxCandidates).map((s) => s.gasto);
+}
+
+export function serializeExpenseCandidatesForPrompt(candidates = []) {
+    return candidates.map((g) => {
+        const items = Array.isArray(g.items) ? g.items : [];
+        const resumenItems = items
+            .filter((it) => !isTaxItem(it?.descripcion || ''))
+            .slice(0, 3)
+            .map((it) => String(it?.descripcion || '').trim())
+            .filter(Boolean);
+        return {
+            gasto_id: candidateIdForExpense(g),
+            fecha: g.fecha,
+            comercio: formatCommerceDisplay(g.comercio || ''),
+            categoria: g.categoria || 'Otros',
+            moneda: g.moneda || 'USD',
+            monto_original: Number((Number(g.total_original || 0) / 100).toFixed(2)),
+            total_usd: Number((Number(g.total_usd || 0) / 100).toFixed(2)),
+            cantidad_items: items.length,
+            tiene_iva: hasExpenseTaxBreakdown(g),
+            categorias_mixtas: hasMixedExpenseCategories(g),
+            ...(resumenItems.length > 0 ? { resumen_items: resumenItems } : {}),
+        };
+    });
+}
+
+export function buildExpenseProposalForTarget({ kind, target, patch = {} }) {
+    const expectedVersionToken = versionTokenForExpense(target);
+    if (kind === 'delete') {
+        return {
+            kind: 'delete',
+            status: 'pending',
+            targetGasto: target,
+            candidates: [],
+            patch,
+            requiresFullReview: false,
+            fullReviewReason: null,
+            expectedVersionToken,
+            updatedGastoPreview: null,
+        };
+    }
+
+    const complexity = evaluateExpenseEditComplexity(target, patch);
+    if (complexity.requiresFullReview) {
+        return {
+            kind: 'edit',
+            status: 'pending',
+            targetGasto: target,
+            candidates: [],
+            patch,
+            requiresFullReview: true,
+            fullReviewReason: complexity.reason,
+            expectedVersionToken,
+            updatedGastoPreview: null,
+        };
+    }
+
+    const updated = buildUpdatedExpenseForChat(target, patch);
+    return {
+        kind: 'edit',
+        status: 'pending',
+        targetGasto: target,
+        candidates: [],
+        patch,
+        requiresFullReview: false,
+        fullReviewReason: null,
+        expectedVersionToken,
+        updatedGastoPreview: updated,
+    };
+}
+
+export function buildExpenseActionProposal({
+    callName,
+    args = {},
+    candidatesPool = [],
+    rawUserText = '',
+    todayCaracasIso = getVenezuelaTodayIso(),
+} = {}) {
+    const isEdit = callName === 'proponer_edicion_gasto';
+    const isDelete = callName === 'proponer_borrado_gasto';
+    if (!isEdit && !isDelete) return null;
+
+    const byId = new Map();
+    for (const g of candidatesPool) {
+        if (!g || g.eliminado_en) continue;
+        const id = candidateIdForExpense(g);
+        if (id) byId.set(id, g);
+    }
+
+    const nonEmpty = (v) => {
+        if (v === null || v === undefined) return null;
+        const s = String(v).trim();
+        return s || null;
+    };
+
+    const rawFecha = nonEmpty(args.nueva_fecha);
+    let nuevaFecha = null;
+    if (rawFecha) {
+        const resolved = resolveSpokenExpenseDate(rawUserText, rawFecha, todayCaracasIso);
+        if (AI12_ISO_DATE.test(resolved)) nuevaFecha = resolved;
+    }
+
+    let nuevoMonto = null;
+    if (typeof args.nuevo_monto === 'number' && Number.isFinite(args.nuevo_monto)) {
+        nuevoMonto = args.nuevo_monto;
+    } else if (typeof args.nuevo_monto === 'string' && args.nuevo_monto.trim()) {
+        const parsed = parseAmount(args.nuevo_monto);
+        if (Number.isFinite(parsed) && parsed > 0) nuevoMonto = parsed;
+    }
+
+    const patch = isEdit
+        ? {
+            nuevoComercio: nonEmpty(args.nuevo_comercio),
+            nuevaFecha,
+            nuevaCategoria: nonEmpty(args.nueva_categoria)
+                ? normalizarCategoriaCanonica(args.nueva_categoria)
+                : null,
+            nuevoMonto,
+            nuevaMoneda: nonEmpty(args.nueva_moneda)
+                ? normalizarMoneda(args.nueva_moneda)
+                : null,
+            requiereRevisionCompleta: args.requiere_revision_completa === true,
+            motivoUsuario: nonEmpty(args.motivo_usuario),
+        }
+        : { motivoUsuario: nonEmpty(args.motivo_usuario) };
+
+    const resolvedCandidates = [];
+    if (Array.isArray(args.gasto_ids_candidatos)) {
+        const seen = new Set();
+        for (const rawId of args.gasto_ids_candidatos) {
+            const id = String(rawId || '').trim();
+            if (id && !seen.has(id) && byId.has(id)) {
+                seen.add(id);
+                resolvedCandidates.push(byId.get(id));
+            }
+            if (resolvedCandidates.length >= 5) break;
+        }
+    }
+
+    if (resolvedCandidates.length >= 2) {
+        return {
+            kind: isEdit ? 'edit' : 'delete',
+            status: 'selecting',
+            targetGasto: null,
+            candidates: resolvedCandidates,
+            patch,
+            requiresFullReview: false,
+            fullReviewReason: null,
+            expectedVersionToken: null,
+            updatedGastoPreview: null,
+        };
+    }
+
+    const singleId = String(args.gasto_id || '').trim();
+    const target = byId.get(singleId) || (resolvedCandidates.length === 1 ? resolvedCandidates[0] : null);
+    if (!target) return null;
+
+    return buildExpenseProposalForTarget({
+        kind: isEdit ? 'edit' : 'delete',
+        target,
+        patch,
+    });
 }

@@ -1000,6 +1000,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             sliceRecentChatMessages,
             formatAssistantMessageHtml,
             mapChatHttpError,
+            buildExpenseActionProposal,
+            buildExpenseProposalForTarget,
+            buildUpdatedExpenseForChat,
+            candidateIdForExpense,
+            isExpenseStillFresh,
+            versionTokenForExpense,
         } from '../lib/ai-assistant.js';
         import {
             ESTADO_DIA_HABITO,
@@ -1133,10 +1139,25 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
         // Toast Global del Panel (z-[110], fondo amarillo y texto negro por DESIGN.md §2.1)
         let panelToastTimer = null;
-        const showPanelToast = (message, durationMs = 3000) => {
+        const showPanelToast = (message, durationMs = 3000, options = {}) => {
             const toastEl = document.getElementById('panel-toast');
             if (!toastEl || !message) return;
-            toastEl.textContent = String(message);
+            toastEl.replaceChildren();
+            const textSpan = document.createElement('span');
+            textSpan.textContent = String(message);
+            toastEl.appendChild(textSpan);
+            if (typeof options?.onUndo === 'function') {
+                const undoBtn = document.createElement('button');
+                undoBtn.type = 'button';
+                undoBtn.className = 'ml-3 px-2 py-0.5 rounded bg-black/15 hover:bg-black/25 text-xs font-bold underline cursor-pointer';
+                undoBtn.textContent = 'Deshacer';
+                undoBtn.addEventListener('click', () => {
+                    toastEl.classList.add('hidden');
+                    if (panelToastTimer) clearTimeout(panelToastTimer);
+                    options.onUndo();
+                });
+                toastEl.appendChild(undoBtn);
+            }
             toastEl.classList.remove('hidden');
             if (panelToastTimer) clearTimeout(panelToastTimer);
             panelToastTimer = setTimeout(() => {
@@ -4865,6 +4886,382 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     bubble.appendChild(cardsWrap);
                 }
 
+                // Tarjeta interactiva AI-12 (edición / borrado / ambigüedad / derivación) construida con textContent
+                if (!isUser && msg.expenseActionProposal) {
+                    const p = msg.expenseActionProposal;
+                    const findLiveExpense = (g) => {
+                        if (!g) return null;
+                        const cid = candidateIdForExpense(g);
+                        return allUserGastos.find(
+                            (x) => x && (x.id === g.id || candidateIdForExpense(x) === cid)
+                        ) || null;
+                    };
+
+                    const card = document.createElement('div');
+                    const isDelete = p.kind === 'delete' && p.status !== 'selecting';
+                    card.className = isDelete
+                        ? 'mt-2 p-3 rounded-xl bg-[#FFFBFB] border border-[#FCA5A5] space-y-2'
+                        : 'mt-2 p-3 rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] space-y-2';
+
+                    const makeBadge = (label, cls) => {
+                        const b = document.createElement('span');
+                        b.className = `inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${cls}`;
+                        b.textContent = label;
+                        return b;
+                    };
+
+                    if (p.status === 'selecting') {
+                        const hdr = document.createElement('div');
+                        hdr.className = 'flex items-center justify-between gap-2';
+                        hdr.appendChild(makeBadge('Elige un gasto', 'bg-[#FEF08A] text-slate-900 border border-[#FACC15]'));
+                        const cnt = document.createElement('span');
+                        cnt.className = 'text-[11px] text-slate-500';
+                        cnt.textContent = `${p.candidates.length} coincidencias`;
+                        hdr.appendChild(cnt);
+                        card.appendChild(hdr);
+
+                        const listWrap = document.createElement('div');
+                        listWrap.className = 'space-y-1.5';
+                        for (const cand of p.candidates) {
+                            const rowBtn = document.createElement('button');
+                            rowBtn.type = 'button';
+                            rowBtn.className = 'w-full text-left bg-white border border-slate-200 hover:border-[#FACC15] rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition-colors';
+                            const left = document.createElement('div');
+                            left.className = 'min-w-0';
+                            const com = document.createElement('div');
+                            com.className = 'text-xs font-bold text-slate-900 truncate';
+                            com.textContent = cand.comercio || 'Compra';
+                            const sub = document.createElement('div');
+                            sub.className = 'text-[11px] text-slate-500';
+                            sub.textContent = `${cand.fecha} · ${cand.categoria || 'Otros'}`;
+                            left.appendChild(com);
+                            left.appendChild(sub);
+                            const amt = document.createElement('span');
+                            amt.className = 'text-xs font-bold text-slate-900 tabular-nums shrink-0';
+                            amt.textContent = formatMoney(Number(cand.total_original || 0) / 100, cand.moneda || 'USD');
+                            rowBtn.appendChild(left);
+                            rowBtn.appendChild(amt);
+                            rowBtn.addEventListener('click', () => {
+                                msg.expenseActionProposal = buildExpenseProposalForTarget({
+                                    kind: p.kind,
+                                    target: cand,
+                                    patch: p.patch,
+                                });
+                                renderChatMessages();
+                            });
+                            listWrap.appendChild(rowBtn);
+                        }
+                        card.appendChild(listWrap);
+
+                        const foot = document.createElement('div');
+                        foot.className = 'flex justify-end';
+                        const cBtn = document.createElement('button');
+                        cBtn.type = 'button';
+                        cBtn.className = 'text-xs font-medium text-slate-500 hover:text-slate-900 px-2 py-1';
+                        cBtn.textContent = 'Cancelar';
+                        cBtn.addEventListener('click', () => {
+                            msg.expenseActionProposal = { ...p, status: 'cancelled' };
+                            renderChatMessages();
+                        });
+                        foot.appendChild(cBtn);
+                        card.appendChild(foot);
+                    } else if (p.targetGasto) {
+                        const target = p.targetGasto;
+                        const hdr = document.createElement('div');
+                        hdr.className = 'flex items-center justify-between gap-2';
+
+                        if (p.status === 'applied') {
+                            hdr.appendChild(makeBadge('✓ Cambio aplicado', 'bg-emerald-100 text-emerald-800'));
+                        } else if (p.status === 'deleted') {
+                            hdr.appendChild(makeBadge('✓ Gasto eliminado', 'bg-slate-200 text-slate-700'));
+                        } else if (p.status === 'cancelled') {
+                            hdr.appendChild(makeBadge('Cancelado', 'bg-slate-200 text-slate-700'));
+                        } else if (p.status === 'stale_blocked') {
+                            hdr.appendChild(makeBadge('Gasto desactualizado', 'bg-red-100 text-red-700'));
+                        } else if (isDelete) {
+                            hdr.appendChild(makeBadge('Confirmar eliminación', 'bg-red-100 text-red-700'));
+                        } else if (p.requiresFullReview) {
+                            hdr.appendChild(makeBadge('Requiere revisión completa', 'bg-[#FEF08A] text-slate-900 border border-[#FACC15]'));
+                        } else {
+                            hdr.appendChild(makeBadge('Confirmar edición', 'bg-[#FEF08A] text-slate-900 border border-[#FACC15]'));
+                        }
+
+                        const dateEl = document.createElement('span');
+                        dateEl.className = 'text-[11px] text-slate-500';
+                        dateEl.textContent = target.fecha || '';
+                        hdr.appendChild(dateEl);
+                        card.appendChild(hdr);
+
+                        const summaryBox = document.createElement('div');
+                        summaryBox.className = 'bg-white border border-slate-200 rounded-lg p-2.5 flex items-center justify-between gap-2';
+                        const sLeft = document.createElement('div');
+                        sLeft.className = 'min-w-0';
+                        const sCom = document.createElement('div');
+                        sCom.className = 'text-xs font-bold text-slate-900 truncate';
+                        sCom.textContent = target.comercio || 'Compra';
+                        const sMeta = document.createElement('div');
+                        sMeta.className = 'text-[11px] text-slate-500';
+                        const itemsLen = Array.isArray(target.items) ? target.items.length : 0;
+                        sMeta.textContent = `${target.categoria || 'Otros'} · ${itemsLen <= 1 ? '1 artículo' : `${itemsLen} artículos`}`;
+                        sLeft.appendChild(sCom);
+                        sLeft.appendChild(sMeta);
+                        const sAmt = document.createElement('div');
+                        sAmt.className = 'text-xs font-bold text-slate-900 tabular-nums shrink-0';
+                        sAmt.textContent = formatMoney(Number(target.total_original || 0) / 100, target.moneda || 'USD');
+                        summaryBox.appendChild(sLeft);
+                        summaryBox.appendChild(sAmt);
+                        card.appendChild(summaryBox);
+
+                        // Diff Antes -> Después para edición directa
+                        if (!isDelete && !p.requiresFullReview && p.updatedGastoPreview) {
+                            const prev = p.updatedGastoPreview;
+                            const diffs = [];
+                            if (prev.comercio !== target.comercio) diffs.push(['Comercio', target.comercio, prev.comercio]);
+                            if (prev.fecha !== target.fecha) diffs.push(['Fecha', target.fecha, prev.fecha]);
+                            if (Number(prev.total_original) !== Number(target.total_original)) {
+                                diffs.push([
+                                    'Monto',
+                                    formatMoney(Number(target.total_original || 0) / 100, target.moneda || 'USD'),
+                                    formatMoney(Number(prev.total_original || 0) / 100, prev.moneda || 'USD'),
+                                ]);
+                            }
+                            if (prev.categoria !== target.categoria) diffs.push(['Categoría', target.categoria, prev.categoria]);
+
+                            if (diffs.length > 0) {
+                                const diffBox = document.createElement('div');
+                                diffBox.className = 'bg-white border border-slate-200 rounded-lg p-2 space-y-1 text-xs';
+                                for (const [lbl, oldV, newV] of diffs) {
+                                    const dRow = document.createElement('div');
+                                    dRow.className = 'flex items-center justify-between gap-2';
+                                    const dLbl = document.createElement('span');
+                                    dLbl.className = 'text-slate-500';
+                                    dLbl.textContent = lbl;
+                                    const dVal = document.createElement('span');
+                                    const dOld = document.createElement('span');
+                                    dOld.className = 'line-through text-slate-400 mr-1';
+                                    dOld.textContent = oldV;
+                                    const dNew = document.createElement('span');
+                                    dNew.className = 'font-bold text-slate-900';
+                                    dNew.textContent = `→ ${newV}`;
+                                    dVal.appendChild(dOld);
+                                    dVal.appendChild(dNew);
+                                    dRow.appendChild(dLbl);
+                                    dRow.appendChild(dVal);
+                                    diffBox.appendChild(dRow);
+                                }
+                                card.appendChild(diffBox);
+                            }
+                        }
+
+                        if (p.requiresFullReview && p.fullReviewReason) {
+                            const reasonEl = document.createElement('div');
+                            reasonEl.className = 'text-[11px] text-slate-600 leading-snug';
+                            reasonEl.textContent = p.fullReviewReason;
+                            card.appendChild(reasonEl);
+                        }
+
+                        if (p.status === 'stale_blocked') {
+                            const staleEl = document.createElement('div');
+                            staleEl.className = 'p-2 rounded-lg bg-red-100 text-red-700 text-[11px] leading-snug';
+                            staleEl.textContent = 'Este gasto fue modificado o eliminado fuera del chat. Ábrelo para editarlo con los datos actuales.';
+                            card.appendChild(staleEl);
+                        }
+
+                        const openLatestInModal = () => {
+                            const latest = findLiveExpense(target);
+                            if (!latest || latest.eliminado_en) {
+                                showPanelToast('Este gasto ya no existe en tu historial.');
+                                return;
+                            }
+                            closeChatDrawer();
+                            openEditExpenseModal(latest);
+                        };
+
+                        if (p.status === 'applied') {
+                            const note = document.createElement('div');
+                            note.className = 'flex items-center justify-between text-[11px] text-slate-600';
+                            const sp = document.createElement('span');
+                            sp.textContent = 'Gasto actualizado y sincronizado.';
+                            const lk = document.createElement('button');
+                            lk.type = 'button';
+                            lk.className = 'font-bold text-slate-900 underline';
+                            lk.textContent = 'Ver gasto';
+                            lk.addEventListener('click', openLatestInModal);
+                            note.appendChild(sp);
+                            note.appendChild(lk);
+                            card.appendChild(note);
+                        } else if (p.status === 'deleted') {
+                            const note = document.createElement('div');
+                            note.className = 'text-[11px] text-slate-600';
+                            note.textContent = 'Eliminado de tu historial y sincronizado.';
+                            card.appendChild(note);
+                        } else if (p.status === 'cancelled') {
+                            const note = document.createElement('div');
+                            note.className = 'text-[11px] text-slate-600';
+                            note.textContent = isDelete ? 'El gasto se mantiene intacto.' : 'No se realizó ningún cambio.';
+                            card.appendChild(note);
+                        } else if (p.status === 'stale_blocked') {
+                            const openBtn = document.createElement('button');
+                            openBtn.type = 'button';
+                            openBtn.className = 'w-full py-2 px-3 rounded-lg bg-[#FBF18F] hover:bg-[#FACC15] text-slate-900 text-xs font-bold transition-colors';
+                            openBtn.textContent = 'Abrir gasto';
+                            openBtn.addEventListener('click', openLatestInModal);
+                            card.appendChild(openBtn);
+                        } else {
+                            const actions = document.createElement('div');
+                            actions.className = 'flex flex-wrap items-center gap-2 pt-1';
+
+                            if (isDelete) {
+                                const delBtn = document.createElement('button');
+                                delBtn.type = 'button';
+                                delBtn.className = 'flex-1 min-w-[96px] py-2 px-3 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-bold transition-colors';
+                                delBtn.textContent = 'Eliminar';
+                                delBtn.addEventListener('click', async () => {
+                                    const live = findLiveExpense(target);
+                                    if (!isExpenseStillFresh(live, p.expectedVersionToken) || !live?.id) {
+                                        msg.expenseActionProposal = { ...p, status: 'stale_blocked' };
+                                        renderChatMessages();
+                                        return;
+                                    }
+                                    try {
+                                        const docRef = doc(db, 'users', currentUser.uid, 'gastos', live.id);
+                                        const nowIso = new Date().toISOString();
+                                        await updateDoc(docRef, { eliminado_en: nowIso, actualizado_en: nowIso });
+                                        await loadDashboardData();
+                                        msg.expenseActionProposal = { ...p, status: 'deleted' };
+                                        renderChatMessages();
+                                        showPanelToast(`Gasto eliminado: ${live.comercio}`, 5500, {
+                                            onUndo: async () => {
+                                                try {
+                                                    const undoIso = new Date().toISOString();
+                                                    await updateDoc(docRef, { eliminado_en: null, actualizado_en: undoIso });
+                                                    await loadDashboardData();
+                                                    const restored = findLiveExpense(live);
+                                                    msg.expenseActionProposal = {
+                                                        ...p,
+                                                        status: 'pending',
+                                                        targetGasto: restored || live,
+                                                        expectedVersionToken: versionTokenForExpense(restored || live),
+                                                    };
+                                                    renderChatMessages();
+                                                    showPanelToast('Gasto restaurado.');
+                                                } catch (undoErr) {
+                                                    console.error('Error al restaurar gasto AI-12:', undoErr);
+                                                    showPanelToast('No se pudo restaurar el gasto.');
+                                                }
+                                            },
+                                        });
+                                    } catch (err) {
+                                        console.error('Error al eliminar gasto AI-12:', err);
+                                        showPanelToast('No se pudo eliminar el gasto.');
+                                    }
+                                });
+                                actions.appendChild(delBtn);
+                            } else if (!p.requiresFullReview) {
+                                const applyBtn = document.createElement('button');
+                                applyBtn.type = 'button';
+                                applyBtn.className = 'flex-1 min-w-[96px] py-2 px-3 rounded-lg bg-[#FBF18F] hover:bg-[#FACC15] text-slate-900 text-xs font-bold transition-colors';
+                                applyBtn.textContent = 'Aplicar';
+                                applyBtn.addEventListener('click', async () => {
+                                    const live = findLiveExpense(target);
+                                    if (!isExpenseStillFresh(live, p.expectedVersionToken) || !live?.id) {
+                                        msg.expenseActionProposal = { ...p, status: 'stale_blocked' };
+                                        renderChatMessages();
+                                        return;
+                                    }
+                                    try {
+                                        const beforeSnapshot = { ...live, items: Array.isArray(live.items) ? live.items.map((x) => ({ ...x })) : [] };
+                                        const updated = buildUpdatedExpenseForChat(beforeSnapshot, p.patch);
+                                        const nowIso = new Date().toISOString();
+                                        const docRef = doc(db, 'users', currentUser.uid, 'gastos', live.id);
+                                        await updateDoc(docRef, {
+                                            comercio: updated.comercio,
+                                            fecha: updated.fecha,
+                                            categoria: updated.categoria,
+                                            total_original: updated.total_original,
+                                            total_usd: updated.total_usd,
+                                            total_usdt: updated.total_usdt,
+                                            total_eur: updated.total_eur,
+                                            items: updated.items,
+                                            actualizado_en: nowIso,
+                                        });
+                                        await loadDashboardData();
+                                        msg.expenseActionProposal = {
+                                            ...p,
+                                            status: 'applied',
+                                            targetGasto: beforeSnapshot,
+                                            updatedGastoPreview: updated,
+                                        };
+                                        renderChatMessages();
+                                        showPanelToast(
+                                            `Gasto actualizado: ${updated.comercio} (${formatMoney(updated.total_original / 100, updated.moneda || 'USD')})`,
+                                            5500,
+                                            {
+                                                onUndo: async () => {
+                                                    try {
+                                                        const undoIso = new Date().toISOString();
+                                                        await updateDoc(docRef, {
+                                                            comercio: beforeSnapshot.comercio,
+                                                            fecha: beforeSnapshot.fecha,
+                                                            categoria: beforeSnapshot.categoria,
+                                                            total_original: beforeSnapshot.total_original,
+                                                            total_usd: beforeSnapshot.total_usd,
+                                                            total_usdt: beforeSnapshot.total_usdt,
+                                                            total_eur: beforeSnapshot.total_eur,
+                                                            items: beforeSnapshot.items,
+                                                            actualizado_en: undoIso,
+                                                        });
+                                                        await loadDashboardData();
+                                                        const restored = findLiveExpense(beforeSnapshot);
+                                                        msg.expenseActionProposal = {
+                                                            ...p,
+                                                            status: 'pending',
+                                                            targetGasto: restored || beforeSnapshot,
+                                                            expectedVersionToken: versionTokenForExpense(restored || beforeSnapshot),
+                                                        };
+                                                        renderChatMessages();
+                                                        showPanelToast('Edición revertida.');
+                                                    } catch (undoErr) {
+                                                        console.error('Error al revertir edición AI-12:', undoErr);
+                                                        showPanelToast('No se pudo revertir la edición.');
+                                                    }
+                                                },
+                                            }
+                                        );
+                                    } catch (err) {
+                                        console.error('Error al aplicar edición AI-12:', err);
+                                        showPanelToast('No se pudo actualizar el gasto.');
+                                    }
+                                });
+                                actions.appendChild(applyBtn);
+                            }
+
+                            const openBtn = document.createElement('button');
+                            openBtn.type = 'button';
+                            openBtn.className = p.requiresFullReview
+                                ? 'flex-1 py-2 px-3 rounded-lg bg-[#FBF18F] hover:bg-[#FACC15] text-slate-900 text-xs font-bold transition-colors'
+                                : 'py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 text-xs font-semibold transition-colors';
+                            openBtn.textContent = 'Abrir gasto';
+                            openBtn.addEventListener('click', openLatestInModal);
+                            actions.appendChild(openBtn);
+
+                            const cancelBtn = document.createElement('button');
+                            cancelBtn.type = 'button';
+                            cancelBtn.className = 'py-2 px-2.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors';
+                            cancelBtn.textContent = 'Cancelar';
+                            cancelBtn.addEventListener('click', () => {
+                                msg.expenseActionProposal = { ...p, status: 'cancelled' };
+                                renderChatMessages();
+                            });
+                            actions.appendChild(cancelBtn);
+
+                            card.appendChild(actions);
+                        }
+                    }
+
+                    bubble.appendChild(card);
+                }
+
                 // Enlace discreto "Reportar respuesta" (local, paridad chat_screen.dart:1117-1140)
                 if (!isUser && msg.id !== 'greeting_0') {
                     const footer = document.createElement('div');
@@ -5147,6 +5544,40 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 role: 'assistant',
                                 text: 'No pude extraer los datos del gasto. Intenta indicando el monto y el comercio.',
                                 queue: null,
+                            });
+                        }
+                    } else if (callName === 'proponer_edicion_gasto' || callName === 'proponer_borrado_gasto') {
+                        const proposal = buildExpenseActionProposal({
+                            callName,
+                            args: callArgs,
+                            candidatesPool: allUserGastos,
+                            rawUserText: text,
+                            todayCaracasIso,
+                        });
+                        if (!proposal) {
+                            chatMessages.push({
+                                id: `a_nf_${Date.now()}`,
+                                role: 'assistant',
+                                text: 'No encontré ese gasto en el período revisado. Puedes buscarlo directamente en tu lista de gastos.',
+                                queue: null,
+                            });
+                        } else {
+                            let introText = '';
+                            if (proposal.status === 'selecting') {
+                                introText = `Encontré ${proposal.candidates.length} gastos que coinciden. Toca el que quieres ${proposal.kind === 'delete' ? 'eliminar' : 'editar'}:`;
+                            } else if (proposal.kind === 'delete') {
+                                introText = '¿Confirmas que deseas eliminar este gasto?';
+                            } else if (proposal.requiresFullReview) {
+                                introText = `Encontré tu compra en **${proposal.targetGasto.comercio}**. Este ajuste requiere abrir la ventana de edición:`;
+                            } else {
+                                introText = `Encontré tu compra en **${proposal.targetGasto.comercio}**. Revisa el cambio antes de aplicarlo:`;
+                            }
+                            chatMessages.push({
+                                id: `a_ai12_${Date.now()}`,
+                                role: 'assistant',
+                                text: introText,
+                                queue: null,
+                                expenseActionProposal: proposal,
                             });
                         }
                     } else {
