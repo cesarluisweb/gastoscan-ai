@@ -1,7 +1,6 @@
 # Correo de Bienvenida Automatizado (App + Worker + Panel Web)
 
-> **Estado:** `Pendiente de validación 🧪` *(CI verde: APK build `767` run `50528174166` SHA `79186a9`, Web build `51` run `50527773550` SHA `153a06c` HTTP 200, Reglas build `18` run `50527773553`, Worker 44/44 tests locales OK)*.
-> **Pendiente operativo:** Configurar DNS/secretos de Resend, aplicar migración D1, desplegar Worker y validar en dispositivo.
+> **Estado:** `Completada ✅` *(Validada por César el 21/12/2026; CI verde: APK build `770` run `50804960933` SHA `8385906`, Web build `52` run `50804960955` HTTP 200, Reglas build `18`, Worker `476c46f7-6203-4108-88ea-c33f297fc4bf` en vivo con D1 `0002_welcome_emails.sql` y Resend en `avisos.rindemas.cesarluis.com`, 44/44 tests locales OK)*.
 > **Clasificación (`AGENTS.md` §4):** Tarea crítica (flujo post-autenticación, privacidad y comunicación externa). Solo César la marca `Completada ✅`.
 
 ---
