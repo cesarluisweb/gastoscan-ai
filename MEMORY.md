@@ -8,8 +8,8 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **RADAR-01 (Radar de Precios 30–60d + normalización kg/L/ud):** `Implementada 🔧` (`lib/domain/radar/`, `PriceRadarScreen`, `MoreToolsGrid`, `ReviewExpenseScreen`, 0 migración SQLite, 3 suites de pruebas, `docs/DOC_RADAR_PRECIOS.md`). Esperando CI en verde.
-- **AI-12 (edición y borrado asistido desde el chat — App + Worker + Panel Web):** `Implementada 🔧` (ver `docs/DOC_PLAN_AI12_EDICION_BORRADO_CHAT.md`). Worker `/chat-analyst` con `proponer_edicion_gasto`/`proponer_borrado_gasto`, pre-resolución local (máx. 10 candidatos en 1 llamada), tarjetas interactivas sin marrón, derivación en gastos complejos/IVA, *stale check* y `Deshacer`. Pendiente de CI verde y despliegue Worker.
+- **RADAR-01 (Radar de Precios 30–60d + normalización kg/L/ud):** `Pendiente de validación 🧪` (CI verde: build `788`, run `51134973465`, SHA `3c81df6`; `lib/domain/radar/`, `PriceRadarScreen`, `MoreToolsGrid`, `ReviewExpenseScreen`, 0 migración SQLite, 3 suites de pruebas, `docs/DOC_RADAR_PRECIOS.md`).
+- **AI-12 (edición y borrado asistido desde el chat — App + Worker + Panel Web):** `Pendiente de validación 🧪` (CI verde: build `792`, run `51137709825`, SHA `5c58800`; Worker `adb5ee65` en vivo; Panel Web HTTP 200; `docs/DOC_PLAN_AI12_EDICION_BORRADO_CHAT.md`). Falta validación de César en dispositivo y Panel Web.
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite desacoplada de `RET-01` (`v20`/`v21`).
 - **BACKUP-01 (respaldo y restauración `.zip`):** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, SHA `19519d9`, `v1.7.0+5`, `docs/DOC_RESPALDO_E_IMPORTACION.md`). Fix `firestore_id` ya integrado (`33c29df`). `BACKUP-02` (CSV/MyMoney Pro) sigue `Pendiente`.
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.

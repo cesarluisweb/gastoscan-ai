@@ -1,6 +1,6 @@
 # Plan Técnico: AI-12 — Edición y Borrado Asistido desde el Asistente IA
 
-**Estado:** Implementada 🔧 (Worker + Flutter App + Panel Web; pendiente de CI verde y validación en dispositivo)  
+**Estado:** Pendiente de validación 🧪 (CI verde: build `792`, run `51137709825`, SHA `5c58800`; Worker `adb5ee65-5d1a-444c-aa5f-8743dfa00890` en vivo; Panel Web HTTP 200)  
 **Alcance:** Cloudflare Worker (`workers/src/index.js`) + App Móvil Flutter (`lib/`) + Panel Web (`landing/src/`)  
 **Clasificación:** Tarea crítica (dinero, integridad fiscal AI-06, SQLite/Firestore y sincronización).
 
@@ -140,8 +140,16 @@ Añadir 2 nuevas `functionDeclarations` en `/chat-analyst` (solo en chat normal,
 
 ---
 
-## 5. Criterios de Aceptación y Validación
+## 5. Guía de Pruebas en Dispositivo y Panel Web (Build `792` · SHA `5c58800`)
 
-1. Maqueta HTML aprobada por César en `360 dp`, `390 dp` y `Panel Web (420 px)`.
-2. Pruebas unitarias y de widgets en verde en GitHub Actions CI (`flutter analyze`, `flutter test`, tests del Worker y tests del Panel Web).
-3. Validación manual en dispositivo físico (App) y en `https://rindemas.cesarluis.com/panel` (Web) por César antes de marcar `AI-12` como `Completada ✅`.
+**Ruta en App móvil:** pestaña **Asistente IA** (`lib/ui/screens/chat_screen.dart:1441-1508` y `lib/ui/widgets/chat_expense_action_card.dart:1-460`).  
+**Ruta en Panel Web:** `https://rindemas.cesarluis.com/panel` → botón **Asistente IA** (`landing/src/pages/panel.astro:4868-5240`).
+
+| # | Prueba | Acción esperada |
+|---|---|---|
+| 1 | **Edición directa (gasto simple 1 ítem, sin IVA):** escribe *"Cambia el gasto de [comercio] a \$X y pásalo a Salud"* | Aparece tarjeta con badge amarillo `Confirmar edición` (sin marrón), diff Antes → Después y botones `Aplicar`, `Abrir gasto`, `Cancelar`. Al tocar `Aplicar`, actualiza SQLite/Firestore conservando tasa histórica y muestra `SnackBar` con **Deshacer**. |
+| 2 | **Deshacer edición:** toca **Deshacer** en el `SnackBar` tras la prueba 1 | Revierte monto/categoría al valor anterior y reactiva la tarjeta. |
+| 3 | **Borrado asistido + Deshacer:** escribe *"Borra el gasto de [comercio] de hoy"* | Aparece tarjeta con badge rojo `Confirmar eliminación` y botón rojo `Eliminar`. Nunca borra sin tocar `Eliminar`. Al confirmar, ejecuta soft-delete y ofrece **Deshacer** para restaurarlo. |
+| 4 | **Ambigüedad:** escribe *"Borra el gasto de [comercio repetido]"* | Muestra tarjeta `Elige un gasto` con 2–5 coincidencias; al tocar una fila, pasa directo a la tarjeta de confirmación sin otra llamada a Gemini. |
+| 5 | **Derivación compleja:** pide cambiar el monto de una factura con múltiples ítems o IVA desglosado | Muestra tarjeta `Requiere revisión completa` **sin botón `Aplicar`**; al tocar `Abrir gasto` abre `ReviewExpenseScreen` (App) o `#modal-expense` (Panel Web) con los datos cargados. |
+| 6 | **Tarjeta obsoleta:** genera una tarjeta de edición en el chat, ve a **Gastos** y edita ese mismo gasto, regresa al chat y toca `Aplicar` | Bloquea la escritura, muestra `Gasto desactualizado` y ofrece `Abrir gasto`. |
