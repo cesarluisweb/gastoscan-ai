@@ -41,14 +41,6 @@ const List<ChatSuggestion> kDefaultChatSuggestions = [
     label: '¿Qué productos o gastos me han subido de precio?',
     icon: Icons.trending_up_rounded,
   ),
-  ChatSuggestion(
-    label: '¿En qué días o momentos del mes suelo gastar más?',
-    icon: Icons.calendar_month_rounded,
-  ),
-  ChatSuggestion(
-    label: '¿Qué suelo comprar cada mes que aún no he comprado?',
-    icon: Icons.checklist_rounded,
-  ),
 ];
 
 class ChatScreen extends StatefulWidget {
@@ -87,6 +79,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final stt.SpeechToText _speech;
   late final AiReportService _aiReportService;
   bool _isListening = false;
+  bool _hasDraftText = false;
   bool _speechAvailable = false;
   String? _spanishLocaleId;
   double _previousBottomInset = 0.0;
@@ -134,6 +127,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _draftRestored = true;
       final savedDraft = provider.draftText;
       if (savedDraft.isNotEmpty && _textCtrl.text.isEmpty) {
+        _hasDraftText = savedDraft.trim().isNotEmpty;
         _textCtrl.value = TextEditingValue(
           text: savedDraft,
           selection: TextSelection.collapsed(offset: savedDraft.length),
@@ -144,6 +138,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _onDraftTextChanged() {
     _boundChatProvider?.setDraftText(_textCtrl.text);
+    final hasText = _textCtrl.text.trim().isNotEmpty;
+    if (hasText != _hasDraftText && mounted) {
+      setState(() => _hasDraftText = hasText);
+    }
   }
 
   void _maybeTriggerPendingInsightDeepDive() {
@@ -1348,6 +1346,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final isLoading = chatProvider.isLoading;
         final bottomInset = _effectiveBottomInset(context);
         final isKeyboardOpen = bottomInset > 0;
+        final showInitialSuggestions = !isLoading &&
+            !isKeyboardOpen &&
+            messages.length == 1 &&
+            (messages.first['text'] ?? '') == ChatProvider.initialGreeting;
 
         if (bottomInset > _previousBottomInset && _wasNearBottomBeforeKeyboard && _focusNode.hasFocus) {
           _scrollToBottomAnimated(durationMs: 250);
@@ -1409,8 +1411,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     child: ListView.builder(
                       controller: _scrollController,
                       padding: const EdgeInsets.all(16),
-                      itemCount: messages.length,
+                      itemCount: messages.length + (showInitialSuggestions ? 1 : 0),
                       itemBuilder: (context, index) {
+                        if (showInitialSuggestions && index == messages.length) {
+                          return _buildInitialSuggestionsBlock(isLoading);
+                        }
                         final msg = messages[index];
                     final isUser = msg['role'] == 'user';
                     final esSaludoInicial = index == 0 &&
@@ -1576,110 +1581,292 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               padding: EdgeInsets.all(8.0),
               child: CircularProgressIndicator(),
             ),
-          if (!isKeyboardOpen)
-            Container(
-              key: const Key('chat_suggestions_container'),
-              height: 40,
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: kDefaultChatSuggestions.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final suggestion = kDefaultChatSuggestions[index];
-                  return ActionChip(
-                    key: Key('chat_suggestion_chip_$index'),
-                    avatar: Icon(
-                      suggestion.icon,
-                      size: 16,
-                      color: isLoading ? AppColors.textMuted : AppColors.secondary,
-                    ),
-                    label: Text(
-                      suggestion.label,
-                      style: TextStyle(
-                        color: isLoading ? AppColors.textMuted : AppColors.textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    backgroundColor: AppColors.surface,
-                    side: BorderSide(
-                      color: isLoading ? AppColors.divider : AppColors.border,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    onPressed: isLoading ? null : () => _sendMessage(suggestion.label),
-                  );
-                },
-              ),
-            ),
-          Container(
-            key: const Key('chat_input_bar_container'),
-            padding: EdgeInsets.only(
-              left: 8,
-              right: 8,
-              top: 8,
-              bottom: isKeyboardOpen ? 8 : 12,
-            ),
-            color: AppColors.surface,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('chat_input_textfield'),
-                    controller: _textCtrl,
-                    focusNode: _focusNode,
-                    minLines: 1,
-                    maxLines: 5,
-                    keyboardType: TextInputType.multiline,
-                    textCapitalization: TextCapitalization.sentences,
-                    onTap: () {
-                      if (_isListening) {
-                        _stopListening();
-                      }
-                      final currentInset = _effectiveBottomInset(context);
-                      if (currentInset == 0) {
-                        _wasNearBottomBeforeKeyboard = _isNearBottom();
-                      } else if (_isNearBottom()) {
-                        _scrollToBottomAnimated(durationMs: 250);
-                      }
-                    },
-                    onChanged: (_) {
-                      if (_isListening) {
-                        _stopListening();
-                      }
-                    },
-                    decoration: InputDecoration(
-                      hintText: _isListening ? 'Escuchando... habla ahora' : 'Pregunta o pídeme algo...',
-                      border: InputBorder.none,
-                      filled: true,
-                      fillColor: AppColors.card,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                IconButton(
-                  icon: Icon(
-                    _isListening ? Icons.mic : Icons.mic_none,
-                    color: _isListening ? AppColors.error : AppColors.primaryDark,
-                  ),
-                  tooltip: _isListening ? 'Detener micrófono' : 'Hablar por micrófono',
-                  onPressed: isLoading ? null : _toggleListening,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.send, color: AppColors.primaryDark),
-                  onPressed: isLoading ? null : _sendMessage,
-                ),
-              ],
-            ),
+          _buildInputComposer(
+            isLoading: isLoading,
+            isKeyboardOpen: isKeyboardOpen,
           ),
         ],
       ),
     );
       },
+    );
+  }
+
+  Widget _buildInitialSuggestionsBlock(bool isLoading) {
+    return Container(
+      key: const Key('chat_suggestions_container'),
+      margin: const EdgeInsets.only(top: 4, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(left: 4, bottom: 8),
+            child: Text(
+              'Prueba preguntando:',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          for (int i = 0; i < kDefaultChatSuggestions.length; i++) ...[
+            if (i > 0) const SizedBox(height: 8),
+            Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: isLoading ? AppColors.divider : AppColors.border,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: Key('chat_suggestion_chip_$i'),
+                onTap: isLoading ? null : () => _sendMessage(kDefaultChatSuggestions[i].label),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryLight,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.primaryDark, width: 1),
+                        ),
+                        child: Icon(
+                          kDefaultChatSuggestions[i].icon,
+                          size: 16,
+                          color: isLoading ? AppColors.textMuted : AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          kDefaultChatSuggestions[i].label,
+                          style: TextStyle(
+                            color: isLoading ? AppColors.textMuted : AppColors.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputComposer({
+    required bool isLoading,
+    required bool isKeyboardOpen,
+  }) {
+    final bool hasText = _hasDraftText || _textCtrl.text.trim().isNotEmpty;
+    final String actionMode;
+    final IconData actionIcon;
+    final String actionTooltip;
+    final Color actionBg;
+    final Color actionFg;
+    final VoidCallback? actionOnTap;
+
+    if (isLoading) {
+      actionMode = 'disabled';
+      actionIcon = hasText ? Icons.send : Icons.mic_none;
+      actionTooltip = 'Cargando...';
+      actionBg = AppColors.cardLighter;
+      actionFg = AppColors.textMuted;
+      actionOnTap = null;
+    } else if (_isListening) {
+      actionMode = 'stop';
+      actionIcon = Icons.stop_rounded;
+      actionTooltip = 'Detener micrófono';
+      actionBg = AppColors.error;
+      actionFg = Colors.white;
+      actionOnTap = () => _stopListening();
+    } else if (hasText) {
+      actionMode = 'send';
+      actionIcon = Icons.send;
+      actionTooltip = 'Enviar mensaje';
+      actionBg = AppColors.primaryDark;
+      actionFg = AppColors.textPrimary;
+      actionOnTap = _sendMessage;
+    } else {
+      actionMode = 'mic';
+      actionIcon = Icons.mic_none;
+      actionTooltip = 'Hablar por micrófono';
+      actionBg = AppColors.primaryDark;
+      actionFg = AppColors.textPrimary;
+      actionOnTap = _toggleListening;
+    }
+
+    return Container(
+      key: const Key('chat_input_bar_container'),
+      padding: EdgeInsets.only(
+        left: 12,
+        right: 12,
+        top: 8,
+        bottom: isKeyboardOpen ? 8 : 12,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_isListening)
+            Container(
+              key: const Key('chat_listening_banner'),
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.errorTint,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.errorBorder),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text(
+                      'Escuchando... habla ahora',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.errorStrong,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    key: const Key('chat_cancel_voice_button'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () async {
+                      await _stopListening(cancel: true);
+                      if (mounted) {
+                        _textCtrl.clear();
+                      }
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      child: Text(
+                        'Cancelar',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('chat_input_textfield'),
+                  controller: _textCtrl,
+                  focusNode: _focusNode,
+                  minLines: 1,
+                  maxLines: 5,
+                  keyboardType: TextInputType.multiline,
+                  textCapitalization: TextCapitalization.sentences,
+                  onTap: () {
+                    if (_isListening) {
+                      _stopListening();
+                    }
+                    final currentInset = _effectiveBottomInset(context);
+                    if (currentInset == 0) {
+                      _wasNearBottomBeforeKeyboard = _isNearBottom();
+                    } else if (_isNearBottom()) {
+                      _scrollToBottomAnimated(durationMs: 250);
+                    }
+                  },
+                  onChanged: (_) {
+                    if (_isListening) {
+                      _stopListening();
+                    }
+                  },
+                  decoration: InputDecoration(
+                    hintText: _isListening ? 'Escuchando... habla ahora' : 'Pregunta o pídeme algo...',
+                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+                    filled: true,
+                    fillColor: AppColors.cardLighter,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: const BorderSide(color: AppColors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: actionTooltip,
+                child: Material(
+                  color: actionBg,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: const Key('chat_dynamic_action_button'),
+                    onTap: actionOnTap,
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 160),
+                        transitionBuilder: (child, anim) => ScaleTransition(
+                          scale: anim,
+                          child: FadeTransition(opacity: anim, child: child),
+                        ),
+                        child: Icon(
+                          actionIcon,
+                          key: ValueKey<String>(actionMode),
+                          color: actionFg,
+                          size: 21,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

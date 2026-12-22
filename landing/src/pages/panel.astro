@@ -4693,7 +4693,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         const btnChatReset = document.getElementById('btn-chat-reset');
         const chatMessagesList = document.getElementById('chat-messages-list');
         const chatLoadingIndicator = document.getElementById('chat-loading-indicator');
-        const chatSuggestionsBar = document.getElementById('chat-suggestions-bar');
         const formChatInput = document.getElementById('form-chat-input');
         const chatInputTextarea = document.getElementById('chat-input-textarea');
         const btnChatSend = document.getElementById('btn-chat-send');
@@ -4724,7 +4723,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             }
             if (btnChatSend) btnChatSend.disabled = loading;
             if (chatInputTextarea) chatInputTextarea.disabled = loading;
-            chatSuggestionsBar?.querySelectorAll('button').forEach((b) => {
+            document.getElementById('chat-initial-suggestions')?.querySelectorAll('button').forEach((b) => {
                 b.disabled = loading;
             });
             if (loading) scrollChatToBottom();
@@ -4888,6 +4887,50 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 chatMessagesList.appendChild(row);
             }
 
+            // Sugerencias verticales solo en estado inicial (AI-07, paridad con ChatScreen)
+            const showInitialSuggestions = !chatIsLoading &&
+                chatMessages.length === 1 &&
+                chatMessages[0]?.id === 'greeting_0';
+            if (showInitialSuggestions) {
+                const suggestionsWrap = document.createElement('div');
+                suggestionsWrap.id = 'chat-initial-suggestions';
+                suggestionsWrap.className = 'pt-2 space-y-2';
+
+                const heading = document.createElement('div');
+                heading.className = 'px-1 text-xs font-semibold text-slate-500';
+                heading.textContent = 'Prueba preguntando:';
+                suggestionsWrap.appendChild(heading);
+
+                for (const suggestion of DEFAULT_CHAT_SUGGESTIONS) {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.disabled = chatIsLoading;
+                    btn.className = 'w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white hover:bg-[#FFFDF5] border border-slate-200 hover:border-[#FACC15] transition-colors disabled:opacity-50 cursor-pointer';
+
+                    const iconBox = document.createElement('span');
+                    iconBox.className = 'w-8 h-8 rounded-[10px] bg-[#FEF08A] border border-[#FACC15] flex items-center justify-center text-sm shrink-0';
+                    iconBox.setAttribute('aria-hidden', 'true');
+                    iconBox.textContent = suggestion.icon;
+
+                    const labelEl = document.createElement('span');
+                    labelEl.className = 'flex-1 text-xs font-medium text-slate-900 leading-snug';
+                    labelEl.textContent = suggestion.label;
+
+                    const chevron = document.createElement('span');
+                    chevron.className = 'text-slate-400 text-base leading-none shrink-0';
+                    chevron.setAttribute('aria-hidden', 'true');
+                    chevron.textContent = '›';
+
+                    btn.appendChild(iconBox);
+                    btn.appendChild(labelEl);
+                    btn.appendChild(chevron);
+                    btn.addEventListener('click', () => sendChatMessage(suggestion.label));
+                    suggestionsWrap.appendChild(btn);
+                }
+
+                chatMessagesList.appendChild(suggestionsWrap);
+            }
+
             scrollChatToBottom();
         };
 
@@ -4909,19 +4952,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             const res = transitionExtractionItem(owner.queue, itemId, 'close_without_save');
             owner.queue = res.queue;
             renderChatMessages();
-        };
-
-        const renderChatSuggestions = () => {
-            if (!chatSuggestionsBar) return;
-            chatSuggestionsBar.replaceChildren();
-            for (const suggestion of DEFAULT_CHAT_SUGGESTIONS) {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-[#FEF08A]/70 border border-slate-200 hover:border-[#FACC15] text-xs font-medium text-slate-800 transition-colors disabled:opacity-50';
-                btn.textContent = `${suggestion.icon} ${suggestion.label}`;
-                btn.addEventListener('click', () => sendChatMessage(suggestion.label));
-                chatSuggestionsBar.appendChild(btn);
-            }
         };
 
         const CHAT_DRAFT_STORAGE_KEY = 'rindemas_chat_draft_v1';
@@ -4949,7 +4979,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
         const openChatDrawer = () => {
             updateMonthDisplay();
-            renderChatSuggestions();
             renderChatMessages();
             if (chatInputTextarea && !chatInputTextarea.value) {
                 const savedDraft = readSavedChatDraft();

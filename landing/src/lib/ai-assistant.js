@@ -44,16 +44,6 @@ export const DEFAULT_CHAT_SUGGESTIONS = Object.freeze([
         label: '¿Qué productos o gastos me han subido de precio?',
         icon: '📈',
     },
-    {
-        id: 'spending_days',
-        label: '¿En qué días o momentos del mes suelo gastar más?',
-        icon: '📅',
-    },
-    {
-        id: 'top_budget_products',
-        label: '¿Cuáles son los productos en los que más se me ha ido el presupuesto este mes?',
-        icon: '🛒',
-    },
 ]);
 
 const SHOPPING_LIST_FUNCTION_NAMES = new Set([

@@ -229,22 +229,23 @@ void main() {
       );
     });
 
-    testWidgets('renders all 5 predefined chat suggestions in horizontal bar', (tester) async {
+    testWidgets('renders 3 predefined vertical chat suggestions in initial state', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      for (int i = 0; i < 5; i++) {
+      expect(find.byKey(const Key('chat_suggestions_container')), findsOneWidget);
+      expect(find.text('Prueba preguntando:'), findsOneWidget);
+      for (int i = 0; i < 3; i++) {
         expect(find.byKey(Key('chat_suggestion_chip_$i'), skipOffstage: false), findsOneWidget);
       }
+      expect(find.byKey(const Key('chat_suggestion_chip_3'), skipOffstage: false), findsNothing);
 
       expect(find.text('¿Qué gastos pequeños están sumando más de lo que parece?', skipOffstage: false), findsOneWidget);
       expect(find.text('¿Qué gastos podría reducir sin afectar lo esencial?', skipOffstage: false), findsOneWidget);
       expect(find.text('¿Qué productos o gastos me han subido de precio?', skipOffstage: false), findsOneWidget);
-      expect(find.text('¿En qué días o momentos del mes suelo gastar más?', skipOffstage: false), findsOneWidget);
-      expect(find.text('¿Qué suelo comprar cada mes que aún no he comprado?', skipOffstage: false), findsOneWidget);
     });
 
-    testWidgets('tapping a suggestion chip sends it immediately as a user message', (tester) async {
+    testWidgets('tapping a suggestion chip sends it immediately and hides suggestions', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
@@ -258,27 +259,53 @@ void main() {
       expect(fakeGeminiService.callCount, 1);
       expect(fakeGeminiService.lastUserMessage, '¿Qué gastos pequeños están sumando más de lo que parece?');
       expect(fakeGeminiService.lastContextData?['tasa_usdt'], fakeSettingsProvider.tasaCambioVesUsdt);
+      expect(find.byKey(const Key('chat_suggestions_container')), findsNothing);
 
       expect(find.text('Respuesta simulada para: ¿Qué gastos pequeños están sumando más de lo que parece?', skipOffstage: false), findsOneWidget);
     });
 
-    testWidgets('tapping shopping list suggestion chip sends request directly', (tester) async {
+    testWidgets('AI-07: dynamic action button switches between mic, stop and send states', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      final shoppingSuggestionFinder = find.byKey(const Key('chat_suggestion_chip_4'), skipOffstage: false);
-      expect(shoppingSuggestionFinder, findsOneWidget);
+      // Estado inicial vacío: muestra micrófono y oculta enviar
+      expect(find.byTooltip('Hablar por micrófono'), findsOneWidget);
+      expect(find.byIcon(Icons.mic_none), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsNothing);
 
-      await tester.ensureVisible(shoppingSuggestionFinder);
+      // Al escribir texto: cambia dinámicamente a Enviar
+      final inputFinder = find.byKey(const Key('chat_input_textfield'));
+      await tester.enterText(inputFinder, 'Hola asistente');
       await tester.pumpAndSettle();
 
-      await tester.tap(shoppingSuggestionFinder);
-      await tester.pump();
+      expect(find.byTooltip('Enviar mensaje'), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(find.byIcon(Icons.mic_none), findsNothing);
+
+      // Al borrar texto: vuelve a Micrófono
+      await tester.enterText(inputFinder, '   ');
       await tester.pumpAndSettle();
 
-      expect(fakeGeminiService.callCount, 1);
-      expect(fakeGeminiService.lastUserMessage, '¿Qué suelo comprar cada mes que aún no he comprado?');
-      expect(find.text('Respuesta simulada para: ¿Qué suelo comprar cada mes que aún no he comprado?', skipOffstage: false), findsOneWidget);
+      expect(find.byTooltip('Hablar por micrófono'), findsOneWidget);
+      expect(find.byIcon(Icons.mic_none), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsNothing);
+
+      // Al iniciar dictado: muestra botón rojo Detener y banner con Cancelar
+      await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Detener micrófono'), findsOneWidget);
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      expect(find.byKey(const Key('chat_listening_banner')), findsOneWidget);
+      expect(find.byKey(const Key('chat_cancel_voice_button')), findsOneWidget);
+
+      // Al tocar Detener: detiene el micrófono y vuelve a estado en reposo
+      await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('chat_listening_banner')), findsNothing);
+      expect(find.byIcon(Icons.mic_none), findsOneWidget);
+      expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
     });
 
     testWidgets('renders review expense button when assistant extracts an expense', (tester) async {
@@ -328,7 +355,8 @@ void main() {
       await tester.tap(micButtonFinder);
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.mic), findsOneWidget);
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      expect(find.byKey(const Key('chat_listening_banner')), findsOneWidget);
       expect(fakeSpeech.listenCallCount, 1);
 
       final inputFinder = find.byType(TextField);
@@ -336,6 +364,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.mic_none), findsOneWidget);
+      expect(find.byKey(const Key('chat_listening_banner')), findsNothing);
       expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
     });
 
@@ -347,7 +376,7 @@ void main() {
       await tester.tap(micButtonFinder);
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.mic), findsOneWidget);
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
 
       final inputFinder = find.byType(TextField);
       await tester.enterText(inputFinder, 'Mensaje nuevo');

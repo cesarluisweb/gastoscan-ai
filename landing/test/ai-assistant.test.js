@@ -158,8 +158,8 @@ test('buildSemanticChatContext calcula salud en moneda del presupuesto (VES) y e
     ]);
 });
 
-test('isShoppingListQuery NO intercepta ninguno de los 5 chips de sugerencias web, pero sí intercepta lista de compras', () => {
-    assert.equal(DEFAULT_CHAT_SUGGESTIONS.length, 5);
+test('isShoppingListQuery NO intercepta ninguna de las 3 sugerencias iniciales web, pero sí intercepta lista de compras', () => {
+    assert.equal(DEFAULT_CHAT_SUGGESTIONS.length, 3);
     for (const s of DEFAULT_CHAT_SUGGESTIONS) {
         assert.equal(
             isShoppingListQuery(s.label),
