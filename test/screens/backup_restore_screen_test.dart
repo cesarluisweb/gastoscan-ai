@@ -1,40 +1,146 @@
 import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gastoscan_ai/data/repositories/gasto_repository.dart';
+import 'package:gastoscan_ai/domain/backup/backup_format.dart';
+import 'package:gastoscan_ai/domain/backup/backup_restore_plan.dart';
 import 'package:gastoscan_ai/services/backup_zip_service.dart';
-import 'package:gastoscan_ai/services/connectivity_service.dart';
-import 'package:gastoscan_ai/services/sync_coordinator.dart';
-import 'package:gastoscan_ai/services/sync_service.dart';
 import 'package:gastoscan_ai/ui/screens/backup_restore_screen.dart';
-import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../helpers/test_database_harness.dart';
+class _FakeBackupZipService extends Fake implements BackupZipService {
+  final File exportedFile;
+  bool lastExportIncludePhotos = true;
+  bool lastExportIncludeOcr = true;
+  bool lastRestoreReviveDeleted = false;
 
-class _NoopSyncService extends Fake implements SyncService {
+  _FakeBackupZipService({required this.exportedFile});
+
+  static const BackupGasto _sampleGasto1 = BackupGasto(
+    uuid: 'u-ui-1',
+    fecha: '2026-12-20',
+    comercio: 'Farmatodo',
+    moneda: 'USD',
+    totalOriginal: 1500,
+    totalUsd: 1500,
+    tasaCambio: 45.0,
+    categoria: 'Salud',
+    creadoEn: '2026-12-20T10:00:00Z',
+  );
+
+  static const BackupGasto _sampleGasto2 = BackupGasto(
+    uuid: 'u-ui-2',
+    fecha: '2026-12-21',
+    comercio: 'Excelsior',
+    moneda: 'USD',
+    totalOriginal: 2500,
+    totalUsd: 2500,
+    tasaCambio: 45.0,
+    categoria: 'Alimentación',
+    creadoEn: '2026-12-21T10:00:00Z',
+  );
+
+  static const BackupGasto _deletedGasto = BackupGasto(
+    uuid: 'u-ui-del',
+    fecha: '2026-12-19',
+    comercio: 'Panadería',
+    moneda: 'USD',
+    totalOriginal: 400,
+    totalUsd: 400,
+    tasaCambio: 45.0,
+    categoria: 'Alimentación',
+    creadoEn: '2026-12-19T10:00:00Z',
+  );
+
+  static const BackupDocument _doc = BackupDocument(
+    esquemaSqlite: 20,
+    gastos: [_sampleGasto1, _sampleGasto2, _deletedGasto],
+    categorias: [],
+    presupuestos: [],
+    shoppingItems: [],
+    habitoDias: [],
+    habitoMeta: [],
+  );
+
+  static final BackupManifest _manifest = BackupManifest(
+    formato: kBackupFormatId,
+    versionFormato: 1,
+    esquemaSqlite: 20,
+    appVersion: '1.7.0+5',
+    exportadoEn: '2026-12-21T23:55:00Z',
+    conteos: const {'gastos': 3, 'items': 0, 'fotos': 0},
+    datosSha256: 'a' * 64,
+  );
+
   @override
-  User? get currentUser => null;
-}
+  Future<BackupDocument> readLocalSnapshotForSummary() async => _doc;
 
-class _FakeConnectivity extends Fake implements ConnectivityService {
   @override
-  Future<bool> isConnected() async => true;
-}
-
-Future<void> _pumpUntil(
-  WidgetTester tester,
-  bool Function() predicate, {
-  int maxAttempts = 60,
-}) async {
-  for (var i = 0; i < maxAttempts; i++) {
-    await tester.pump();
-    if (predicate()) return;
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+  Future<BackupExportResult> exportBackupToZip({
+    bool includePhotos = true,
+    bool includeOcrText = true,
+    String? outputPathOverride,
+  }) async {
+    lastExportIncludePhotos = includePhotos;
+    lastExportIncludeOcr = includeOcrText;
+    return BackupExportResult(
+      zipFile: exportedFile,
+      manifest: _manifest,
+      photosExported: 0,
+      photosMissing: 0,
+      warnings: const [],
+    );
   }
-  await tester.pump();
+
+  @override
+  Future<BackupInspectionResult> inspectBackupZip(
+    String zipPath, {
+    bool reviveDeletedLocal = false,
+  }) async {
+    final plan = BackupRestorePlan(
+      gastosToInsert: const [_sampleGasto1, _sampleGasto2],
+      gastosAlreadyActive: const [],
+      gastosDeletedLocal: const [_deletedGasto],
+      gastosToRevive: reviveDeletedLocal ? const [_deletedGasto] : const [],
+      photoBackfillsForActiveGastos: const [],
+      presupuestosToInsert: const [],
+      presupuestosSkippedExistingMonth: const [],
+      categoriasToInsert: const [],
+      shoppingItemsToInsert: const [],
+      habitoDiasToInsert: const [],
+      habitoMetaToInsert: const [],
+      remappedCategoriesCount: 0,
+      warnings: const [],
+    );
+    return BackupInspectionResult(
+      zipPath: zipPath,
+      manifest: _manifest,
+      document: _doc,
+      plan: plan,
+    );
+  }
+
+  @override
+  Future<BackupRestoreResult> restoreBackupFromZip(
+    String zipPath, {
+    bool reviveDeletedLocal = false,
+  }) async {
+    lastRestoreReviveDeleted = reviveDeletedLocal;
+    return BackupRestoreResult(
+      gastosInserted: 2,
+      gastosRevived: reviveDeletedLocal ? 1 : 0,
+      gastosSkippedActive: 0,
+      gastosSkippedDeleted: reviveDeletedLocal ? 0 : 1,
+      photosAttached: 0,
+      presupuestosInserted: 0,
+      presupuestosSkipped: 0,
+      categoriasInserted: 0,
+      shoppingItemsInserted: 0,
+      habitoDiasInserted: 0,
+      habitoMetaInserted: 0,
+      registeredPhotoPathsByUuid: const {},
+    );
+  }
 }
 
 void main() {
@@ -45,47 +151,19 @@ void main() {
   });
 
   group('BackupRestoreScreen Widget Tests', () {
-    testWidgets('renderiza en 360 dp, exporta .zip y muestra aviso de archivo sin cifrar', (tester) async {
+    testWidgets('renderiza en 360 dp sin overflow, exporta .zip y muestra aviso de archivo sin cifrar', (tester) async {
       tester.view.physicalSize = const Size(360, 740);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final tempRoot = Directory.systemTemp.createTempSync('rm_backup_ui_export_');
-      addTearDown(() {
-        if (tempRoot.existsSync()) {
-          tempRoot.deleteSync(recursive: true);
-        }
-      });
-
-      final harness = SqliteTestHarness();
-      await tester.runAsync(() async {
-        await harness.setUp();
-        await harness.insertGastoFixture(uuid: 'u-ui-export-1', comercio: 'Farmatodo');
-      });
-      addTearDown(() async {
-        await tester.runAsync(() => harness.tearDown());
-      });
-
-      final repo = GastoRepository(dbHelper: harness.dbHelper);
-      final coordinator = SyncCoordinator(
-        syncService: _NoopSyncService(),
-        repository: repo,
-        connectivityService: _FakeConnectivity(),
-      );
-      final service = BackupZipService(
-        repository: repo,
-        syncCoordinator: coordinator,
-        appDocsDirProvider: () async => tempRoot,
-        tempDirProvider: () async => tempRoot,
-        useIsolate: false,
-      );
-
+      final fakeZip = File('RindeMas_respaldo_test.zip');
+      final fakeService = _FakeBackupZipService(exportedFile: fakeZip);
       File? sharedFile;
 
       await tester.pumpWidget(
         MaterialApp(
           home: BackupRestoreScreen(
-            backupService: service,
+            backupService: fakeService,
             isGoogleUserOverride: false,
             shareZipFile: (file) async {
               sharedFile = file;
@@ -93,97 +171,41 @@ void main() {
           ),
         ),
       );
-      await _pumpUntil(
-        tester,
-        () => find.textContaining('1 gastos').evaluate().isNotEmpty,
-      );
+      await tester.pumpAndSettle();
 
       expect(find.text('Crear respaldo completo'), findsOneWidget);
+      expect(find.textContaining('3 gastos'), findsOneWidget);
       expect(find.textContaining('.zip no va cifrado'), findsOneWidget);
       expect(find.textContaining('Modo sin cuenta'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('backup_export_btn')));
-      await _pumpUntil(tester, () => sharedFile != null);
+      await tester.tap(find.byKey(const Key('backup_switch_ocr')));
+      await tester.pumpAndSettle();
 
-      expect(sharedFile, isNotNull);
-      expect(sharedFile!.existsSync(), isTrue);
+      await tester.tap(find.byKey(const Key('backup_export_btn')));
+      await tester.pumpAndSettle();
+
+      expect(sharedFile, equals(fakeZip));
+      expect(fakeService.lastExportIncludeOcr, isFalse);
+      expect(fakeService.lastExportIncludePhotos, isTrue);
     });
 
-    testWidgets('flujo completo de vista previa, restauración y CTA Sincronizar ahora', (tester) async {
+    testWidgets('flujo completo de vista previa, revivir borrados, restauración y CTA Sincronizar ahora', (tester) async {
       tester.view.physicalSize = const Size(360, 740);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      final tempRoot = Directory.systemTemp.createTempSync('rm_backup_ui_restore_');
-      addTearDown(() {
-        if (tempRoot.existsSync()) {
-          tempRoot.deleteSync(recursive: true);
-        }
-      });
-
-      final srcDocs = Directory(p.join(tempRoot.path, 'src'))..createSync();
-      final dstDocs = Directory(p.join(tempRoot.path, 'dst'))..createSync();
-      final tmpDir = Directory(p.join(tempRoot.path, 'tmp'))..createSync();
-
-      late String zipPath;
-
-      // 1. Generar ZIP real desde BD origen dentro de runAsync
-      await tester.runAsync(() async {
-        final srcHarness = SqliteTestHarness();
-        await srcHarness.setUp();
-        try {
-          await srcHarness.insertGastoFixture(uuid: 'u-ui-res-1', comercio: 'Excelsior');
-          await srcHarness.insertGastoFixture(uuid: 'u-ui-res-2', comercio: 'Bodega');
-          final srcRepo = GastoRepository(dbHelper: srcHarness.dbHelper);
-          final srcCoordinator = SyncCoordinator(
-            syncService: _NoopSyncService(),
-            repository: srcRepo,
-            connectivityService: _FakeConnectivity(),
-          );
-          final srcService = BackupZipService(
-            repository: srcRepo,
-            syncCoordinator: srcCoordinator,
-            appDocsDirProvider: () async => srcDocs,
-            tempDirProvider: () async => tmpDir,
-            useIsolate: false,
-          );
-          final res = await srcService.exportBackupToZip();
-          zipPath = res.zipFile.path;
-        } finally {
-          await srcHarness.tearDown();
-        }
-      });
-
-      // 2. Abrir BD destino limpia y restaurar desde la UI
-      final dstHarness = SqliteTestHarness();
-      await tester.runAsync(() => dstHarness.setUp());
-      addTearDown(() async {
-        await tester.runAsync(() => dstHarness.tearDown());
-      });
-
-      final repo = GastoRepository(dbHelper: dstHarness.dbHelper);
-      final coordinator = SyncCoordinator(
-        syncService: _NoopSyncService(),
-        repository: repo,
-        connectivityService: _FakeConnectivity(),
+      final fakeService = _FakeBackupZipService(
+        exportedFile: File('RindeMas_respaldo_test.zip'),
       );
-      final service = BackupZipService(
-        repository: repo,
-        syncCoordinator: coordinator,
-        appDocsDirProvider: () async => dstDocs,
-        tempDirProvider: () async => tmpDir,
-        useIsolate: false,
-      );
-
       bool providersReloaded = false;
       bool syncTriggered = false;
 
       await tester.pumpWidget(
         MaterialApp(
           home: BackupRestoreScreen(
-            backupService: service,
+            backupService: fakeService,
             isGoogleUserOverride: true,
-            pickZipPath: () async => zipPath,
+            pickZipPath: () async => '/tmp/RindeMas_respaldo_2026-12-21.zip',
             onRestoreCompleted: () async {
               providersReloaded = true;
             },
@@ -193,35 +215,36 @@ void main() {
           ),
         ),
       );
-      await _pumpUntil(
-        tester,
-        () => find.textContaining('0 gastos').evaluate().isNotEmpty,
-      );
+      await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.byKey(const Key('backup_pick_zip_btn')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('backup_pick_zip_btn')));
-      await _pumpUntil(
-        tester,
-        () => find.text('Vista previa del respaldo').evaluate().isNotEmpty,
-      );
+      await tester.pumpAndSettle();
 
       expect(find.text('Vista previa del respaldo'), findsOneWidget);
-      expect(find.byKey(const Key('backup_preview_new_gastos')), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('Revivir 1 gastos borrados'), findsOneWidget);
+
+      // Activar interruptor de revivir borrados -> conteo pasa de 2 a 3
+      await tester.ensureVisible(find.byKey(const Key('backup_switch_revive_deleted')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('backup_switch_revive_deleted')));
+      await tester.pumpAndSettle();
+      expect(find.text('3'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('backup_confirm_restore_btn')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('backup_confirm_restore_btn')));
-      await _pumpUntil(
-        tester,
-        () => find.byKey(const Key('backup_done_title')).evaluate().isNotEmpty,
-      );
+      await tester.pumpAndSettle();
 
       expect(providersReloaded, isTrue);
-      expect(find.text('2 gastos restaurados'), findsOneWidget);
+      expect(fakeService.lastRestoreReviveDeleted, isTrue);
+      expect(find.byKey(const Key('backup_done_title')), findsOneWidget);
+      expect(find.text('3 gastos restaurados'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('backup_sync_now_btn')));
-      await _pumpUntil(tester, () => syncTriggered);
+      await tester.pumpAndSettle();
 
       expect(syncTriggered, isTrue);
     });

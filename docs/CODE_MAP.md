@@ -13,9 +13,9 @@
 | `domain/` | 16 | 4607 |
 | `providers/` | 5 | 2871 |
 | `services/` | 22 | 10406 |
-| `ui/` | 35 | 26338 |
+| `ui/` | 35 | 26345 |
 | `(raiz)/` | 2 | 118 |
-| **Total** | **104** | **52187** |
+| **Total** | **104** | **52194** |
 
 ## core/
 
@@ -48,15 +48,15 @@
 | `lib/data/models/item_gasto_model.dart` | 292 | `OrigenCategoria`, `OrigenAlicuota`, `ItemGastoModel` | `backup_sqlite_roundtrip_test.dart`, `database_helper_frequent_commerces_test.dart`, `database_helper_in_memory_harness_test.dart`, +25 |
 | `lib/data/models/presupuesto_remoto_model.dart` | 78 | `PresupuestoRemotoModel` | `presupuesto_remoto_model_test.dart`, `sync_orchestration_test.dart` |
 | `lib/data/models/shopping_item_model.dart` | 53 | `ShoppingItemModel` | `shopping_item_model_test.dart`, `scan_queue_provider_test.dart`, `chat_screen_test.dart`, +2 |
-| `lib/data/repositories/gasto_repository.dart` | 304 | `GastoRepository` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +13 |
+| `lib/data/repositories/gasto_repository.dart` | 304 | `GastoRepository` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +12 |
 | `lib/data/repositories/habito_repository.dart` | 202 | `HabitoRepository` | `database_helper_migration_v20_test.dart`, `habitos_provider_test.dart`, `sync_habitos_test.dart`, +1 |
 
 ## domain/
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/domain/backup/backup_format.dart` | 979 | `BackupLimits`, `BackupFormatException`, `BackupManifest`, `BackupItemGasto`, +7 | `backup_sqlite_roundtrip_test.dart`, `backup_format_test.dart`, `backup_zip_service_test.dart` |
-| `lib/domain/backup/backup_restore_plan.dart` | 233 | `BackupLocalState`, `BackupRestorePlan`, `BackupRestoreResult` | `backup_zip_service_test.dart` |
+| `lib/domain/backup/backup_format.dart` | 979 | `BackupLimits`, `BackupFormatException`, `BackupManifest`, `BackupItemGasto`, +7 | `backup_sqlite_roundtrip_test.dart`, `backup_format_test.dart`, `backup_restore_screen_test.dart`, +1 |
+| `lib/domain/backup/backup_restore_plan.dart` | 233 | `BackupLocalState`, `BackupRestorePlan`, `BackupRestoreResult` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
 | `lib/domain/diagnostics/rm03_copy_strategy.dart` | 108 | `Rm03DiagnosticIoException`, `Rm03CopyStrategy`, `FileRm03CopyStrategy` | `rm03_diagnostic_protocol_test.dart` |
 | `lib/domain/diagnostics/rm03_diagnostic_protocol.dart` | 710 | `Rm03DiagnosticSecurityException`, `Rm03DiagnosticSchemaException`, `Rm03QueryResult`, `Rm03DiagnosticReport`, +1 | `rm03_diagnostic_protocol_test.dart` |
 | `lib/domain/finance/fiscal_reconciliation_helper.dart` | 546 | `SesionFiscalInicial`, `SugerenciaCorreccionFiscal`, `EstadoReconciliacionFiscal`, `FiscalReconciliationHelper` | `fiscal_reconciliation_helper_test.dart` |
@@ -92,7 +92,7 @@
 | `lib/services/category_classifier_service.dart` | 283 | `CategoryClassifierService` | `category_classifier_service_test.dart` |
 | `lib/services/chat_context_builder.dart` | 792 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
 | `lib/services/chat_signal_selector.dart` | 661 | `ChatHistoryTarget`, `ChatHistoryRequest`, `ChatSignalSelection`, `ChatSignalSelector` | `chat_context_etapa0_test.dart` |
-| `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `backup_restore_screen_test.dart`, +8 |
+| `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +7 |
 | `lib/services/document_scanner_service.dart` | 66 | `DocumentScannerService` | - |
 | `lib/services/exchange_rate_service.dart` | 1155 | `ExchangeRatesData`, `PendingPurgeMutationType`, `PendingPurgeOperation`, `ExchangeRateService` | `gasto_provider_rate_cache_test.dart`, `settings_provider_rate_cache_test.dart`, `exchange_rate_service_cache_purge_test.dart`, +1 |
 | `lib/services/export_service.dart` | 117 | `ExportService` | `export_service_test.dart` |
@@ -104,8 +104,8 @@
 | `lib/services/review_prompt_service.dart` | 266 | `InAppReviewClient`, `PlayInAppReviewClient`, `ReviewPromptService` | `backup_sqlite_roundtrip_test.dart`, `review_prompt_service_test.dart` |
 | `lib/services/semantic_validator.dart` | 94 | `SemanticValidator`, `SemanticValidationResult` | `semantic_validator_test.dart` |
 | `lib/services/sync_conflict_resolver.dart` | 132 | `AccionReconciliacion`, `ConflictoTombstoneRemoto`, `ConflictoEdicionConcurrente` | `sync_conflict_resolver_test.dart`, `sync_orchestration_test.dart` |
-| `lib/services/sync_coordinator.dart` | 400 | `SyncTrigger`, `SyncStatus`, `SyncState`, `SyncCoordinator` | `habitos_provider_test.dart`, `backup_restore_screen_test.dart`, `dashboard_screen_test.dart`, +4 |
-| `lib/services/sync_service.dart` | 1654 | `SyncRunReport`, `SyncService` | `backup_restore_screen_test.dart`, `main_screen_launch_action_test.dart`, `backup_zip_service_test.dart`, +7 |
+| `lib/services/sync_coordinator.dart` | 400 | `SyncTrigger`, `SyncStatus`, `SyncState`, `SyncCoordinator` | `habitos_provider_test.dart`, `dashboard_screen_test.dart`, `main_screen_launch_action_test.dart`, +3 |
+| `lib/services/sync_service.dart` | 1654 | `SyncRunReport`, `SyncService` | `main_screen_launch_action_test.dart`, `backup_zip_service_test.dart`, `reparar_tasas_dry_run_test.dart`, +6 |
 | `lib/services/update_service.dart` | 233 | `UpdateInfo`, `UpdateService` | `more_screen_test.dart`, `update_service_test.dart` |
 | `lib/services/welcome_email_service.dart` | 228 | `WelcomeEmailService` | `welcome_email_service_test.dart` |
 
@@ -114,7 +114,7 @@
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 917 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
-| `lib/ui/screens/backup_restore_screen.dart` | 1220 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
+| `lib/ui/screens/backup_restore_screen.dart` | 1227 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
 | `lib/ui/screens/chat_screen.dart` | 1687 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
 | `lib/ui/screens/dashboard_screen.dart` | 1392 | `DashboardScreen` | `dashboard_screen_test.dart`, `periodo_observado_ui_test.dart`, `smart_empty_state_and_lifecycle_test.dart` |

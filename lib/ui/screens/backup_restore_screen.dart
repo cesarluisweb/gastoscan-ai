@@ -570,13 +570,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // Tarjeta Exportar
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
+        _surfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -865,13 +859,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
         if (plan.gastosDeletedLocal.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Container(
+          _surfaceCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
-            ),
             child: SwitchListTile(
               key: const Key('backup_switch_revive_deleted'),
               contentPadding: EdgeInsets.zero,
@@ -1127,6 +1116,24 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           ),
         ],
       ],
+    );
+  }
+
+  Widget _surfaceCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = const EdgeInsets.all(16),
+  }) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: padding,
+        child: child,
+      ),
     );
   }
 
