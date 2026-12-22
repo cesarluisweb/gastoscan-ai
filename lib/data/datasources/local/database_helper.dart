@@ -793,30 +793,6 @@ class DatabaseHelper {
     return count;
   }
 
-  /// Revierte el borrado lógico de un gasto (usado por Deshacer en AI-12 y UI),
-  /// marcándolo nuevamente como pendiente de sincronización y reindexando FTS.
-  Future<int> restoreSoftDeletedGasto(int id) async {
-    final db = await instance.database;
-    final nowIso = DateTime.now().toIso8601String();
-    final count = await db.update(
-      'gastos',
-      {
-        'eliminado_en': null,
-        'synced': 0,
-        'actualizado_en': nowIso,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    if (count > 0) {
-      final restored = await getGastoById(id);
-      if (restored != null) {
-        await syncGastoFts(id, restored.comercio, restored.ocrText);
-      }
-    }
-    return count;
-  }
-
   /// Hidrata una lista de filas de gastos con sus ítems en lotes para evitar consultas N+1
   Future<List<GastoModel>> _hydrateGastosWithItems(Database db, List<Map<String, dynamic>> gastosRows) async {
     if (gastosRows.isEmpty) return [];

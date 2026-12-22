@@ -9,13 +9,13 @@
 | Capa | Archivos | Líneas |
 |---|---|---|
 | `core/` | 8 | 1005 |
-| `data/` | 16 | 7234 |
+| `data/` | 17 | 7245 |
 | `domain/` | 21 | 6626 |
-| `providers/` | 5 | 2916 |
-| `services/` | 24 | 10826 |
-| `ui/` | 38 | 29591 |
+| `providers/` | 6 | 3149 |
+| `services/` | 25 | 11513 |
+| `ui/` | 39 | 30853 |
 | `(raiz)/` | 2 | 118 |
-| **Total** | **114** | **58316** |
+| **Total** | **118** | **60509** |
 
 ## core/
 
@@ -34,7 +34,7 @@
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/data/datasources/local/database_helper.dart` | 3696 | `UnitPriceRef`, `PriceHistory`, `DatabaseHelper` | `database_helper_batch_and_async_test.dart`, `database_helper_category_test.dart`, `database_helper_fts_test.dart`, +44 |
+| `lib/data/datasources/local/database_helper.dart` | 3672 | `UnitPriceRef`, `PriceHistory`, `DatabaseHelper` | `database_helper_batch_and_async_test.dart`, `database_helper_category_test.dart`, `database_helper_fts_test.dart`, +44 |
 | `lib/data/datasources/remote/firestore_gastos_remote_data_source.dart` | 74 | `FirestoreGastosRemoteDataSource` | - |
 | `lib/data/datasources/remote/firestore_habitos_remote_data_source.dart` | 50 | `FirestoreHabitosRemoteDataSource` | - |
 | `lib/data/datasources/remote/gastos_remote_data_source.dart` | 26 | `RemoteGasto`, `RemotePresupuesto`, `GastosRemoteDataSource` | `reparar_tasas_dry_run_test.dart`, `sync_habitos_test.dart`, `sync_marcar_synced_sqlite_test.dart`, +1 |
@@ -50,6 +50,7 @@
 | `lib/data/models/shopping_item_model.dart` | 53 | `ShoppingItemModel` | `shopping_item_model_test.dart`, `scan_queue_provider_test.dart`, `chat_screen_test.dart`, +2 |
 | `lib/data/repositories/gasto_repository.dart` | 329 | `GastoRepository` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +13 |
 | `lib/data/repositories/habito_repository.dart` | 202 | `HabitoRepository` | `database_helper_migration_v20_test.dart`, `habitos_provider_test.dart`, `sync_habitos_test.dart`, +1 |
+| `lib/data/repositories/shopping_list_repository.dart` | 35 | `ShoppingListRepository` | - |
 
 ## domain/
 
@@ -86,6 +87,7 @@
 | `lib/providers/habitos_provider.dart` | 290 | `HabitosProvider` | `habitos_provider_test.dart`, `habit_streak_card_test.dart` |
 | `lib/providers/scan_queue_provider.dart` | 620 | `ScanQueueProvider` | `scan_queue_provider_test.dart`, `analysis_screen_redesign_test.dart`, `currency_calculator_screen_test.dart`, +22 |
 | `lib/providers/settings_provider.dart` | 669 | `SettingsProvider` | `settings_provider_notifications_test.dart`, `settings_provider_rate_cache_test.dart`, `settings_provider_security_test.dart`, +28 |
+| `lib/providers/shopping_list_provider.dart` | 233 | `ShoppingListProvider` | - |
 
 ## services/
 
@@ -96,6 +98,7 @@
 | `lib/services/backup_zip_service.dart` | 855 | `BackupZipLimits`, `BackupExportResult`, `BackupInspectionResult`, `BackupZipService` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
 | `lib/services/category_classifier_service.dart` | 283 | `CategoryClassifierService` | `category_classifier_service_test.dart` |
 | `lib/services/chat_context_builder.dart` | 797 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
+| `lib/services/chat_expense_action_service.dart` | 687 | `ChatExpenseActionKind`, `ChatExpenseActionStatus`, `ChatExpensePatch`, `ChatExpenseActionProposal`, +1 | - |
 | `lib/services/chat_signal_selector.dart` | 701 | `ChatHistoryTarget`, `ChatHistoryRequest`, `ChatSignalSelection`, `ChatSignalSelector` | `chat_context_etapa0_test.dart` |
 | `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +8 |
 | `lib/services/csv_import_service.dart` | 282 | `CsvImportService` | `csv_import_screen_test.dart`, `csv_import_service_test.dart` |
@@ -122,7 +125,7 @@
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 931 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/backup_restore_screen.dart` | 1281 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
-| `lib/ui/screens/chat_screen.dart` | 1874 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
+| `lib/ui/screens/chat_screen.dart` | 2287 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/csv_import_screen.dart` | 1250 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
 | `lib/ui/screens/dashboard_screen.dart` | 1400 | `DashboardScreen` | `dashboard_screen_test.dart`, `periodo_observado_ui_test.dart`, `smart_empty_state_and_lifecycle_test.dart` |
@@ -141,6 +144,7 @@
 | `lib/ui/widgets/bcv_legal_disclaimer_card.dart` | 87 | `BcvLegalDisclaimerCard` | - |
 | `lib/ui/widgets/budget_bottom_sheet.dart` | 970 | `BudgetBottomSheet` | `budget_bottom_sheet_test.dart`, `sheet_geometry_test.dart` |
 | `lib/ui/widgets/category_chart.dart` | 747 | `CategoryChart` | `dashboard_screen_test.dart`, `category_chart_test.dart`, `currency_display_test.dart`, +2 |
+| `lib/ui/widgets/chat_expense_action_card.dart` | 849 | `ChatExpenseActionCard` | - |
 | `lib/ui/widgets/currency_lens_dropdown.dart` | 132 | `CurrencyLensDropdown` | `analysis_screen_redesign_test.dart` |
 | `lib/ui/widgets/currency_radiography_card.dart` | 223 | `CurrencyRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/daily_evolution_card.dart` | 425 | `DailyEvolutionCard` | `daily_evolution_card_test.dart`, `periodo_observado_ui_test.dart`, `privacy_mode_ux22_test.dart` |
