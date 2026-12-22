@@ -9,6 +9,7 @@ class MoreToolsGrid extends StatelessWidget {
   final VoidCallback onOpenCalculator;
   final VoidCallback onOpenReceipts;
   final VoidCallback onOpenChat;
+  final VoidCallback? onOpenPriceRadar;
 
   const MoreToolsGrid({
     Key? key,
@@ -19,6 +20,7 @@ class MoreToolsGrid extends StatelessWidget {
     required this.onOpenCalculator,
     required this.onOpenReceipts,
     required this.onOpenChat,
+    this.onOpenPriceRadar,
   }) : super(key: key);
 
   @override
@@ -99,7 +101,93 @@ class MoreToolsGrid extends StatelessWidget {
             ],
           ),
         ),
+        if (onOpenPriceRadar != null) ...[
+          const SizedBox(height: 12),
+          _buildWideToolCard(
+            key: const Key('more_menu_price_radar'),
+            icon: Icons.trending_up_rounded,
+            title: 'Radar de Precios',
+            subtitle: 'Mejor precio y variación (30–60 días)',
+            onTap: onOpenPriceRadar!,
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _buildWideToolCard({
+    required Key key,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: AppColors.primaryDark,
+                    width: 1,
+                  ),
+                ),
+                child: Icon(icon, color: AppColors.textPrimary, size: 19),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(
+                Icons.chevron_right,
+                color: AppColors.textMuted,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

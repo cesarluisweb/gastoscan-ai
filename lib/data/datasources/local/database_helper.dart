@@ -11,6 +11,8 @@ import '../../../domain/backup/backup_format.dart';
 import '../../../domain/backup/backup_restore_plan.dart';
 import '../../../domain/monetary/rate_market.dart';
 import '../../../domain/monetary/resumen_lente_monetario.dart';
+import '../../../domain/radar/price_radar_engine.dart';
+import '../../../domain/radar/price_radar_models.dart';
 
 class UnitPriceRef {
   final double precioUsd;
@@ -710,6 +712,30 @@ class DatabaseHelper {
     return count;
   }
 
+  /// Revierte el borrado lógico de un gasto (usado por Deshacer en AI-12 y UI),
+  /// marcándolo nuevamente como pendiente de sincronización y reindexando FTS.
+  Future<int> restoreSoftDeletedGasto(int id) async {
+    final db = await instance.database;
+    final nowIso = DateTime.now().toIso8601String();
+    final count = await db.update(
+      'gastos',
+      {
+        'eliminado_en': null,
+        'synced': 0,
+        'actualizado_en': nowIso,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (count > 0) {
+      final restored = await getGastoById(id);
+      if (restored != null) {
+        await syncGastoFts(id, restored.comercio, restored.ocrText);
+      }
+    }
+    return count;
+  }
+
   /// Desvincula la ruta de la foto local de un gasto en SQLite (cuando el usuario borra la foto para liberar espacio).
   Future<int> clearRutaFotoLocal(int gastoId) async {
     final db = await instance.database;
@@ -764,6 +790,30 @@ class DatabaseHelper {
     final db = await instance.database;
     final count = await db.delete('gastos', where: 'id = ?', whereArgs: [id]);
     await deleteGastoFts(id);
+    return count;
+  }
+
+  /// Revierte el borrado lógico de un gasto (usado por Deshacer en AI-12 y UI),
+  /// marcándolo nuevamente como pendiente de sincronización y reindexando FTS.
+  Future<int> restoreSoftDeletedGasto(int id) async {
+    final db = await instance.database;
+    final nowIso = DateTime.now().toIso8601String();
+    final count = await db.update(
+      'gastos',
+      {
+        'eliminado_en': null,
+        'synced': 0,
+        'actualizado_en': nowIso,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (count > 0) {
+      final restored = await getGastoById(id);
+      if (restored != null) {
+        await syncGastoFts(id, restored.comercio, restored.ocrText);
+      }
+    }
     return count;
   }
 
@@ -1581,6 +1631,186 @@ class DatabaseHelper {
     }
 
     return output;
+  }
+
+  /// [RADAR-01] Consulta todas las compras de artículos válidos dentro de la ventana [diasVentana]
+  /// (por defecto 60 días), calculando su precio unitario en USD ajustado a precio de anaquel
+  /// (`shelfPriceTaxFactor`) y extrayendo medidas físicas (`kg/g/L/ml`) de forma determinista.
+  Future<List<PriceRadarEntry>> getPriceRadarEntries({
+    int diasVentana = 60,
+    DateTime? referenceDate,
+  }) async {
+    final db = await instance.database;
+    final ref = referenceDate ?? DateTime.now();
+    final refUtc = DateTime.utc(ref.year, ref.month, ref.day);
+    final cutoffUtc = refUtc.subtract(Duration(days: diasVentana));
+    final fechaLimiteIso =
+        '${cutoffUtc.year.toString().padLeft(4, '0')}-${cutoffUtc.month.toString().padLeft(2, '0')}-${cutoffUtc.day.toString().padLeft(2, '0')}';
+
+    final result = await db.rawQuery('''
+      SELECT i.precio_unitario, i.cantidad, i.total, i.descripcion, i.descripcion_norm,
+             g.id as gasto_id, g.fecha, g.moneda, g.total_original, g.total_usd, g.comercio, g.tasa_cambio,
+             (SELECT COALESCE(SUM(t.total), 0)
+                FROM items_gasto t
+               WHERE t.gasto_id = g.id
+                 AND (t.descripcion_norm = 'iva'
+                      OR t.descripcion_norm = 'impuesto'
+                      OR t.descripcion_norm = 'impuestos'
+                      OR t.descripcion_norm LIKE 'impuesto iva%'
+                      OR t.descripcion_norm LIKE 'iva %')
+                 AND t.descripcion_norm NOT LIKE '%igtf%') AS tax_cents,
+             (SELECT COALESCE(SUM(t.total), 0)
+                FROM items_gasto t
+               WHERE t.gasto_id = g.id
+                 AND UPPER(TRIM(t.descripcion)) LIKE '%(G)'
+                 AND t.descripcion_norm != 'iva'
+                 AND t.descripcion_norm != 'impuesto'
+                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                 AND t.descripcion_norm NOT LIKE 'iva %') AS g_cents,
+             (SELECT COUNT(1)
+                FROM items_gasto t
+               WHERE t.gasto_id = g.id
+                 AND UPPER(TRIM(t.descripcion)) LIKE '%(G)'
+                 AND t.descripcion_norm != 'iva'
+                 AND t.descripcion_norm != 'impuesto'
+                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                 AND t.descripcion_norm NOT LIKE 'iva %') AS g_count,
+             (SELECT COALESCE(SUM(t.total), 0)
+                FROM items_gasto t
+               WHERE t.gasto_id = g.id
+                 AND UPPER(TRIM(t.descripcion)) LIKE '%(R)'
+                 AND t.descripcion_norm != 'iva'
+                 AND t.descripcion_norm != 'impuesto'
+                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                 AND t.descripcion_norm NOT LIKE 'iva %') AS r_cents,
+             (SELECT COUNT(1)
+                FROM items_gasto t
+               WHERE t.gasto_id = g.id
+                 AND UPPER(TRIM(t.descripcion)) LIKE '%(R)'
+                 AND t.descripcion_norm != 'iva'
+                 AND t.descripcion_norm != 'impuesto'
+                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                 AND t.descripcion_norm NOT LIKE 'iva %') AS r_count
+      FROM items_gasto i
+      JOIN gastos g ON i.gasto_id = g.id
+      WHERE g.eliminado_en IS NULL
+        AND substr(g.fecha, 1, 10) >= ?
+      ORDER BY g.fecha DESC, g.id DESC
+      LIMIT 2000
+    ''', [fechaLimiteIso]);
+
+    final entries = <PriceRadarEntry>[];
+    for (final row in result) {
+      final rawDesc = ((row['descripcion'] as String?) ?? '').trim();
+      if (rawDesc.isEmpty) continue;
+      if (isTaxItem(rawDesc) ||
+          ItemGastoModel.isDiscountDescription(rawDesc) ||
+          ItemGastoModel.isServiceOrTipDescription(rawDesc) ||
+          ItemGastoModel.isSummaryLineDescription(rawDesc) ||
+          AppConstants.isOtrosArticulosMarker(rawDesc)) {
+        continue;
+      }
+
+      final normDesc = ((row['descripcion_norm'] as String?)?.isNotEmpty == true)
+          ? (row['descripcion_norm'] as String)
+          : normalizeProductText(rawDesc);
+      if (normDesc.length <= 2) continue;
+
+      final fechaStr = (row['fecha'] as String?) ?? '';
+      final ageDays = daysBetweenIsoAndReference(fechaStr, referenceDate: refUtc);
+      if (ageDays == null || ageDays < 0 || ageDays > diasVentana) continue;
+
+      final rawUsd = _unitPriceUsd(row);
+      if (rawUsd <= 0) continue;
+
+      final int taxCents = (row['tax_cents'] as num?)?.toInt() ?? 0;
+      final int gCents = (row['g_cents'] as num?)?.toInt() ?? 0;
+      final int gCount = (row['g_count'] as num?)?.toInt() ?? 0;
+      final int rCents = (row['r_cents'] as num?)?.toInt() ?? 0;
+      final int rCount = (row['r_count'] as num?)?.toInt() ?? 0;
+
+      final double? taxFactor = shelfPriceTaxFactor(
+        descripcion: rawDesc,
+        taxCents: taxCents,
+        gravadoBaseCents: gCents,
+        gravadoItemCount: gCount,
+        reducidoBaseCents: rCents,
+        reducidoItemCount: rCount,
+      );
+      if (taxFactor == null) continue;
+
+      final unitUsd = rawUsd * taxFactor;
+      if (unitUsd <= 0) continue;
+
+      final cant = (row['cantidad'] as num?)?.toDouble() ?? 1.0;
+      final rawComercio = (row['comercio'] as String?) ?? 'Otro comercio';
+      final gastoId = (row['gasto_id'] as num?)?.toInt() ?? 0;
+      final measure = PriceRadarEngine.parsePackageMeasure(rawDesc);
+      final baseKey = PriceRadarEngine.extractBaseProductKey(rawDesc);
+
+      entries.add(
+        PriceRadarEntry(
+          gastoId: gastoId,
+          descripcion: ItemGastoModel.stripFiscalSuffix(rawDesc),
+          descripcionNorm: normDesc,
+          baseKey: baseKey,
+          comercio: formatCommerceDisplay(rawComercio),
+          comercioNorm: normalizeCommerce(rawComercio),
+          fecha: fechaStr,
+          ageDays: ageDays,
+          cantidad: cant > 0 ? cant : 1.0,
+          unitPriceUsd: unitUsd,
+          measure: measure,
+        ),
+      );
+    }
+
+    return entries;
+  }
+
+  /// Obtiene un gasto específico no eliminado junto con sus artículos por ID local.
+  Future<GastoModel?> getGastoById(int gastoId) async {
+    final db = await instance.database;
+    final rows = await db.query(
+      'gastos',
+      where: 'id = ? AND eliminado_en IS NULL',
+      whereArgs: [gastoId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final itemsResult = await db.query(
+      'items_gasto',
+      where: 'gasto_id = ?',
+      whereArgs: [gastoId],
+    );
+    final items = itemsResult.map(ItemGastoModel.fromMap).toList();
+    return GastoModel.fromMap(rows.first, items: items);
+  }
+
+  /// Obtiene un gasto activo (no eliminado) junto con sus artículos por UUID.
+  Future<GastoModel?> getGastoByUuid(String uuid) async {
+    final cleanUuid = uuid.trim();
+    if (cleanUuid.isEmpty) return null;
+    final db = await instance.database;
+    final rows = await db.query(
+      'gastos',
+      where: 'uuid = ? AND eliminado_en IS NULL',
+      whereArgs: [cleanUuid],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first;
+    final gastoId = row['id'] as int?;
+    if (gastoId == null) {
+      return GastoModel.fromMap(row);
+    }
+    final itemsResult = await db.query(
+      'items_gasto',
+      where: 'gasto_id = ?',
+      whereArgs: [gastoId],
+    );
+    final items = itemsResult.map(ItemGastoModel.fromMap).toList();
+    return GastoModel.fromMap(row, items: items);
   }
 
   /// Obsoleto: usar `findPriceHistory` para comparaciones por lote con ventana temporal.

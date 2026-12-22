@@ -28,13 +28,14 @@ import 'chat_screen.dart';
 import 'receipt_gallery_screen.dart';
 import 'currency_calculator_screen.dart';
 import 'backup_restore_screen.dart';
+import 'price_radar_screen.dart';
 import '../widgets/more/more_rates_card.dart';
 import '../widgets/more/more_tools_grid.dart';
 import '../widgets/currency_lens_dropdown.dart';
 import '../widgets/bcv_legal_disclaimer_card.dart';
 import '../../data/datasources/local/database_helper.dart';
 
-enum MoreSubView { hub, shoppingList, chat, receiptGallery, calculator }
+enum MoreSubView { hub, shoppingList, chat, receiptGallery, calculator, priceRadar }
 
 class MoreScreen extends StatefulWidget {
   final VoidCallback? onNavigateToHome;
@@ -370,6 +371,12 @@ class MoreScreenState extends State<MoreScreen> {
     });
   }
 
+  void openPriceRadar() {
+    setState(() {
+      _currentSubView = MoreSubView.priceRadar;
+    });
+  }
+
   void returnToHub() {
     setState(() {
       _currentSubView = MoreSubView.hub;
@@ -553,6 +560,12 @@ class MoreScreenState extends State<MoreScreen> {
           onBack: () => setState(() => _currentSubView = MoreSubView.hub),
         ),
       );
+    } else if (_currentSubView == MoreSubView.priceRadar) {
+      currentWidget = PriceRadarScreen(
+        key: const ValueKey('more_subview_price_radar'),
+        showBackButton: true,
+        onBack: () => setState(() => _currentSubView = MoreSubView.hub),
+      );
     } else {
       currentWidget = KeyedSubtree(
         key: const ValueKey('more_subview_hub'),
@@ -665,6 +678,7 @@ class MoreScreenState extends State<MoreScreen> {
                     });
                   },
                   onOpenChat: () => openChat(fromHome: false),
+                  onOpenPriceRadar: openPriceRadar,
                 ),
                 const SizedBox(height: 16),
                 _buildMasterSettingsCard(context, settings),

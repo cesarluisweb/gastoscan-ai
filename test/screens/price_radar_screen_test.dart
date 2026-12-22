@@ -1,0 +1,216 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gastoscan_ai/domain/radar/price_radar_engine.dart';
+import 'package:gastoscan_ai/domain/radar/price_radar_models.dart';
+import 'package:gastoscan_ai/ui/screens/price_radar_screen.dart';
+import 'package:gastoscan_ai/ui/widgets/more/more_tools_grid.dart';
+
+List<PriceRadarEntry> _sampleEntries() {
+  PriceRadarEntry make({
+    required int gastoId,
+    required String desc,
+    required String commerce,
+    required String commerceNorm,
+    required String fecha,
+    required int ageDays,
+    required double unitPriceUsd,
+  }) {
+    return PriceRadarEntry(
+      gastoId: gastoId,
+      descripcion: desc,
+      descripcionNorm: PriceRadarEngine.normalizeSearchText(desc),
+      baseKey: PriceRadarEngine.extractBaseProductKey(desc),
+      comercio: commerce,
+      comercioNorm: commerceNorm,
+      fecha: fecha,
+      ageDays: ageDays,
+      cantidad: 1.0,
+      unitPriceUsd: unitPriceUsd,
+      measure: PriceRadarEngine.parsePackageMeasure(desc),
+    );
+  }
+
+  return [
+    make(
+      gastoId: 101,
+      desc: 'Harina PAN 1kg',
+      commerce: 'Excelsior Gama',
+      commerceNorm: 'excelsiorgama',
+      fecha: '2026-12-20',
+      ageDays: 2,
+      unitPriceUsd: 1.35,
+    ),
+    make(
+      gastoId: 102,
+      desc: 'Harina PAN 500g',
+      commerce: 'Farmatodo',
+      commerceNorm: 'farmatodo',
+      fecha: '2026-12-16',
+      ageDays: 6,
+      unitPriceUsd: 0.85,
+    ),
+    make(
+      gastoId: 103,
+      desc: 'Harina PAN 1kg',
+      commerce: 'Automercado Plaza',
+      commerceNorm: 'automercadoplaza',
+      fecha: '2026-12-08',
+      ageDays: 14,
+      unitPriceUsd: 1.25,
+    ),
+    make(
+      gastoId: 104,
+      desc: 'Aceite Mazeite 1L',
+      commerce: 'Unicasa',
+      commerceNorm: 'unicasa',
+      fecha: '2026-11-05',
+      ageDays: 47,
+      unitPriceUsd: 2.95,
+    ),
+  ];
+}
+
+void main() {
+  group('PriceRadarScreen Widget Tests', () {
+    testWidgets('muestra tablero, filtro rapido, ventana 30/60d y navega a detalle', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final entries = _sampleEntries();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PriceRadarScreen(
+            currentDate: DateTime(2026, 12, 22),
+            entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async => entries,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verifica encabezado y secciones del tablero
+      expect(find.text('Radar de Precios'), findsOneWidget);
+      expect(find.text('CAMBIOS RECIENTES'), findsOneWidget);
+      expect(find.text('TUS PRODUCTOS FRECUENTES'), findsOneWidget);
+
+      // Verifica TextCapitalization.sentences en buscador
+      final searchField = tester.widget<TextField>(
+        find.byKey(const Key('price_radar_search_field')),
+      );
+      expect(searchField.textCapitalization, TextCapitalization.sentences);
+
+      // Verifica escritura en buscador y supervivencia de EditableTextState
+      await tester.tap(find.byKey(const Key('price_radar_search_field')));
+      await tester.pump();
+      final editableBefore = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      await tester.enterText(
+        find.byKey(const Key('price_radar_search_field')),
+        'Harina',
+      );
+      await tester.pumpAndSettle();
+      final editableAfter = tester.state<EditableTextState>(
+        find.byType(EditableText),
+      );
+      expect(identical(editableBefore, editableAfter), isTrue);
+      expect(find.text('RESULTADOS (1)'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('price_radar_clear_search')));
+      await tester.pumpAndSettle();
+      expect(find.text('CAMBIOS RECIENTES'), findsOneWidget);
+
+      // Aceite Mazeite (47 dias) visible en 60 d, oculto al cambiar a 30 d
+      expect(
+        find.byKey(const ValueKey('radar_freq_aceite mazeite')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('price_radar_window_30d')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('radar_freq_aceite mazeite')),
+        findsNothing,
+      );
+
+      // Volver a 60 d y abrir detalle de Harina PAN
+      await tester.tap(find.byKey(const Key('price_radar_window_60d')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('radar_freq_harina pan')));
+      await tester.pumpAndSettle();
+
+      // Vista enfocada: tarjeta Mejor precio registrado y doble fila de chips
+      expect(find.byKey(const Key('price_radar_best_price_card')), findsOneWidget);
+      expect(find.text('★ Mejor precio registrado'), findsOneWidget);
+      expect(find.byKey(const Key('price_radar_sort_perUnit')), findsOneWidget);
+      expect(find.byKey(const Key('price_radar_sort_lowestPrice')), findsOneWidget);
+      expect(find.byKey(const Key('price_radar_sort_recent')), findsOneWidget);
+
+      // Filtrar por comercio Farmatodo
+      await tester.tap(find.byKey(const Key('price_radar_commerce_farmatodo')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('radar_entry_102_2026-12-16_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('radar_entry_101_2026-12-20_0')), findsNothing);
+
+      // Volver al tablero con boton atras
+      await tester.tap(find.byKey(const Key('price_radar_back_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Radar de Precios'), findsOneWidget);
+    });
+
+    testWidgets('renderiza limpio en 360dp sin overflow y muestra estado vacio', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PriceRadarScreen(
+            currentDate: DateTime(2026, 12, 22),
+            entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async => const [],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('price_radar_empty_state')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('MoreToolsGrid muestra Radar de Precios y dispara callback', (tester) async {
+      bool tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: MoreToolsGrid(
+                shoppingListPendingCount: 2,
+                receiptCountMonth: 4,
+                monthName: 'diciembre',
+                onOpenShoppingList: () {},
+                onOpenCalculator: () {},
+                onOpenReceipts: () {},
+                onOpenChat: () {},
+                onOpenPriceRadar: () => tapped = true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('more_menu_price_radar')), findsOneWidget);
+      expect(find.text('Radar de Precios'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('more_menu_price_radar')));
+      await tester.pump();
+      expect(tapped, isTrue);
+    });
+  });
+}

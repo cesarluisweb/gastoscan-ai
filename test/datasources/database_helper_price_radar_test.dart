@@ -1,0 +1,164 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
+import 'package:gastoscan_ai/data/models/item_gasto_model.dart';
+import 'package:gastoscan_ai/domain/radar/price_radar_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../helpers/test_database_harness.dart';
+
+void main() {
+  group('DatabaseHelper.getPriceRadarEntries y getGastoById', () {
+    final harness = SqliteTestHarness();
+    final refDate = DateTime(2026, 12, 22);
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      await harness.setUp();
+    });
+
+    tearDown(() async {
+      await harness.tearDown();
+    });
+
+    test('excluye impuestos, descuentos, Otros articulos, precio 0, eliminados y >60 dias', () async {
+      // 1. Gasto valido en USD hace 5 dias con IVA separado (G) 16% cuadrado + Otros articulos + precio 0
+      final validId = await harness.insertGastoFixture(
+        uuid: 'radar-1',
+        fecha: '2026-12-17',
+        comercio: 'Farmatodo, C.A.',
+        moneda: 'USD',
+        totalOriginal: 1160,
+        totalUsd: 1160,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Cafe Molido 500g (G)',
+            cantidad: 1.0,
+            precioUnitario: 1000,
+            total: 1000,
+            categoria: 'Alimentación',
+          ),
+          ItemGastoModel(
+            descripcion: 'Impuesto IVA',
+            cantidad: 1.0,
+            precioUnitario: 160,
+            total: 160,
+            categoria: 'Alimentación',
+          ),
+          ItemGastoModel(
+            descripcion: 'Otros artículos',
+            cantidad: 1.0,
+            precioUnitario: 200,
+            total: 200,
+            categoria: 'Otros',
+          ),
+          ItemGastoModel(
+            descripcion: 'Item sin precio',
+            cantidad: 1.0,
+            precioUnitario: 0,
+            total: 0,
+            categoria: 'Otros',
+          ),
+          ItemGastoModel(
+            descripcion: 'Descuento promocion',
+            cantidad: 1.0,
+            precioUnitario: 100,
+            total: 100,
+            categoria: 'Otros',
+          ),
+        ],
+      );
+
+      // 2. Gasto valido en VES hace 10 dias (Bs. 75.00 a tasa 50 => $1.50)
+      await harness.insertGastoFixture(
+        uuid: 'radar-2',
+        fecha: '2026-12-12',
+        comercio: 'Automercado Plaza',
+        moneda: 'VES',
+        totalOriginal: 7500,
+        totalUsd: 150,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Harina PAN 1kg',
+            cantidad: 1.0,
+            precioUnitario: 7500,
+            total: 7500,
+            categoria: 'Alimentación',
+          ),
+        ],
+      );
+
+      // 3. Gasto antiguo (>60 dias)
+      await harness.insertGastoFixture(
+        uuid: 'radar-old',
+        fecha: '2026-10-01',
+        comercio: 'Unicasa',
+        moneda: 'USD',
+        totalOriginal: 200,
+        totalUsd: 200,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Harina PAN 1kg',
+            cantidad: 1.0,
+            precioUnitario: 200,
+            total: 200,
+            categoria: 'Alimentación',
+          ),
+        ],
+      );
+
+      // 4. Gasto eliminado logicamente
+      final deletedId = await harness.insertGastoFixture(
+        uuid: 'radar-del',
+        fecha: '2026-12-20',
+        comercio: 'Unicasa',
+        moneda: 'USD',
+        totalOriginal: 500,
+        totalUsd: 500,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Aceite Mazeite 1L',
+            cantidad: 1.0,
+            precioUnitario: 500,
+            total: 500,
+            categoria: 'Alimentación',
+          ),
+        ],
+      );
+      await harness.db.update(
+        'gastos',
+        {'eliminado_en': '2026-12-21T10:00:00'},
+        where: 'id = ?',
+        whereArgs: [deletedId],
+      );
+
+      final entries = await DatabaseHelper.instance.getPriceRadarEntries(
+        diasVentana: 60,
+        referenceDate: refDate,
+      );
+
+      expect(entries.length, 2);
+
+      final cafe = entries.firstWhere((e) => e.gastoId == validId);
+      // $10.00 base * 1.16 shelfPriceTaxFactor = $11.60 por envase de 500g => $23.20/kg
+      expect(cafe.unitPriceUsd, closeTo(11.60, 0.01));
+      expect(cafe.measure?.kind, RadarUnitKind.mass);
+      expect(cafe.normalizedPriceUsd, closeTo(23.20, 0.02));
+      expect(cafe.comercio, 'Farmatodo');
+
+      final harina = entries.firstWhere((e) => e.baseKey == 'harina pan');
+      expect(harina.unitPriceUsd, closeTo(1.50, 0.01));
+      expect(harina.ageDays, 10);
+
+      // Verificar getGastoById
+      final loaded = await DatabaseHelper.instance.getGastoById(validId);
+      expect(loaded, isNotNull);
+      expect(loaded!.items.length, 5);
+
+      final deletedLoaded = await DatabaseHelper.instance.getGastoById(deletedId);
+      expect(deletedLoaded, isNull);
+    });
+  });
+}

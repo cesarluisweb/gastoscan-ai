@@ -16,6 +16,7 @@ import '../../data/models/gemini_extraction_result.dart';
 import '../../data/models/item_gasto_model.dart';
 import '../../domain/finance/fiscal_reconciliation_helper.dart';
 import '../../domain/monetary/rate_market.dart';
+import '../../domain/radar/price_radar_engine.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/chat_provider.dart';
@@ -28,6 +29,7 @@ import '../../core/utils/uuid_generator.dart';
 import '../widgets/receipt_viewer_dialog.dart';
 import '../widgets/auth_modal_sheet.dart';
 import '../widgets/frequent_commerce_chips.dart';
+import 'price_radar_screen.dart';
 
 enum MetodoLiquidacionUsd {
   pagadoEnBsBcv,
@@ -4226,6 +4228,21 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                                   currentUsd: currentUsd,
                                   comercioActual: _comercioCtrl.text,
                                   referenceDate: _effectiveReferenceDate,
+                                  onTap: () {
+                                    final desc = item.descripcion.trim();
+                                    if (desc.isEmpty) return;
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => PriceRadarScreen(
+                                          showBackButton: true,
+                                          initialProductBaseKey:
+                                              PriceRadarEngine.extractBaseProductKey(desc),
+                                          initialQuery: desc,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
                             ],
                           ),
@@ -5146,6 +5163,7 @@ class _PriceComparisonLine extends StatelessWidget {
   final double currentUsd;
   final String comercioActual;
   final DateTime referenceDate;
+  final VoidCallback? onTap;
 
   const _PriceComparisonLine({
     super.key,
@@ -5154,6 +5172,7 @@ class _PriceComparisonLine extends StatelessWidget {
     required this.currentUsd,
     required this.comercioActual,
     required this.referenceDate,
+    this.onTap,
   });
 
   UnitPriceRef? _bestRecentPrice() {
@@ -5270,16 +5289,54 @@ class _PriceComparisonLine extends StatelessWidget {
     if (message == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 10, left: 4),
-      child: Text(
-        message,
-        key: ValueKey('price_comparison_$clientKey'),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: textColor,
-          fontSize: 11,
-          fontWeight: weight,
+      padding: const EdgeInsets.only(top: 10, left: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('price_comparison_tap_$clientKey'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    message,
+                    key: ValueKey('price_comparison_$clientKey'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 11,
+                      fontWeight: weight,
+                    ),
+                  ),
+                ),
+                if (onTap != null) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'Radar ›',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
