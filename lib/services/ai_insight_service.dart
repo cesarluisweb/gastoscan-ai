@@ -564,7 +564,7 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'price_diff',
           text:
-              'Pagaste **$pCaro** por **$prod** en **$comCaro**, un **$pct%** más que los **$pBarato** que te costó en **$comBarato**. Si lo repones allí la próxima vez, estiras el mes sin sacrificar calidad.',
+              'Pagaste **$pCaro** por **$prod** en **$comCaro**, un **$pct%** más que los **$pBarato** que te costó en **$comBarato**. ¿Vemos las fechas y el historial de ese producto?',
         );
       } else {
         final com = top['comercio']?.toString() ?? 'el mismo local';
@@ -574,7 +574,7 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'price_diff',
           text:
-              '**$prod** subió un **$pct%** en **$com** (pasó de **$pPrev** a **$pActual**). Vale la pena comparar su precio en otro comercio antes de tu próxima compra.',
+              '**$prod** subió un **$pct%** en **$com** (pasó de **$pPrev** a **$pActual**). ¿Vemos cuándo subió y en qué otro local sale mejor?',
         );
       }
     }
@@ -604,8 +604,8 @@ class AiInsightService {
         final fSpent = CurrencyFormatter.formatAmount(catSpent, monedaPresupuesto);
         final fBudget = CurrencyFormatter.formatAmount(catBudget, monedaPresupuesto);
         final msg = highestRatio > 1.0
-            ? 'En **$alertCat** superaste el tope que asignaste (**$fSpent** de **$fBudget**). Revisa si puedes compensar ese desfase moderando otra categoría esta semana.'
-            : 'Atención en **$alertCat**: ya usaste el **$pct%** de su presupuesto asignado (**$fSpent** de **$fBudget**). Aún estás a tiempo de ajustar el ritmo antes de cerrar el mes.';
+            ? 'En **$alertCat** superaste el tope que asignaste (**$fSpent** de **$fBudget**). ¿Vemos qué compras impulsaron ese desfase?'
+            : 'Atención en **$alertCat**: ya usaste el **$pct%** de su presupuesto asignado (**$fSpent** de **$fBudget**). ¿Revisamos qué compras pesan más allí?';
         return AiDashboardInsight(
           source: 'category_budget',
           text: msg,
@@ -624,7 +624,7 @@ class AiInsightService {
       return AiDashboardInsight(
         source: 'ant_expenses',
         text:
-            'Llevas **$cant compras pequeñas** menores a **\$ 10,00** que ya suman **$totalStr** (**$pct%** de tu gasto mensual)$comExtra. Agrupar esas compras puntuales suele evitar fugas invisibles.',
+            'Llevas **$cant compras pequeñas** menores a **\$ 10,00** que ya suman **$totalStr** (**$pct%** de tu gasto mensual)$comExtra. ¿Revisamos cuáles se repiten más este mes?',
       );
     }
 
@@ -642,7 +642,7 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'prev_month',
           text:
-              '¡Buen ritmo en **$cat**! A esta altura del mes llevas un **$pct%** menos que en $prevName (**$curStr** frente a **$prevStr**). Mantener ese control te dejará un margen extra real.',
+              '¡Buen ritmo en **$cat**! A esta altura del mes llevas un **$pct%** menos que en $prevName (**$curStr** frente a **$prevStr**). ¿Vemos qué cambios te ayudaron a bajar ese gasto?',
         );
       }
 
@@ -655,7 +655,7 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'prev_month',
           text:
-              'Tu gasto en **$cat** va un **$pct%** por encima de $prevName a esta misma fecha (**$curStr** frente a **$prevStr**). Vale la pena revisar si se debe a subidas de precios o compras adelantadas.',
+              'Tu gasto en **$cat** va un **$pct%** por encima de $prevName a esta misma fecha (**$curStr** frente a **$prevStr**). ¿Vemos si fue por precios más altos o más compras?',
         );
       }
 
@@ -664,13 +664,13 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'prev_month',
           text:
-              '¡Buen desempeño este mes! A esta fecha llevas un **${totalDelta.abs()}%** menos gastado que en $prevName. Ese margen a favor te ayuda a cerrar con mayor tranquilidad.',
+              '¡Buen desempeño este mes! A esta fecha llevas un **${totalDelta.abs()}%** menos gastado que en $prevName. ¿Vemos en qué categorías ahorraste más?',
         );
       } else if (totalDelta != null && totalDelta >= 20) {
         return AiDashboardInsight(
           source: 'prev_month',
           text:
-              'A esta altura del mes tu ritmo de gasto va un **$totalDelta%** más acelerado que en $prevName. Revisa en el chat qué categorías están impulsando esa diferencia.',
+              'A esta altura del mes tu ritmo de gasto va un **$totalDelta%** más acelerado que en $prevName. ¿Vemos qué categorías están empujando esa diferencia?',
         );
       }
     }
@@ -762,7 +762,7 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'alert',
           text:
-              'En $mesActualNombre superaste tu ${hasSavingsGoal ? "límite" : "presupuesto"} por **$formattedExceso**. Toca **Consultar** si quieres revisar qué compras impulsaron ese desfase.',
+              'En $mesActualNombre superaste tu ${hasSavingsGoal ? "límite" : "presupuesto"} por **$formattedExceso**. ¿Revisamos qué compras impulsaron ese desfase?',
         );
       } else if (periodoObservado != null &&
           (periodoObservado.esMesParcial || periodoObservado.esSinCobertura)) {
@@ -793,13 +793,13 @@ class AiInsightService {
         return AiDashboardInsight(
           source: 'alert',
           text:
-              'Superaste tu límite por **$formattedExceso**. Tu meta de ahorro de **$formattedMeta** está comprometida; pausa compras no esenciales o consulta en el chat dónde recortar.',
+              'Superaste tu límite por **$formattedExceso**. Tu meta de ahorro de **$formattedMeta** está comprometida. ¿Vemos en qué categorías puedes ajustar?',
         );
       } else {
         return AiDashboardInsight(
           source: 'alert',
           text:
-              'Superaste tu presupuesto por **$formattedExceso**. Te sugiero pausar gastos no esenciales esta semana y revisar en el chat tus categorías con mayor desvío.',
+              'Superaste tu presupuesto por **$formattedExceso**. ¿Vemos qué categorías tienen mayor desvío esta semana?',
         );
       }
     }
@@ -833,7 +833,7 @@ class AiInsightService {
           return AiDashboardInsight(
             source: 'alert',
             text:
-                'A tu ritmo actual proyectas cerrar en **$formattedProy**, lo que comprometería tu meta de **$formattedMeta**. Modera tus compras no esenciales los próximos días.',
+                'A tu ritmo actual proyectas cerrar en **$formattedProy**, lo que comprometería tu meta de **$formattedMeta**. ¿Revisamos dónde moderar el gasto esta semana?',
           );
         }
       }

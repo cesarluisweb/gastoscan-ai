@@ -392,6 +392,7 @@ void main() {
       expect(find.textContaining('Pagaste \$ 4,50 por Café Molido en Farmatodo'), findsOneWidget);
       expect(find.textContaining('25%'), findsOneWidget);
       expect(find.textContaining('Unicasa'), findsOneWidget);
+      expect(find.textContaining('¿Vemos las fechas y el historial de ese producto?'), findsOneWidget);
       expect(find.textContaining('**'), findsNothing);
     });
 
@@ -462,8 +463,73 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Atención en Alimentación: ya usaste el 85%'), findsOneWidget);
+      expect(find.textContaining('¿Revisamos qué compras pesan más allí?'), findsOneWidget);
       expect(find.textContaining('Puedes gastar hasta'), findsNothing);
       expect(find.textContaining('**'), findsNothing);
+    });
+
+    testWidgets('closes ant expenses and prev month local insights with data-specific questions without forcing them on welcome/curated tips', (tester) async {
+      final gasto = GastoModel(
+        id: 1,
+        uuid: 'uuid-ant',
+        fecha: '2026-11-12',
+        comercio: 'Kiosco',
+        moneda: 'USD',
+        totalOriginal: 400,
+        totalUsd: 400,
+        categoria: 'Otros',
+        creadoEn: '2026-11-12T10:00:00',
+      );
+
+      final antInsight = AiInsightService.resolveInsight(
+        gastos: [gasto],
+        presupuestoGeneral: 300.0,
+        totalesPorCategoria: const {'Otros': 18.0},
+        totalGastadoMes: 18.0,
+        currentDate: DateTime(2026, 11, 12),
+        mes: 11,
+        anio: 2026,
+        hiddenSignals: const AiHiddenSignals(
+          antExpenses: {
+            'cantidad_compras': 5,
+            'total_usd': 18.0,
+            'porcentaje_del_mes': 24,
+            'comercio_mas_repetido': 'Kiosco',
+          },
+        ),
+      );
+      expect(antInsight.source, 'ant_expenses');
+      expect(antInsight.text.trim().endsWith('?'), isTrue);
+
+      final prevMonthInsight = AiInsightService.resolveInsight(
+        gastos: [gasto],
+        presupuestoGeneral: 300.0,
+        totalesPorCategoria: const {'Alimentación': 90.0},
+        totalGastadoMes: 90.0,
+        currentDate: DateTime(2026, 11, 12),
+        mes: 11,
+        anio: 2026,
+        hiddenSignals: const AiHiddenSignals(
+          prevMonthComparison: {
+            'mes_anterior': 'octubre',
+            'variacion_total_pct': 25,
+          },
+        ),
+      );
+      expect(prevMonthInsight.source, 'prev_month');
+      expect(prevMonthInsight.text.trim().endsWith('?'), isTrue);
+
+      final welcomeInsight = AiInsightService.resolveInsight(
+        gastos: const [],
+        presupuestoGeneral: 0.0,
+        totalesPorCategoria: const {},
+        totalGastadoMes: 0.0,
+        currentDate: DateTime(2026, 11, 12),
+        mes: 11,
+        anio: 2026,
+      );
+      expect(welcomeInsight.source, 'welcome');
+      expect(welcomeInsight.text.trim().endsWith('?'), isFalse);
     });
   });
 }

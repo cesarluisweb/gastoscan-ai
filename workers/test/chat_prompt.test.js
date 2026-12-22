@@ -45,7 +45,7 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /2026-11-21/);
   });
 
-  test("modo insight_inicio conserva su contrato JSON estricto y regla de disciplina sutil", () => {
+  test("modo insight_inicio conserva su contrato JSON estricto, disciplina sutil y pregunta de cierre ligada al dato", () => {
     const prompt = buildChatSystemPrompt({
       modo: "insight_inicio",
       contextData: { fecha_hoy: "2026-11-21", cantidad_compras_mes: 5 },
@@ -55,6 +55,8 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
 
     assert.equal(prompt.includes("REGLAS DE CONTEXTO TEMPORAL Y SEÑALES"), false);
     assert.match(prompt, /Disciplina sutil/);
+    assert.match(prompt, /Pregunta de cierre para consultar/);
+    assert.match(prompt, /preguntas genéricas de plantilla/);
     assert.match(prompt, /campo único "consejo"/);
   });
 
