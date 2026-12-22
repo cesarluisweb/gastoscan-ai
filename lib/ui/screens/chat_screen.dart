@@ -1241,7 +1241,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               InkWell(
                 key: const Key('chat_ai12_undo_btn'),
                 onTap: () {
-                  messenger?.hideCurrentSnackBar();
+                  messenger.hideCurrentSnackBar();
                   onUndo();
                 },
                 borderRadius: BorderRadius.circular(6),
