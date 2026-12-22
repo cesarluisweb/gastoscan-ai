@@ -1,4 +1,6 @@
 import '../datasources/local/database_helper.dart';
+import '../../domain/backup/backup_format.dart';
+import '../../domain/backup/backup_restore_plan.dart';
 import '../models/gasto_model.dart';
 import '../models/item_gasto_model.dart';
 import '../models/presupuesto_remoto_model.dart';
@@ -241,6 +243,36 @@ class GastoRepository {
 
   Future<int> repararFirestoreIdsSincronizados() {
     return _dbHelper.repararFirestoreIdsSincronizados();
+  }
+
+  Future<BackupDocument> exportarSnapshotRespaldo({
+    bool includeOcrText = true,
+    bool includePhotos = true,
+  }) {
+    return _dbHelper.exportarSnapshotRespaldo(
+      includeOcrText: includeOcrText,
+      includePhotos: includePhotos,
+    );
+  }
+
+  Future<BackupLocalState> leerEstadoLocalParaRespaldo({
+    bool Function(String path)? photoExists,
+  }) {
+    return _dbHelper.leerEstadoLocalParaRespaldo(photoExists: photoExists);
+  }
+
+  Future<BackupRestoreResult> importarRespaldo(
+    BackupDocument document, {
+    bool reviveDeletedLocal = false,
+    Map<String, String> restoredPhotoPathsByUuid = const {},
+    bool Function(String path)? photoExists,
+  }) {
+    return _dbHelper.importarRespaldo(
+      document,
+      reviveDeletedLocal: reviveDeletedLocal,
+      restoredPhotoPathsByUuid: restoredPhotoPathsByUuid,
+      photoExists: photoExists,
+    );
   }
 
   Future<void> reemplazarDatosLocales({

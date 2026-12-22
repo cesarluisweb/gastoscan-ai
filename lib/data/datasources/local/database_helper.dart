@@ -7,6 +7,8 @@ import '../../models/presupuesto_remoto_model.dart';
 import '../../models/shopping_item_model.dart';
 import '../../models/categoria_model.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../domain/backup/backup_format.dart';
+import '../../../domain/backup/backup_restore_plan.dart';
 import '../../../domain/monetary/rate_market.dart';
 import '../../../domain/monetary/resumen_lente_monetario.dart';
 
@@ -2774,6 +2776,562 @@ class DatabaseHelper {
     await db.transaction((txn) async {
       await txn.delete('habito_dias');
       await txn.delete('habito_meta');
+    });
+  }
+
+  /// Exporta un snapshot coherente de todas las tablas respaldables en una única
+  /// transacción de lectura SQLite (`BACKUP-01`).
+  /// Nunca incluye `id`, `synced`, `firestore_id`, `eliminado_en`, `scan_queue` ni `gastos_fts`.
+  Future<BackupDocument> exportarSnapshotRespaldo({
+    bool includeOcrText = true,
+    bool includePhotos = true,
+  }) async {
+    final db = await instance.database;
+    return await db.transaction((txn) async {
+      final versionRows = await txn.rawQuery('PRAGMA user_version');
+      final esquemaSqlite = versionRows.isNotEmpty
+          ? (versionRows.first.values.first as num?)?.toInt() ?? 20
+          : 20;
+
+      // 1. Gastos activos e ítems
+      final gastoRows = await txn.query(
+        'gastos',
+        where: 'eliminado_en IS NULL',
+        orderBy: 'fecha ASC, id ASC',
+      );
+      final idToUuid = <int, String>{};
+      for (final row in gastoRows) {
+        final id = (row['id'] as num?)?.toInt();
+        final uuid = row['uuid']?.toString().trim() ?? '';
+        if (id != null && uuid.isNotEmpty) {
+          idToUuid[id] = uuid;
+        }
+      }
+
+      final itemRows = await txn.query('items_gasto', orderBy: 'id ASC');
+      final itemsByGastoId = <int, List<BackupItemGasto>>{};
+      for (final row in itemRows) {
+        final gastoId = (row['gasto_id'] as num?)?.toInt();
+        if (gastoId == null || !idToUuid.containsKey(gastoId)) continue;
+        itemsByGastoId.putIfAbsent(gastoId, () => []).add(
+              BackupItemGasto(
+                descripcion: row['descripcion']?.toString() ?? '',
+                cantidad: (row['cantidad'] as num?)?.toDouble() ?? 1.0,
+                precioUnitario: (row['precio_unitario'] as num?)?.toInt() ?? 0,
+                total: (row['total'] as num?)?.toInt() ?? 0,
+                categoria: AppConstants.normalizarCategoria(row['categoria']?.toString()),
+              ),
+            );
+      }
+
+      final gastos = <BackupGasto>[];
+      for (final row in gastoRows) {
+        final id = (row['id'] as num?)?.toInt();
+        final uuid = row['uuid']?.toString().trim() ?? '';
+        if (id == null || uuid.isEmpty) continue;
+        final rawPhoto = row['ruta_foto_local']?.toString().trim();
+        final sourcePhoto =
+            (includePhotos && rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : null;
+        final rawOcr = row['ocr_text']?.toString();
+        final ocrText =
+            (includeOcrText && rawOcr != null && rawOcr.isNotEmpty) ? rawOcr : null;
+
+        gastos.add(
+          BackupGasto(
+            uuid: uuid,
+            fecha: row['fecha']?.toString() ?? '',
+            comercio: row['comercio']?.toString() ?? '',
+            moneda: BackupLimits.normalizeMoneda(row['moneda']?.toString()) ?? 'USD',
+            totalOriginal: (row['total_original'] as num?)?.toInt() ?? 0,
+            totalUsd: (row['total_usd'] as num?)?.toInt() ?? 0,
+            totalUsdt: (row['total_usdt'] as num?)?.toInt(),
+            totalEur: (row['total_eur'] as num?)?.toInt(),
+            tasaCambio: (row['tasa_cambio'] as num?)?.toDouble() ?? 1.0,
+            tasaUsdt: (row['tasa_usdt'] as num?)?.toDouble(),
+            tasaEur: (row['tasa_eur'] as num?)?.toDouble(),
+            fuenteTasaCambio: row['fuente_tasa_cambio']?.toString(),
+            fechaTasaCambio: row['fecha_tasa_cambio']?.toString(),
+            categoria: AppConstants.normalizarCategoria(row['categoria']?.toString()),
+            creadoEn: row['creado_en']?.toString() ?? '',
+            actualizadoEn: row['actualizado_en']?.toString(),
+            ocrText: ocrText,
+            localSourcePhotoPath: sourcePhoto,
+            items: itemsByGastoId[id] ?? const [],
+          ),
+        );
+      }
+
+      // 2. Categorías
+      final catRows = await txn.query('categorias', orderBy: 'id ASC');
+      final categorias = <BackupCategoria>[];
+      final seenCats = <String>{};
+      for (final row in catRows) {
+        final norm = AppConstants.normalizarCategoria(row['nombre']?.toString());
+        if (seenCats.add(norm)) {
+          categorias.add(
+            BackupCategoria(
+              nombre: norm,
+              presupuestoMensual: (row['presupuesto_mensual'] as num?)?.toDouble() ?? 0.0,
+            ),
+          );
+        }
+      }
+
+      // 3. Presupuestos mensuales + categorías agrupados por (anio, mes)
+      final presRows = await txn.query(
+        'presupuestos_mensuales',
+        orderBy: 'anio ASC, mes ASC',
+      );
+      final presCatRows = await txn.query(
+        'presupuestos_categorias_mensuales',
+        orderBy: 'anio ASC, mes ASC, categoria ASC',
+      );
+      final catsByMonth = <String, Map<String, double>>{};
+      final monedaCatByMonth = <String, String>{};
+      for (final row in presCatRows) {
+        final anio = (row['anio'] as num?)?.toInt();
+        final mes = (row['mes'] as num?)?.toInt();
+        if (anio == null || mes == null) continue;
+        final key = '$anio-${mes.toString().padLeft(2, '0')}';
+        final cat = AppConstants.normalizarCategoria(row['categoria']?.toString());
+        final monto = (row['presupuesto'] as num?)?.toDouble() ?? 0.0;
+        final map = catsByMonth.putIfAbsent(key, () => {});
+        map[cat] = (map[cat] ?? 0.0) + monto;
+        monedaCatByMonth.putIfAbsent(
+          key,
+          () => BackupLimits.normalizeMoneda(row['moneda']?.toString()) ?? 'USD',
+        );
+      }
+
+      final presupuestos = <BackupPresupuestoMensual>[];
+      final exportedMonths = <String>{};
+      for (final row in presRows) {
+        final anio = (row['anio'] as num?)?.toInt();
+        final mes = (row['mes'] as num?)?.toInt();
+        if (anio == null || mes == null) continue;
+        final key = '$anio-${mes.toString().padLeft(2, '0')}';
+        exportedMonths.add(key);
+        presupuestos.add(
+          BackupPresupuestoMensual(
+            anio: anio,
+            mes: mes,
+            presupuestoGeneral: (row['presupuesto_general'] as num?)?.toDouble() ?? 0.0,
+            metaAhorro: (row['meta_ahorro'] as num?)?.toDouble() ?? 0.0,
+            moneda: BackupLimits.normalizeMoneda(row['moneda']?.toString()) ?? 'USD',
+            actualizadoEn: row['actualizado_en']?.toString(),
+            categorias: catsByMonth[key] ?? const {},
+          ),
+        );
+      }
+      for (final entry in catsByMonth.entries) {
+        if (exportedMonths.contains(entry.key)) continue;
+        final parts = entry.key.split('-');
+        final anio = int.parse(parts[0]);
+        final mes = int.parse(parts[1]);
+        presupuestos.add(
+          BackupPresupuestoMensual(
+            anio: anio,
+            mes: mes,
+            presupuestoGeneral: 0.0,
+            metaAhorro: 0.0,
+            moneda: monedaCatByMonth[entry.key] ?? 'USD',
+            categorias: entry.value,
+          ),
+        );
+      }
+
+      // 4. Lista de compras (con gasto_uuid en lugar de gasto_id)
+      final shopRows = await txn.query('shopping_items', orderBy: 'id ASC');
+      final shoppingItems = <BackupShoppingItem>[];
+      for (final row in shopRows) {
+        final gastoId = (row['gasto_id'] as num?)?.toInt();
+        shoppingItems.add(
+          BackupShoppingItem(
+            name: row['name']?.toString() ?? '',
+            isPurchased: (row['is_purchased'] as num?)?.toInt() ?? 0,
+            gastoUuid: gastoId != null ? idToUuid[gastoId] : null,
+            createdAt: row['created_at']?.toString() ?? '',
+          ),
+        );
+      }
+
+      // 5. Hábitos activos y metadatos
+      final habitoRows = await txn.query(
+        'habito_dias',
+        where: 'eliminado_en IS NULL',
+        orderBy: 'fecha ASC',
+      );
+      final habitoDias = <BackupHabitoDia>[];
+      for (final row in habitoRows) {
+        habitoDias.add(
+          BackupHabitoDia(
+            fecha: row['fecha']?.toString() ?? '',
+            sinGasto: (row['sin_gasto'] as num?)?.toInt() ?? 0,
+            recuperadoModo: row['recuperado_modo']?.toString(),
+            recuperadoEn: row['recuperado_en']?.toString(),
+            gastoUuid: row['gasto_uuid']?.toString(),
+            creadoEn: row['creado_en']?.toString() ?? '',
+            actualizadoEn: row['actualizado_en']?.toString() ?? '',
+          ),
+        );
+      }
+
+      final metaRows = await txn.query('habito_meta', orderBy: 'clave ASC');
+      final habitoMeta = <BackupHabitoMeta>[];
+      for (final row in metaRows) {
+        final clave = row['clave']?.toString() ?? '';
+        if (!BackupLimits.validHabitoMetaClaves.contains(clave)) continue;
+        habitoMeta.add(
+          BackupHabitoMeta(
+            clave: clave,
+            valor: row['valor']?.toString() ?? '',
+            actualizadoEn: row['actualizado_en']?.toString() ?? '',
+          ),
+        );
+      }
+
+      return BackupDocument(
+        esquemaSqlite: esquemaSqlite,
+        gastos: gastos,
+        categorias: categorias,
+        presupuestos: presupuestos,
+        shoppingItems: shoppingItems,
+        habitoDias: habitoDias,
+        habitoMeta: habitoMeta,
+      );
+    });
+  }
+
+  Future<BackupLocalState> _leerEstadoLocalEnTxn(
+    Transaction txn, {
+    bool Function(String path)? photoExists,
+  }) async {
+    final activeGastoIdByUuid = <String, int>{};
+    final activeGastoUuidsWithoutPhoto = <String>{};
+    final deletedGastoIdByUuid = <String, int>{};
+
+    final gastoRows = await txn.query(
+      'gastos',
+      columns: ['id', 'uuid', 'ruta_foto_local', 'eliminado_en'],
+    );
+    for (final row in gastoRows) {
+      final id = (row['id'] as num?)?.toInt();
+      final uuid = row['uuid']?.toString().trim() ?? '';
+      if (id == null || uuid.isEmpty) continue;
+      final eliminado = row['eliminado_en']?.toString().trim();
+      if (eliminado != null && eliminado.isNotEmpty) {
+        deletedGastoIdByUuid[uuid] = id;
+      } else {
+        activeGastoIdByUuid[uuid] = id;
+        final rawPhoto = row['ruta_foto_local']?.toString().trim();
+        final hasValidPhoto = rawPhoto != null &&
+            rawPhoto.isNotEmpty &&
+            (photoExists == null || photoExists(rawPhoto));
+        if (!hasValidPhoto) {
+          activeGastoUuidsWithoutPhoto.add(uuid);
+        }
+      }
+    }
+
+    final existingBudgetMonths = <String>{};
+    final presMonths = await txn.query('presupuestos_mensuales', columns: ['anio', 'mes']);
+    for (final row in presMonths) {
+      final anio = (row['anio'] as num?)?.toInt();
+      final mes = (row['mes'] as num?)?.toInt();
+      if (anio != null && mes != null) {
+        existingBudgetMonths.add('$anio-${mes.toString().padLeft(2, '0')}');
+      }
+    }
+    final presCatMonths = await txn.query(
+      'presupuestos_categorias_mensuales',
+      columns: ['anio', 'mes'],
+      distinct: true,
+    );
+    for (final row in presCatMonths) {
+      final anio = (row['anio'] as num?)?.toInt();
+      final mes = (row['mes'] as num?)?.toInt();
+      if (anio != null && mes != null) {
+        existingBudgetMonths.add('$anio-${mes.toString().padLeft(2, '0')}');
+      }
+    }
+
+    final existingCategorias = <String>{};
+    final catRows = await txn.query('categorias', columns: ['nombre']);
+    for (final row in catRows) {
+      final nombre = row['nombre']?.toString().trim();
+      if (nombre != null && nombre.isNotEmpty) {
+        existingCategorias.add(AppConstants.normalizarCategoria(nombre));
+      }
+    }
+
+    final existingShoppingKeys = <String>{};
+    final shopRows = await txn.query('shopping_items', columns: ['name', 'created_at']);
+    for (final row in shopRows) {
+      final name = (row['name']?.toString() ?? '').trim().toLowerCase();
+      final createdAt = (row['created_at']?.toString() ?? '').trim();
+      existingShoppingKeys.add('$name|$createdAt');
+    }
+
+    final existingHabitoFechas = <String>{};
+    final habRows = await txn.query('habito_dias', columns: ['fecha']);
+    for (final row in habRows) {
+      final fecha = row['fecha']?.toString().trim();
+      if (fecha != null && fecha.isNotEmpty) {
+        existingHabitoFechas.add(fecha);
+      }
+    }
+
+    final existingHabitoMetaClaves = <String>{};
+    final metaRows = await txn.query('habito_meta', columns: ['clave']);
+    for (final row in metaRows) {
+      final clave = row['clave']?.toString().trim();
+      if (clave != null && clave.isNotEmpty) {
+        existingHabitoMetaClaves.add(clave);
+      }
+    }
+
+    return BackupLocalState(
+      activeGastoIdByUuid: activeGastoIdByUuid,
+      activeGastoUuidsWithoutPhoto: activeGastoUuidsWithoutPhoto,
+      deletedGastoIdByUuid: deletedGastoIdByUuid,
+      existingBudgetMonths: existingBudgetMonths,
+      existingCategorias: existingCategorias,
+      existingShoppingKeys: existingShoppingKeys,
+      existingHabitoFechas: existingHabitoFechas,
+      existingHabitoMetaClaves: existingHabitoMetaClaves,
+    );
+  }
+
+  /// Lee el estado actual de claves locales para calcular la vista previa del respaldo.
+  Future<BackupLocalState> leerEstadoLocalParaRespaldo({
+    bool Function(String path)? photoExists,
+  }) async {
+    final db = await instance.database;
+    return await db.transaction(
+      (txn) => _leerEstadoLocalEnTxn(txn, photoExists: photoExists),
+    );
+  }
+
+  /// Restaura un respaldo de forma aditiva, idempotente y atómica en una sola transacción.
+  /// Política de sincronización: toda fila restaurada entra con `synced = 0` y `firestore_id = NULL`.
+  Future<BackupRestoreResult> importarRespaldo(
+    BackupDocument document, {
+    bool reviveDeletedLocal = false,
+    Map<String, String> restoredPhotoPathsByUuid = const {},
+    bool Function(String path)? photoExists,
+  }) async {
+    final db = await instance.database;
+    return await db.transaction((txn) async {
+      final localState = await _leerEstadoLocalEnTxn(txn, photoExists: photoExists);
+      final plan = BackupRestorePlan.compute(
+        document: document,
+        localState: localState,
+        reviveDeletedLocal: reviveDeletedLocal,
+      );
+
+      final uuidToLocalId = <String, int>{...localState.activeGastoIdByUuid};
+      final registeredPhotos = <String, String>{};
+      int photosAttached = 0;
+
+      // 1. Insertar gastos nuevos (synced = 0, firestore_id = NULL)
+      for (final g in plan.gastosToInsert) {
+        final restoredPhoto = restoredPhotoPathsByUuid[g.uuid];
+        final newId = await txn.insert('gastos', {
+          'uuid': g.uuid,
+          'fecha': g.fecha,
+          'comercio': g.comercio,
+          'moneda': g.moneda,
+          'total_original': g.totalOriginal,
+          'total_usd': g.totalUsd,
+          'total_usdt': g.totalUsdt,
+          'total_eur': g.totalEur,
+          'tasa_cambio': g.tasaCambio,
+          'tasa_usdt': g.tasaUsdt,
+          'tasa_eur': g.tasaEur,
+          'fuente_tasa_cambio': g.fuenteTasaCambio,
+          'fecha_tasa_cambio': g.fechaTasaCambio,
+          'categoria': g.categoria,
+          'ruta_foto_local': restoredPhoto,
+          'creado_en': g.creadoEn,
+          'actualizado_en': g.actualizadoEn,
+          'eliminado_en': null,
+          'firestore_id': null,
+          'synced': 0,
+          'ocr_text': g.ocrText,
+        });
+        uuidToLocalId[g.uuid] = newId;
+        if (restoredPhoto != null && restoredPhoto.isNotEmpty) {
+          registeredPhotos[g.uuid] = restoredPhoto;
+          photosAttached++;
+        }
+
+        for (final item in g.items) {
+          final itemModel = ItemGastoModel(
+            gastoId: newId,
+            descripcion: item.descripcion,
+            cantidad: item.cantidad,
+            precioUnitario: item.precioUnitario,
+            total: item.total,
+            categoria: item.categoria,
+          );
+          await txn.insert('items_gasto', _itemRow(itemModel, newId));
+        }
+
+        try {
+          await txn.insert('gastos_fts', {
+            'gasto_id': newId,
+            'comercio': g.comercio,
+            'ocr_text': g.ocrText ?? '',
+          });
+        } catch (_) {
+          debugPrint('DatabaseHelper: FTS5 no disponible al restaurar gasto ${g.uuid}');
+        }
+      }
+
+      // 2. Revivir gastos borrados localmente si el usuario lo autorizó explícitamente
+      for (final g in plan.gastosToRevive) {
+        final existingId = localState.deletedGastoIdByUuid[g.uuid];
+        if (existingId == null) continue;
+        final restoredPhoto = restoredPhotoPathsByUuid[g.uuid];
+        final updateValues = <String, dynamic>{
+          'eliminado_en': null,
+          'synced': 0,
+        };
+        if (restoredPhoto != null && restoredPhoto.isNotEmpty) {
+          updateValues['ruta_foto_local'] = restoredPhoto;
+          registeredPhotos[g.uuid] = restoredPhoto;
+          photosAttached++;
+        }
+        await txn.update(
+          'gastos',
+          updateValues,
+          where: 'id = ?',
+          whereArgs: [existingId],
+        );
+        uuidToLocalId[g.uuid] = existingId;
+        try {
+          await txn.delete('gastos_fts', where: 'gasto_id = ?', whereArgs: [existingId]);
+          await txn.insert('gastos_fts', {
+            'gasto_id': existingId,
+            'comercio': g.comercio,
+            'ocr_text': g.ocrText ?? '',
+          });
+        } catch (_) {
+          debugPrint('DatabaseHelper: FTS5 no disponible al revivir gasto ${g.uuid}');
+        }
+      }
+
+      // 3. Completar fotos faltantes en gastos activos sin tocar synced ni actualizado_en
+      for (final g in plan.photoBackfillsForActiveGastos) {
+        final existingId = localState.activeGastoIdByUuid[g.uuid];
+        final restoredPhoto = restoredPhotoPathsByUuid[g.uuid];
+        if (existingId == null || restoredPhoto == null || restoredPhoto.isEmpty) continue;
+        await txn.update(
+          'gastos',
+          {'ruta_foto_local': restoredPhoto},
+          where: 'id = ? AND eliminado_en IS NULL',
+          whereArgs: [existingId],
+        );
+        registeredPhotos[g.uuid] = restoredPhoto;
+        photosAttached++;
+      }
+
+      // 4. Presupuestos (solo meses completamente ausentes en ambas tablas locales)
+      for (final p in plan.presupuestosToInsert) {
+        await txn.insert('presupuestos_mensuales', {
+          'anio': p.anio,
+          'mes': p.mes,
+          'presupuesto_general': p.presupuestoGeneral,
+          'meta_ahorro': p.metaAhorro,
+          'moneda': p.moneda,
+          'actualizado_en': p.actualizadoEn,
+        });
+        for (final entry in p.categorias.entries) {
+          await txn.insert('presupuestos_categorias_mensuales', {
+            'anio': p.anio,
+            'mes': p.mes,
+            'categoria': entry.key,
+            'presupuesto': entry.value,
+            'moneda': p.moneda,
+          });
+        }
+      }
+
+      // 5. Categorías faltantes (nunca replace sobre existentes)
+      int categoriasInserted = 0;
+      for (final c in plan.categoriasToInsert) {
+        final insertedId = await txn.insert(
+          'categorias',
+          {
+            'nombre': c.nombre,
+            'presupuesto_mensual': c.presupuestoMensual,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        if (insertedId > 0) categoriasInserted++;
+      }
+
+      // 6. Lista de compras (remapeo gasto_uuid -> id)
+      for (final s in plan.shoppingItemsToInsert) {
+        final mappedGastoId = s.gastoUuid != null ? uuidToLocalId[s.gastoUuid!] : null;
+        await txn.insert('shopping_items', {
+          'name': s.name,
+          'is_purchased': s.isPurchased,
+          'gasto_id': mappedGastoId,
+          'created_at': s.createdAt,
+        });
+      }
+
+      // 7. Hábitos (synced = 0, sin pisar fechas/claves existentes)
+      int habitoDiasInserted = 0;
+      for (final h in plan.habitoDiasToInsert) {
+        final insertedId = await txn.insert(
+          'habito_dias',
+          {
+            'fecha': h.fecha,
+            'sin_gasto': h.sinGasto,
+            'recuperado_modo': h.recuperadoModo,
+            'recuperado_en': h.recuperadoEn,
+            'gasto_uuid': h.gastoUuid,
+            'creado_en': h.creadoEn,
+            'actualizado_en': h.actualizadoEn,
+            'eliminado_en': null,
+            'synced': 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        if (insertedId > 0) habitoDiasInserted++;
+      }
+
+      int habitoMetaInserted = 0;
+      for (final m in plan.habitoMetaToInsert) {
+        final insertedId = await txn.insert(
+          'habito_meta',
+          {
+            'clave': m.clave,
+            'valor': m.valor,
+            'actualizado_en': m.actualizadoEn,
+            'synced': 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        if (insertedId > 0) habitoMetaInserted++;
+      }
+
+      return BackupRestoreResult(
+        gastosInserted: plan.gastosToInsert.length,
+        gastosRevived: plan.gastosToRevive.length,
+        gastosSkippedActive: plan.gastosAlreadyActive.length,
+        gastosSkippedDeleted: plan.gastosDeletedLocal.length - plan.gastosToRevive.length,
+        photosAttached: photosAttached,
+        presupuestosInserted: plan.presupuestosToInsert.length,
+        presupuestosSkipped: plan.presupuestosSkippedExistingMonth.length,
+        categoriasInserted: categoriasInserted,
+        shoppingItemsInserted: plan.shoppingItemsToInsert.length,
+        habitoDiasInserted: habitoDiasInserted,
+        habitoMetaInserted: habitoMetaInserted,
+        registeredPhotoPathsByUuid: registeredPhotos,
+      );
     });
   }
 
