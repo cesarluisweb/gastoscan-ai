@@ -23,6 +23,7 @@ class SummaryCard extends StatelessWidget {
   final int? anio;
   final ValueChanged<String>? onMonedaChanged;
   final bool hideAmounts;
+  final bool isFirstTimeEmpty;
 
   const SummaryCard({
     Key? key,
@@ -42,6 +43,7 @@ class SummaryCard extends StatelessWidget {
     this.anio,
     this.onMonedaChanged,
     this.hideAmounts = false,
+    this.isFirstTimeEmpty = false,
   }) : super(key: key);
 
   double _convertBudgetToLens(double amount) {
@@ -198,16 +200,76 @@ class SummaryCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            Text(
-              '≈ ${formatSecundarioAmount(effectiveSpent)}',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+            if (isFirstTimeEmpty && tasaCambio > 1.0 && !hideAmounts)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      '≈ ${formatSecundarioAmount(effectiveSpent)}',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          key: const Key('summary_card_bcv_rate_pill'),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Text.rich(
+                            TextSpan(
+                              text: 'Tasa BCV hoy: ',
+                              style: const TextStyle(
+                                color: AppColors.textSpent,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: CurrencyFormatter.formatVes(tasaCambio),
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else
+              Text(
+                '≈ ${formatSecundarioAmount(effectiveSpent)}',
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
             const SizedBox(height: 16),
             InkWell(
               key: const Key('summary_card_set_budget_btn'),
@@ -215,17 +277,24 @@ class SummaryCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 13),
+                padding: EdgeInsets.symmetric(vertical: isFirstTimeEmpty ? 11 : 13),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFACC15), // Amarillo de acento
+                  color: isFirstTimeEmpty
+                      ? AppColors.background
+                      : const Color(0xFFFACC15), // Secundario en Día 0; acento amarillo normal
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFACC15).withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: isFirstTimeEmpty
+                      ? Border.all(color: const Color(0xFFD1D5DB))
+                      : null,
+                  boxShadow: isFirstTimeEmpty
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: const Color(0xFFFACC15).withValues(alpha: 0.25),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                 ),
                 child: const Center(
                   child: Text(

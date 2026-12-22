@@ -457,6 +457,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       onNavigateToChat: () => _openChat(fromIndex: 0),
       onNavigateToSearch: _openSearchFromAnywhere,
       onAddExpense: () => _showAddMenu(context),
+      onQuickPhotoExpense: () => _onQuickPhotoExpense(context),
+      onQuickVoiceExpense: () => _onQuickVoiceExpense(context),
+      onQuickManualExpense: () => _onQuickManualExpense(context),
     ),
     ExpenseHistoryScreen(
       key: _expenseHistoryKey,
@@ -535,12 +538,41 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
+  bool _fabHintDismissed = false;
+
+  void _dismissFabHint() {
+    if (!_fabHintDismissed && mounted) {
+      setState(() {
+        _fabHintDismissed = true;
+      });
+    }
+  }
+
   void _showAddMenu(BuildContext context) {
+    _dismissFabHint();
     _cancelReviewPromptTimer();
     MainScreen.showAddMenu(context);
   }
 
-  static void mostrarMenuAgregar(BuildContext context) {
+  void _onQuickPhotoExpense(BuildContext context) {
+    _dismissFabHint();
+    _cancelReviewPromptTimer();
+    escanearFacturaConCamara(context);
+  }
+
+  void _onQuickVoiceExpense(BuildContext context) {
+    _dismissFabHint();
+    _cancelReviewPromptTimer();
+    abrirDictadoVoz(context);
+  }
+
+  void _onQuickManualExpense(BuildContext context) {
+    _dismissFabHint();
+    _cancelReviewPromptTimer();
+    abrirFormularioManual(context);
+  }
+
+  static bool _bloquearSiHayReemplazoPendiente(BuildContext context) {
     final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
     if (gastoProvider.hasPendingReplaceBlock) {
       ScaffoldMessenger.of(context).clearSnackBars();
@@ -550,8 +582,54 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           backgroundColor: AppColors.warning,
         ),
       );
-      return;
+      return true;
     }
+    return false;
+  }
+
+  static void abrirFormularioManual(BuildContext context) {
+    if (_bloquearSiHayReemplazoPendiente(context)) return;
+    _abrirFormularioManual(context);
+  }
+
+  static Future<void> escanearFacturaConCamara(BuildContext context) async {
+    if (_bloquearSiHayReemplazoPendiente(context)) return;
+    try {
+      final scanner = DocumentScannerService();
+      final scannedPaths = await scanner.scanDocuments();
+      if (scannedPaths.isNotEmpty && context.mounted) {
+        final scanQueue = Provider.of<ScanQueueProvider>(context, listen: false);
+        if (scannedPaths.length == 1) {
+          await scanQueue.enqueue(scannedPaths.first);
+        } else {
+          await scanQueue.enqueueMultiple(scannedPaths);
+        }
+        HapticFeedback.mediumImpact();
+      }
+    } catch (e) {
+      debugPrint('Error al abrir cámara de facturas: $e');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No se pudo abrir la cámara. Intenta de nuevo.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
+
+  static void abrirDictadoVoz(BuildContext context) {
+    if (_bloquearSiHayReemplazoPendiente(context)) return;
+    VoiceExpenseSheet.show(
+      context,
+      onOpenManualExpense: () => _abrirFormularioManual(context),
+    );
+  }
+
+  static void mostrarMenuAgregar(BuildContext context) {
+    if (_bloquearSiHayReemplazoPendiente(context)) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -613,29 +691,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                       subtitle: 'Extrae los productos y precios',
                       onTap: () async {
                         Navigator.pop(ctx);
-                        try {
-                          final scanner = DocumentScannerService();
-                          final scannedPaths = await scanner.scanDocuments();
-                          if (scannedPaths.isNotEmpty && context.mounted) {
-                            final scanQueue = Provider.of<ScanQueueProvider>(context, listen: false);
-                            if (scannedPaths.length == 1) {
-                              await scanQueue.enqueue(scannedPaths.first);
-                            } else {
-                              await scanQueue.enqueueMultiple(scannedPaths);
-                            }
-                            HapticFeedback.mediumImpact();
-                          }
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).clearSnackBars();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('No se pudo abrir la cámara. Intenta de nuevo.'),
-                                backgroundColor: AppColors.error,
-                              ),
-                            );
-                          }
-                        }
+                        await escanearFacturaConCamara(context);
                       },
                     ),
                     _buildAddMenuDivider(),
@@ -773,10 +829,80 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildDayZeroFabHint() {
+    return Column(
+      key: const Key('main_fab_day_zero_hint'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.textPrimary,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 7,
+                height: 7,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryDark,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              SizedBox(width: 7),
+              Text(
+                'Toca + para tu primer gasto',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const CustomPaint(
+          size: Size(12, 6),
+          painter: _DownTrianglePainter(color: AppColors.textPrimary),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scanQueue = Provider.of<ScanQueueProvider>(context);
+    GastoProvider? gastoProvider;
+    try {
+      gastoProvider = Provider.of<GastoProvider>(context);
+    } on ProviderNotFoundException {
+      gastoProvider = null;
+    }
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final bool isDayZero = gastoProvider != null &&
+        !gastoProvider.isLoading &&
+        gastoProvider.gastos.isEmpty &&
+        gastoProvider.ultimoMesConGastos == null &&
+        scanQueue.readyItems.isEmpty &&
+        scanQueue.pendingItems.isEmpty &&
+        !scanQueue.isProcessing;
+    final bool showFabDayZeroHint =
+        isDayZero &&
+        !_fabHintDismissed &&
+        !_showingChat &&
+        _currentIndex == 0 &&
+        !isKeyboardOpen;
 
     return PopScope(
       canPop: false,
@@ -816,51 +942,64 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         SystemNavigator.pop();
       },
       child: Scaffold(
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
-              reverseDuration: const Duration(milliseconds: 130),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) {
-                final slideAnimation = Tween<Offset>(
-                  begin: const Offset(0.04, 0),
-                  end: Offset.zero,
-                ).animate(animation);
-                return FadeTransition(
-                  opacity: animation,
-                  child: SlideTransition(
-                    position: slideAnimation,
-                    child: child,
-                  ),
-                );
-              },
-              child: _showingChat
-                  ? KeyedSubtree(
-                      key: const ValueKey('main_chat_screen'),
-                      child: ChatScreen(
-                        showBackButton: true,
-                        onBack: _closeChat,
+        body: Stack(
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 150),
+                  reverseDuration: const Duration(milliseconds: 130),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    final slideAnimation = Tween<Offset>(
+                      begin: const Offset(0.04, 0),
+                      end: Offset.zero,
+                    ).animate(animation);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: slideAnimation,
+                        child: child,
                       ),
-                    )
-                  : KeyedSubtree(
-                      key: const ValueKey('main_tab_pages'),
-                      child: _FadeIndexedStack(
-                        index: _currentIndex,
-                        children: _pages,
-                      ),
-                    ),
+                    );
+                  },
+                  child: _showingChat
+                      ? KeyedSubtree(
+                          key: const ValueKey('main_chat_screen'),
+                          child: ChatScreen(
+                            showBackButton: true,
+                            onBack: _closeChat,
+                          ),
+                        )
+                      : KeyedSubtree(
+                          key: const ValueKey('main_tab_pages'),
+                          child: _FadeIndexedStack(
+                            index: _currentIndex,
+                            children: _pages,
+                          ),
+                        ),
+                ),
+              ),
             ),
-          ),
+            if (showFabDayZeroHint)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 22,
+                child: IgnorePointer(
+                  child: Center(child: _buildDayZeroFabHint()),
+                ),
+              ),
+          ],
         ),
         floatingActionButton: isKeyboardOpen
             ? null
             : FloatingActionButton(
                 onPressed: () => _showAddMenu(context),
-                backgroundColor: AppColors.primary,
-                elevation: 3,
+                backgroundColor: isDayZero ? AppColors.primaryDark : AppColors.primary,
+                elevation: isDayZero ? 4 : 3,
                 shape: const CircleBorder(),
                 child: const Icon(Icons.add, color: AppColors.textPrimary, size: 32),
               ),
@@ -971,5 +1110,29 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+}
+
+class _DownTrianglePainter extends CustomPainter {
+  final Color color;
+
+  const _DownTrianglePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DownTrianglePainter oldDelegate) {
+    return oldDelegate.color != color;
   }
 }

@@ -37,6 +37,9 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onNavigateToChat;
   final VoidCallback? onNavigateToSearch;
   final VoidCallback? onAddExpense;
+  final VoidCallback? onQuickPhotoExpense;
+  final VoidCallback? onQuickVoiceExpense;
+  final VoidCallback? onQuickManualExpense;
   final GeminiService? geminiService;
   final DatabaseHelper? dbHelper;
   final DateTime? currentDate;
@@ -49,6 +52,9 @@ class DashboardScreen extends StatefulWidget {
     this.onNavigateToChat,
     this.onNavigateToSearch,
     this.onAddExpense,
+    this.onQuickPhotoExpense,
+    this.onQuickVoiceExpense,
+    this.onQuickManualExpense,
     this.geminiService,
     this.dbHelper,
     this.currentDate,
@@ -358,6 +364,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final mesNombre = DateFormatter.getMonthName(gastoProvider.selectedMonth);
     final anio = gastoProvider.selectedYear;
     final DateTime effectiveNow = widget.currentDate ?? DateTime.now();
+    final bool isDayZero = !gastoProvider.isLoading &&
+        gastoProvider.gastos.isEmpty &&
+        gastoProvider.ultimoMesConGastos == null &&
+        scanQueue.readyItems.isEmpty &&
+        scanQueue.pendingItems.isEmpty &&
+        !scanQueue.isProcessing;
     final String todayIso = effectiveNow.toIso8601String().substring(0, 10);
     final String currentExpenseSignature = AiInsightService.buildExpenseSignature(
       year: gastoProvider.selectedYear,
@@ -864,8 +876,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               anio: gastoProvider.selectedYear,
               onMonedaChanged: (moneda) => settings.setMonedaPrincipal(moneda),
               hideAmounts: settings.modoPrivacidad,
+              isFirstTimeEmpty: isDayZero,
             ),
-            if (habitosProvider != null && habitosProvider.snapshot != null) ...[
+            if (habitosProvider != null &&
+                habitosProvider.snapshot != null &&
+                !(isDayZero && habitosProvider.snapshot!.rachaActual == 0)) ...[
               const SizedBox(height: 16),
               HabitStreakCard(
                 snapshot: habitosProvider.snapshot!,
@@ -958,6 +973,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ? gastoProvider.savingsSnapshot
                       : null,
                   hideAmounts: settings.modoPrivacidad,
+                  isFirstTimeEmpty: isDayZero,
                 ),
                 const SizedBox(height: 16),
                 if (gastoProvider.totalesPorCategoria.isNotEmpty ||
@@ -1040,7 +1056,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               )
             else if (gastoProvider.gastos.isEmpty && scanQueue.readyItems.isEmpty)
-              _buildEmptyState(gastoProvider)
+              _buildEmptyState(gastoProvider, isDayZero: isDayZero)
             else ...() {
               final List<Widget> cards = [];
 
@@ -1196,9 +1212,133 @@ class _DashboardScreenState extends State<DashboardScreen> {
 );
   }
 
-  Widget _buildEmptyState(GastoProvider gastoProvider) {
-    final now = DateTime.now();
+  Widget _buildDayZeroEmptyState() {
+    return Container(
+      key: const Key('dashboard_day_zero_empty_card'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Registra tu primera compra',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Elige cómo prefieres empezar o usa el botón "+" en cualquier momento:',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _buildDayZeroQuickAction(
+                  key: const Key('day_zero_quick_photo_btn'),
+                  icon: Icons.camera_alt_outlined,
+                  label: 'Con foto',
+                  onTap: widget.onQuickPhotoExpense ?? widget.onAddExpense,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildDayZeroQuickAction(
+                  key: const Key('day_zero_quick_voice_btn'),
+                  icon: Icons.mic_none_outlined,
+                  label: 'Por voz',
+                  onTap: widget.onQuickVoiceExpense ?? widget.onAddExpense,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildDayZeroQuickAction(
+                  key: const Key('day_zero_quick_manual_btn'),
+                  icon: Icons.edit_outlined,
+                  label: 'Escribir',
+                  onTap: widget.onQuickManualExpense ?? widget.onAddExpense,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDayZeroQuickAction({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    return Material(
+      color: AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.primaryDark),
+                ),
+                child: Icon(icon, size: 17, color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(GastoProvider gastoProvider, {bool isDayZero = false}) {
+    final now = widget.currentDate ?? DateTime.now();
     final isCurrentMonth = (now.year == gastoProvider.selectedYear && now.month == gastoProvider.selectedMonth);
+
+    if (isDayZero && isCurrentMonth) {
+      return _buildDayZeroEmptyState();
+    }
+
     final mesActualNombre = DateFormatter.getMonthName(now.month);
     final mesSeleccionadoNombre = DateFormatter.getMonthName(gastoProvider.selectedMonth);
 

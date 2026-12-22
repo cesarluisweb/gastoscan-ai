@@ -28,6 +28,7 @@ class AiInsightCard extends StatelessWidget {
   final SavingsHealthSnapshot? savingsSnapshot;
   final ValueChanged<AiDashboardInsight>? onConsultInsight;
   final bool hideAmounts;
+  final bool isFirstTimeEmpty;
 
   const AiInsightCard({
     Key? key,
@@ -49,6 +50,7 @@ class AiInsightCard extends StatelessWidget {
     this.savingsSnapshot,
     this.onConsultInsight,
     this.hideAmounts = false,
+    this.isFirstTimeEmpty = false,
   }) : super(key: key);
 
   AiDashboardInsight resolveDashboardInsight() {
@@ -68,6 +70,7 @@ class AiInsightCard extends StatelessWidget {
       hiddenSignals: hiddenSignals,
       periodoObservado: periodoObservado,
       savingsSnapshot: savingsSnapshot,
+      isFirstTimeEmpty: isFirstTimeEmpty,
     );
   }
 

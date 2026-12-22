@@ -695,6 +695,7 @@ class AiInsightService {
     AiHiddenSignals? hiddenSignals,
     PeriodoObservado? periodoObservado,
     SavingsHealthSnapshot? savingsSnapshot,
+    bool isFirstTimeEmpty = false,
   }) {
     final now = currentDate ?? DateTime.now();
     final targetYear = anio ?? now.year;
@@ -716,6 +717,17 @@ class AiInsightService {
 
     // 1. Caso: Sin gastos registrados en el mes
     if (gastos.isEmpty) {
+      if (isFirstTimeEmpty) {
+        return const AiDashboardInsight(
+          source: 'welcome',
+          text:
+              '**¡Bienvenido! Llevar tus gastos claros te tomará segundos:**\n'
+              '1. Toca **+** abajo para registrar con **foto, voz o texto**.\n'
+              '2. Yo calculo el cambio a **tasa BCV** y ordeno tus categorías.\n'
+              '3. Cuando quieras, fija arriba tu **presupuesto** para cuidar tu mes.',
+        );
+      }
+
       if (now.day <= 5 && presupuestoGeneral > 0 && isCurrentMonth) {
         return AiDashboardInsight(
           source: 'welcome',
