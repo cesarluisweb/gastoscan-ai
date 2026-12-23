@@ -49,7 +49,7 @@ describe('habitos-engine.js (Paridad 1:1 con HabitoEngine Flutter)', () => {
         assert.equal(snap2.estadoHoy.cumpliDia, true);
     });
 
-    it('3. Soft-delete conserva racha y habilita "Hoy no gaste nada"', () => {
+    it('3. Soft-delete no cuenta como compra ni infla la racha', () => {
         const snap = evaluarHabitos({
             gastos: [{
                 fecha: '2026-12-19',
@@ -60,7 +60,9 @@ describe('habitos-engine.js (Paridad 1:1 con HabitoEngine Flutter)', () => {
             freezeActivoDesdeIso: '2026-12-19',
             todayIso: '2026-12-19',
         });
-        assert.equal(snap.rachaActual, 1);
+        assert.equal(snap.estadoHoy.cumpliDia, false);
+        assert.equal(snap.estadoHoy.tieneGastoCreadoEseDia, false);
+        assert.equal(snap.rachaActual, 0);
         assert.equal(snap.puedeConfirmarSinGastoHoy, true);
     });
 

@@ -146,6 +146,9 @@ export function evaluarHabitos({
 
     for (const g of gastos) {
         if (!g) continue;
+        const isDeleted = Boolean(g.eliminado || (typeof g.eliminado_en === 'string' && g.eliminado_en.trim().length > 0));
+        if (isDeleted) continue;
+
         const creadoIso = parseCreadoEnToVetIso(g.creadoEn ?? g.creado_en);
         if (creadoIso && creadoIso <= hoyIsoNorm) {
             diasConGastoCreado.add(creadoIso);
@@ -153,14 +156,11 @@ export function evaluarHabitos({
             trackEarliestActive(creadoIso);
         }
 
-        const isDeleted = Boolean(g.eliminado || (typeof g.eliminado_en === 'string' && g.eliminado_en.trim().length > 0));
-        if (!isDeleted) {
-            const fechaParts = parseIsoDateParts(g.fecha);
-            if (fechaParts) {
-                const fechaIso = formatUtcMsToIso(fechaParts.utcMs);
-                if (fechaIso <= hoyIsoNorm) {
-                    diasConGastoActivoEnFecha.add(fechaIso);
-                }
+        const fechaParts = parseIsoDateParts(g.fecha);
+        if (fechaParts) {
+            const fechaIso = formatUtcMsToIso(fechaParts.utcMs);
+            if (fechaIso <= hoyIsoNorm) {
+                diasConGastoActivoEnFecha.add(fechaIso);
             }
         }
     }
