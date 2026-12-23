@@ -108,7 +108,7 @@ void main() {
       expect(snapRevocado.rachaActual, equals(1));
     });
 
-    test('3. Borrado logico (eliminado=true): conserva cumpliDia y racha pero habilita "Hoy no gaste nada"', () {
+    test('3. Borrado logico (eliminado=true): no cuenta como compra ni infla la racha', () {
       final snap = HabitoEngine.evaluar(
         gastos: const [
           HabitoGastoInput(
@@ -122,11 +122,11 @@ void main() {
         currentDate: DateTime(2026, 12, 19, 10, 0),
       );
 
-      expect(snap.estadoHoy.cumpliDia, isTrue);
-      expect(snap.estadoHoy.tieneGastoCreadoEseDia, isTrue);
+      expect(snap.estadoHoy.cumpliDia, isFalse);
+      expect(snap.estadoHoy.tieneGastoCreadoEseDia, isFalse);
       expect(snap.estadoHoy.tieneGastoActivoEnFecha, isFalse);
       expect(snap.puedeConfirmarSinGastoHoy, isTrue);
-      expect(snap.rachaActual, equals(1));
+      expect(snap.rachaActual, equals(0));
     });
 
     test('4. Freezes no retroactivos: muestra racha historica real con stock inicial 0 y sin consumir en huecos previos', () {

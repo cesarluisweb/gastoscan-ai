@@ -5,7 +5,7 @@ import 'habito_models.dart';
 ///
 /// Reglas clave:
 /// - `cumpliDia` deriva de `gastos.creado_en` (parseado con
-///   [PeriodoObservado.parseCreadoEnChronological], incluyendo soft-deletes),
+///   [PeriodoObservado.parseCreadoEnChronological], solo gastos activos),
 ///   confirmaciones `"sin gasto"` vigentes o recuperaciones por puesta al día.
 /// - `sinGastoConfirmado` es un hecho separado: exige que no exista ningún
 ///   gasto activo (`eliminado == false`) con `fecha == día`.
@@ -53,7 +53,9 @@ class HabitoEngine {
     }
 
     for (final g in gastos) {
-      // Hecho 1: día en que ocurrió la acción de registro (incluye eliminados)
+      if (g.eliminado) continue;
+
+      // Hecho 1: día en que ocurrió la acción de registro (solo gastos activos)
       final dtCreado = PeriodoObservado.parseCreadoEnChronological(g.creadoEn);
       if (dtCreado != null) {
         final diaCreado = DateTime(dtCreado.year, dtCreado.month, dtCreado.day);
@@ -65,11 +67,9 @@ class HabitoEngine {
       }
 
       // Hecho 2 (bloqueo/revocación de "Hoy no gasté nada"): solo gastos activos
-      if (!g.eliminado) {
-        final diaGasto = PeriodoObservado.parseFechaCalendario(g.fecha);
-        if (diaGasto != null && !diaGasto.isAfter(hoy)) {
-          diasConGastoActivoEnFecha.add(HabitoSnapshot.formatIsoDate(diaGasto));
-        }
+      final diaGasto = PeriodoObservado.parseFechaCalendario(g.fecha);
+      if (diaGasto != null && !diaGasto.isAfter(hoy)) {
+        diasConGastoActivoEnFecha.add(HabitoSnapshot.formatIsoDate(diaGasto));
       }
     }
 

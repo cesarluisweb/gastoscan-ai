@@ -17,7 +17,7 @@ Cuando un usuario recién instalaba **Rinde Más**, la pantalla de Inicio mostra
 | `lib/services/ai_insight_service.dart` | En `resolveInsight(..., isFirstTimeEmpty: true)`, devuelve un mensaje cálido de bienvenida en 3 pasos (foto/voz/texto, cambio BCV + categorías, presupuesto opcional). | `lib/services/ai_insight_service.dart:720-730` |
 | `lib/ui/widgets/ai_insight_card.dart` | Propaga `isFirstTimeEmpty` a `AiInsightService.resolveInsight` manteniendo intactos el botón de copiar (`ai_insight_card_copy_btn`) y `Consultar →` (`ai_insight_card_consultar_btn`). | `lib/ui/widgets/ai_insight_card.dart:51-75` |
 | `lib/ui/screens/dashboard_screen.dart` | Calcula `isDayZero`. Oculta `HabitStreakCard` cuando `isDayZero && rachaActual == 0`. En `Gastos recientes`, muestra la tarjeta `dashboard_day_zero_empty_card` con 3 accesos rápidos (`Con foto`, `Por voz`, `Escribir`) conectados a los flujos reales de `MainScreen`. | `lib/ui/screens/dashboard_screen.dart:367-373`, `881-891`, `1215-1335` |
-| `lib/ui/screens/main_screen.dart` | Extrae helpers reutilizables (`escanearFacturaConCamara`, `abrirDictadoVoz`, `abrirFormularioManual`), resalta el botón `+` con `AppColors.primaryDark` en Día 0 y muestra la etiqueta flotante `Toca + para tu primer gasto` (`Key('main_fab_day_zero_hint')`) encima del `+`, ocultándola al primer toque o al registrar el 1.er gasto. | `lib/ui/screens/main_screen.dart:548-634`, `832-996` |
+| `lib/ui/screens/main_screen.dart` | Extrae helpers reutilizables (`escanearFacturaConCamara`, `abrirDictadoVoz`, `abrirFormularioManual`), mantiene el botón `+` con su amarillo habitual (`AppColors.primary`) y muestra la etiqueta flotante `Toca + para tu primer gasto` (`Key('main_fab_day_zero_hint')`) encima del `+`, ocultándola al primer toque o al registrar el 1.er gasto. | `lib/ui/screens/main_screen.dart:548-634`, `832-1005` |
 | `test/widgets/dashboard_day_zero_ux_test.dart` | 6 pruebas unitarias y de widgets cubriendo `SummaryCard` en `360 dp`, `AiInsightService`, `AiInsightCard` (con copiar + `Consultar`), `DashboardScreen` (Día 0 vs. historial previo) y `MainScreen` (etiqueta flotante sobre `+`). | `test/widgets/dashboard_day_zero_ux_test.dart:1-380` |
 
 ## 3. Guía de Pruebas en Dispositivo Físico
@@ -39,7 +39,7 @@ Cuando un usuario recién instalaba **Rinde Más**, la pantalla de Inicio mostra
    - Muestra los 3 botones `Con foto`, `Por voz` y `Escribir`.
    - Tocar `Escribir` abre `ReviewExpenseScreen`; tocar `Por voz` abre `VoiceExpenseSheet`; tocar `Con foto` abre el escáner de cámara.
 7. Verificar sobre el botón central `+` (`lib/ui/screens/main_screen.dart:832-1005`):
-   - Se ve la etiqueta oscura `Toca + para tu primer gasto` apuntando al `+` amarillo intenso.
+   - El botón `+` conserva el mismo amarillo habitual (`AppColors.primary`) y encima se ve la etiqueta oscura `Toca + para tu primer gasto`.
    - Al tocar `+`, la etiqueta desaparece de inmediato y se abre el menú `¿Cómo quieres registrar el gasto?`.
 
 ### Caso 2: Transición automática tras el 1.er gasto

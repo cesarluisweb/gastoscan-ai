@@ -362,7 +362,7 @@ void main() {
 
       expect(find.byKey(const Key('main_fab_day_zero_hint')), findsOneWidget);
       final fab = tester.widget<FloatingActionButton>(find.byType(FloatingActionButton));
-      expect(fab.backgroundColor, equals(AppColors.primaryDark));
+      expect(fab.backgroundColor, equals(AppColors.primary));
 
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pump();

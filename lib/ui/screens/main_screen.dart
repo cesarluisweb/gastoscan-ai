@@ -998,8 +998,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             ? null
             : FloatingActionButton(
                 onPressed: () => _showAddMenu(context),
-                backgroundColor: isDayZero ? AppColors.primaryDark : AppColors.primary,
-                elevation: isDayZero ? 4 : 3,
+                backgroundColor: AppColors.primary,
+                elevation: 3,
                 shape: const CircleBorder(),
                 child: const Icon(Icons.add, color: AppColors.textPrimary, size: 32),
               ),
