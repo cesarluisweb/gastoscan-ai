@@ -364,6 +364,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final mesNombre = DateFormatter.getMonthName(gastoProvider.selectedMonth);
     final anio = gastoProvider.selectedYear;
     final DateTime effectiveNow = widget.currentDate ?? DateTime.now();
+    final bool isCurrentMonthView = effectiveNow.year == gastoProvider.selectedYear &&
+        effectiveNow.month == gastoProvider.selectedMonth;
     final bool isDayZero = !gastoProvider.isLoading &&
         gastoProvider.gastos.isEmpty &&
         gastoProvider.ultimoMesConGastos == null &&
@@ -1004,50 +1006,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ];
             }(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Gastos recientes',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (gastoProvider.gastos.length > 5 && widget.onNavigateToGastos != null)
-                    InkWell(
-                      onTap: widget.onNavigateToGastos,
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardLighter,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Ver todos',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                              ),
-                            ),
-                            SizedBox(width: 4),
-                            Icon(Icons.arrow_forward, size: 11, color: AppColors.textPrimary),
-                          ],
-                        ),
+            if (!(isDayZero && isCurrentMonthView))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Gastos recientes',
+                      style: TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                ],
+                    if (gastoProvider.gastos.length > 5 && widget.onNavigateToGastos != null)
+                      InkWell(
+                        onTap: widget.onNavigateToGastos,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.cardLighter,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Ver todos',
+                                style: TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(Icons.arrow_forward, size: 11, color: AppColors.textPrimary),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
             if (gastoProvider.isLoading)
               const Center(
                 child: Padding(

@@ -13,9 +13,9 @@
 | `domain/` | 21 | 6880 |
 | `providers/` | 6 | 3149 |
 | `services/` | 26 | 11603 |
-| `ui/` | 41 | 32517 |
+| `ui/` | 41 | 32520 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **121** | **62519** |
+| **Total** | **121** | **62522** |
 
 ## core/
 
@@ -129,7 +129,7 @@
 | `lib/ui/screens/chat_screen.dart` | 2286 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/csv_import_screen.dart` | 1250 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
-| `lib/ui/screens/dashboard_screen.dart` | 1540 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
+| `lib/ui/screens/dashboard_screen.dart` | 1543 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
 | `lib/ui/screens/expense_history_screen.dart` | 923 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 1139 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +2 |
 | `lib/ui/screens/more_screen.dart` | 2240 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |

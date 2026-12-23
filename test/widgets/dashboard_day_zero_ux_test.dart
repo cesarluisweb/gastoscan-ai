@@ -283,6 +283,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('habit_streak_card')), findsNothing);
+      expect(find.text('Gastos recientes'), findsNothing);
       expect(find.byKey(const Key('dashboard_day_zero_empty_card')), findsOneWidget);
       expect(find.byKey(const Key('ai_insight_card_copy_btn')), findsOneWidget);
       expect(find.byKey(const Key('ai_insight_card_consultar_btn')), findsOneWidget);
@@ -331,6 +332,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('habit_streak_card')), findsOneWidget);
+      expect(find.text('Gastos recientes'), findsOneWidget);
       expect(find.byKey(const Key('dashboard_day_zero_empty_card')), findsNothing);
       expect(find.text('Sin gastos este mes'), findsOneWidget);
     });
