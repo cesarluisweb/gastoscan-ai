@@ -214,6 +214,25 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         </button>
                         <button
                             type="button"
+                            id="btn-toggle-privacy"
+                            aria-pressed="false"
+                            title="Ocultar montos"
+                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
+                        >
+                            <svg id="icon-privacy-visible" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg id="icon-privacy-hidden" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                                <line x1="2" x2="22" y1="2" y2="22" />
+                            </svg>
+                            <span class="hidden sm:inline" id="btn-toggle-privacy-label">Ocultar</span>
+                        </button>
+                        <button
+                            type="button"
                             id="btn-toggle-customize-layout"
                             title="Reordenar u ocultar tarjetas del panel"
                             class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
@@ -1438,6 +1457,30 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         const labelMontoUsdEquiv = document.getElementById('label-monto-usd-equiv');
         const modalExpTotal = document.getElementById('modal-exp-total');
 
+        // Modo Privacidad (UX-22) persistido en localStorage
+        const PRIVACY_STORAGE_KEY = 'rindemas_privacy_mode_v1';
+        let isPrivacyMode = (() => {
+            try {
+                return localStorage.getItem(PRIVACY_STORAGE_KEY) === '1';
+            } catch (_) {
+                return false;
+            }
+        })();
+
+        const formatMaskedMoney = (currency = 'USD') => {
+            switch ((currency || 'USD').toUpperCase()) {
+                case 'VES':
+                    return 'Bs. ••••';
+                case 'EUR':
+                    return '€ ••••';
+                case 'USDT':
+                    return '•••• USDT';
+                case 'USD':
+                default:
+                    return '$ ••••';
+            }
+        };
+
         // Helpers de Formato Multimoneda (USD, VES, EUR, USDT)
         const formatMoney = (amount, currency = 'USD') => {
             const num = Number(amount || 0);
@@ -1454,6 +1497,48 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     return `$${formatted}`;
             }
         };
+
+        const formatMoneyView = (amount, currency = 'USD') => {
+            if (isPrivacyMode) return formatMaskedMoney(currency);
+            return formatMoney(amount, currency);
+        };
+
+        const updatePrivacyToggleUI = () => {
+            const btn = document.getElementById('btn-toggle-privacy');
+            const lbl = document.getElementById('btn-toggle-privacy-label');
+            const iconVisible = document.getElementById('icon-privacy-visible');
+            const iconHidden = document.getElementById('icon-privacy-hidden');
+            if (!btn) return;
+            btn.setAttribute('aria-pressed', isPrivacyMode ? 'true' : 'false');
+            btn.title = isPrivacyMode ? 'Mostrar montos' : 'Ocultar montos';
+            if (lbl) lbl.textContent = isPrivacyMode ? 'Mostrar' : 'Ocultar';
+            iconVisible?.classList.toggle('hidden', isPrivacyMode);
+            iconHidden?.classList.toggle('hidden', !isPrivacyMode);
+            btn.className = isPrivacyMode
+                ? 'inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 px-2.5 py-1.5 rounded-xl bg-[#FEF08A] border border-[#FACC15] hover:bg-[#FBF18F] transition-all cursor-pointer'
+                : 'inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer';
+        };
+
+        const setPrivacyMode = (active, { announce = false } = {}) => {
+            isPrivacyMode = Boolean(active);
+            try {
+                localStorage.setItem(PRIVACY_STORAGE_KEY, isPrivacyMode ? '1' : '0');
+            } catch (_) {}
+            updatePrivacyToggleUI();
+            if (currentUser) {
+                renderMetrics();
+                renderCategories();
+                renderBills(searchBills?.value || '');
+            }
+            if (announce && typeof showPanelToast === 'function') {
+                showPanelToast(isPrivacyMode ? 'Modo privacidad activado' : 'Montos visibles de nuevo');
+            }
+        };
+
+        updatePrivacyToggleUI();
+        document.getElementById('btn-toggle-privacy')?.addEventListener('click', () => {
+            setPrivacyMode(!isPrivacyMode, { announce: true });
+        });
 
         const getDocId = (year, month) => `${year}_${String(month).padStart(2, '0')}`;
 
@@ -1941,7 +2026,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             const spentPctOfLimit = (hasBudget && targetBudget > 0)
                 ? Math.round((effectiveSpent / targetBudget) * 100)
                 : 0;
-            cardSpentUsd.textContent = formatMoney(effectiveSpent, displayCurrency);
+            cardSpentUsd.textContent = formatMoneyView(effectiveSpent, displayCurrency);
             if (cardSpentPct) {
                 cardSpentPct.textContent = hasBudget && targetBudget > 0 ? `${spentPctOfLimit}%` : displayCurrency;
                 cardSpentPct.className = (hasBudget && spentPctOfLimit > 100)
@@ -1949,9 +2034,9 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     : "px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-bold text-slate-600 tabular-nums shrink-0";
             }
             if (displayCurrency === 'VES') {
-                cardSpentVes.textContent = sumUsd > 0 ? `≈ ${formatMoney(sumUsd, 'USD')} BCV` : 'Sin compras en divisas';
+                cardSpentVes.textContent = sumUsd > 0 ? `≈ ${formatMoneyView(sumUsd, 'USD')} BCV` : 'Sin compras en divisas';
             } else {
-                cardSpentVes.textContent = sumVes > 0 ? `≈ ${formatMoney(sumVes, 'VES')}` : 'Sin compras en bolívares';
+                cardSpentVes.textContent = sumVes > 0 ? `≈ ${formatMoneyView(sumVes, 'VES')}` : 'Sin compras en bolívares';
             }
 
             // Tarjeta 2: Disponible (cuánto queda libre del límite)
@@ -1959,16 +2044,18 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 const diff = targetBudget - effectiveSpent;
                 const remPct = targetBudget > 0 ? Math.max(0, Math.round((diff / targetBudget) * 100)) : 0;
                 if (diff >= 0) {
-                    cardRemainingAmount.textContent = formatMoney(diff, displayCurrency);
+                    cardRemainingAmount.textContent = formatMoneyView(diff, displayCurrency);
                     cardRemainingAmount.className = "text-xl font-extrabold text-emerald-700 tabular-nums";
                     if (cardRemainingPct) {
                         cardRemainingPct.textContent = `${remPct}%`;
                         cardRemainingPct.className = "text-[11px] font-bold text-emerald-700 tabular-nums shrink-0";
                     }
-                    cardRemainingBadge.textContent = `de ${formatMoney(targetBudget, displayCurrency)} límite`;
+                    cardRemainingBadge.textContent = `de ${formatMoneyView(targetBudget, displayCurrency)} límite`;
                     cardRemainingBadge.className = "block text-[11px] font-medium text-slate-500 mt-0.5 truncate";
                 } else {
-                    cardRemainingAmount.textContent = `-${formatMoney(Math.abs(diff), displayCurrency)}`;
+                    cardRemainingAmount.textContent = isPrivacyMode
+                        ? formatMoneyView(Math.abs(diff), displayCurrency)
+                        : `-${formatMoneyView(Math.abs(diff), displayCurrency)}`;
                     cardRemainingAmount.className = "text-xl font-extrabold text-rose-600 tabular-nums";
                     if (cardRemainingPct) {
                         cardRemainingPct.textContent = "0%";
@@ -1997,7 +2084,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     const rem = Math.max(0, targetBudget - effectiveSpent);
                     const diasCalculo = diasRestantes > 0 ? diasRestantes : 1;
                     const ritmo = rem / diasCalculo;
-                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoney(ritmo, displayCurrency);
+                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoneyView(ritmo, displayCurrency);
                     if (cardDailySub) cardDailySub.textContent = diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`;
                     if (cardDailyBadge) {
                         cardDailyBadge.classList.remove('hidden');
@@ -2014,7 +2101,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     }
                 } else {
                     const avgPerDayClosed = diasTotalesMes > 0 ? (effectiveSpent / diasTotalesMes) : 0;
-                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoney(avgPerDayClosed, displayCurrency);
+                    if (cardDailyAmount) cardDailyAmount.textContent = formatMoneyView(avgPerDayClosed, displayCurrency);
                     if (cardDailySub) cardDailySub.textContent = isPastMonth ? 'Promedio diario del mes' : 'Mes futuro';
                     if (cardDailyBadge) cardDailyBadge.classList.add('hidden');
                 }
@@ -2029,15 +2116,15 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             // Tarjeta 4: Meta de ahorro + Presupuesto total
             if (cardSavingsAmount) {
                 cardSavingsAmount.textContent = hasSavings
-                    ? formatMoney(health.metaAhorro, displayCurrency)
-                    : (hasBudget ? formatMoney(0, displayCurrency) : 'Sin meta');
+                    ? formatMoneyView(health.metaAhorro, displayCurrency)
+                    : (hasBudget ? formatMoneyView(0, displayCurrency) : 'Sin meta');
                 cardSavingsAmount.className = hasSavings
                     ? "text-xl font-extrabold text-slate-900 tabular-nums"
                     : "text-xl font-extrabold text-slate-400 tabular-nums";
             }
             if (cardBudgetTotalSub) {
                 cardBudgetTotalSub.textContent = hasBudget
-                    ? `Presupuesto total ${formatMoney(effectiveGeneralBudget, displayCurrency)}`
+                    ? `Presupuesto total ${formatMoneyView(effectiveGeneralBudget, displayCurrency)}`
                     : 'Configura en Presupuesto';
             }
             if (cardSavingsBadge) {
@@ -2063,7 +2150,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             const avg = currentGastos.length > 0 ? (effectiveSpent / currentGastos.length) : 0;
             if (cardBillsAverage) {
                 cardBillsAverage.textContent = currentGastos.length > 0
-                    ? `Promedio: ${formatMoney(avg, displayCurrency)}`
+                    ? `Promedio: ${formatMoneyView(avg, displayCurrency)}`
                     : 'Desglose de compras y productos';
             }
 
@@ -2082,12 +2169,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
                 if (progressTitleLabel) progressTitleLabel.textContent = "🔋 Presupuesto general";
                 if (batterySpentRatio) {
-                    batterySpentRatio.textContent = `${formatMoney(effectiveSpent, displayCurrency)} / ${formatMoney(targetBudget, displayCurrency)}`;
+                    batterySpentRatio.textContent = `${formatMoneyView(effectiveSpent, displayCurrency)} / ${formatMoneyView(targetBudget, displayCurrency)}`;
                 }
                 if (batterySavingsLabel) {
                     if (hasSavings) {
                         batterySavingsLabel.classList.remove('hidden');
-                        batterySavingsLabel.textContent = `▲ Ahorro ${formatMoney(health.metaAhorro, displayCurrency)}`;
+                        batterySavingsLabel.textContent = `▲ Ahorro ${formatMoneyView(health.metaAhorro, displayCurrency)}`;
                         batterySavingsLabel.className = isSavingsInvaded
                             ? "font-semibold text-rose-700"
                             : "font-semibold text-emerald-900";
@@ -2097,10 +2184,10 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 }
                 if (cardDailyPace) {
                     if (diffLimit >= 0) {
-                        cardDailyPace.textContent = `Te queda ${formatMoney(diffLimit, displayCurrency)} (${remPctLimit}%)`;
+                        cardDailyPace.textContent = `Te queda ${formatMoneyView(diffLimit, displayCurrency)} (${remPctLimit}%)`;
                         cardDailyPace.className = "font-semibold text-emerald-800 tabular-nums";
                     } else {
-                        cardDailyPace.textContent = `Superado por ${formatMoney(Math.abs(diffLimit), displayCurrency)}`;
+                        cardDailyPace.textContent = `Superado por ${formatMoneyView(Math.abs(diffLimit), displayCurrency)}`;
                         cardDailyPace.className = "font-semibold text-rose-700 tabular-nums";
                     }
                 }
@@ -2153,7 +2240,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 }
             } else {
                 if (progressTitleLabel) progressTitleLabel.textContent = "🔋 Presupuesto general";
-                if (batterySpentRatio) batterySpentRatio.textContent = `${formatMoney(effectiveSpent, displayCurrency)} · Sin límite`;
+                if (batterySpentRatio) batterySpentRatio.textContent = `${formatMoneyView(effectiveSpent, displayCurrency)} · Sin límite`;
                 if (batterySavingsLabel) batterySavingsLabel.classList.add('hidden');
                 if (cardDailyPace) {
                     cardDailyPace.textContent = "Define un presupuesto mensual";
@@ -2263,7 +2350,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             }
 
             if (dailyEvolutionSubtitle) dailyEvolutionSubtitle.textContent = sub;
-            const defaultReadout = `Día ${maxDia}: ${formatMoney(gastoActual, displayCurrency)}`;
+            const defaultReadout = `Día ${maxDia}: ${formatMoneyView(gastoActual, displayCurrency)}`;
             if (dailyEvolutionReadout) dailyEvolutionReadout.textContent = defaultReadout;
 
             const lineColor = isExceeded ? '#EF4444' : '#1E293B';
@@ -2276,7 +2363,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     dailyEvolutionLegend.classList.remove('hidden');
                     dailyEvolutionLegend.classList.add('flex');
                     if (dailyEvolutionLimitLabel) {
-                        dailyEvolutionLimitLabel.textContent = `Ritmo límite (${formatMoney(targetBudget, displayCurrency)})`;
+                        dailyEvolutionLimitLabel.textContent = `Ritmo límite (${formatMoneyView(targetBudget, displayCurrency)})`;
                     }
                 } else {
                     dailyEvolutionLegend.classList.add('hidden');
@@ -2331,8 +2418,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     const val = Number(spot.getAttribute('data-val'));
                     const ideal = Number(spot.getAttribute('data-ideal'));
                     dailyEvolutionReadout.textContent = showIdeal
-                        ? `Día ${day}: ${formatMoney(val, displayCurrency)} (Ideal: ${formatMoney(ideal, displayCurrency)})`
-                        : `Día ${day}: ${formatMoney(val, displayCurrency)}`;
+                        ? `Día ${day}: ${formatMoneyView(val, displayCurrency)} (Ideal: ${formatMoneyView(ideal, displayCurrency)})`
+                        : `Día ${day}: ${formatMoneyView(val, displayCurrency)}`;
                 });
                 spot.addEventListener('mouseleave', () => {
                     if (dailyEvolutionReadout) dailyEvolutionReadout.textContent = defaultReadout;
@@ -2427,8 +2514,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                             <span>${escapeHtml(cat)}</span>
                         </div>
                         <div class="text-right">
-                            <span class="font-bold text-slate-900">${escapeHtml(formatMoney(spent, displayCurrency))}</span>
-                            ${budget > 0 ? `<span class="text-slate-400"> / ${escapeHtml(formatMoney(budget, displayCurrency))}</span>` : ''}
+                            <span class="font-bold text-slate-900">${escapeHtml(formatMoneyView(spent, displayCurrency))}</span>
+                            ${budget > 0 ? `<span class="text-slate-400"> / ${escapeHtml(formatMoneyView(budget, displayCurrency))}</span>` : ''}
                         </div>
                     </div>
                     ${budget > 0 ? (() => {
@@ -2447,7 +2534,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         </div>
                         <div class="flex justify-between items-center text-[10px]">
                             <span class="${isOver ? 'text-rose-600 font-bold' : 'text-slate-500'}">
-                                ${isOver ? `Superado por ${escapeHtml(formatMoney(spent - budget, displayCurrency))}` : `Disponible: ${escapeHtml(formatMoney(Math.max(0, budget - spent), displayCurrency))}`}
+                                ${isOver ? `Superado por ${escapeHtml(formatMoneyView(spent - budget, displayCurrency))}` : `Disponible: ${escapeHtml(formatMoneyView(Math.max(0, budget - spent), displayCurrency))}`}
                             </span>
                         </div>
                         `;
@@ -2526,17 +2613,17 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 let secondarySubtext = '';
                 if (displayCurrency === 'VES') {
                     if (moneda === 'VES') {
-                        secondarySubtext = `≈ ${formatMoney(totalUsd, 'USD')} BCV • ${formatMoney(totalUsdt, 'USDT')}`;
+                        secondarySubtext = `≈ ${formatMoneyView(totalUsd, 'USD')} BCV • ${formatMoneyView(totalUsdt, 'USDT')}`;
                     } else {
-                        secondarySubtext = `Orig: ${formatMoney(totalOrig, moneda)} (Tasa: Bs. ${tasa.toFixed(2)})`;
+                        secondarySubtext = `Orig: ${formatMoneyView(totalOrig, moneda)} (Tasa: Bs. ${tasa.toFixed(2)})`;
                     }
                 } else {
                     if (moneda === 'VES') {
-                        secondarySubtext = `Orig: ${formatMoney(totalOrig, 'VES')} (Tasa: Bs. ${tasa.toFixed(2)})`;
+                        secondarySubtext = `Orig: ${formatMoneyView(totalOrig, 'VES')} (Tasa: Bs. ${tasa.toFixed(2)})`;
                     } else if (moneda === displayCurrency) {
-                        secondarySubtext = `≈ ${formatMoney(vesTotalGasto, 'VES')} (Tasa: Bs. ${tasa.toFixed(2)})`;
+                        secondarySubtext = `≈ ${formatMoneyView(vesTotalGasto, 'VES')} (Tasa: Bs. ${tasa.toFixed(2)})`;
                     } else {
-                        secondarySubtext = `Orig: ${formatMoney(totalOrig, moneda)} • ≈ ${formatMoney(vesTotalGasto, 'VES')}`;
+                        secondarySubtext = `Orig: ${formatMoneyView(totalOrig, moneda)} • ≈ ${formatMoneyView(vesTotalGasto, 'VES')}`;
                     }
                 }
 
@@ -2589,7 +2676,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                             </div>
                         </div>
                         <div class="text-right flex-shrink-0">
-                            <span class="font-bold text-sm text-slate-900 block tabular-nums">${escapeHtml(formatMoney(targetTotalLens, displayCurrency))}</span>
+                            <span class="font-bold text-sm text-slate-900 block tabular-nums">${escapeHtml(formatMoneyView(targetTotalLens, displayCurrency))}</span>
                             <span class="text-[10px] text-slate-400 block tabular-nums hidden sm:block">${escapeHtml(secondarySubtext)}</span>
                         </div>
                         <div class="relative flex-shrink-0">
@@ -2632,7 +2719,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                             if (cant > 1 && !isItemUnpriced) {
                                 const unitLens = itAmountLens / cant;
                                 const unitSec = itSecAmount / cant;
-                                unitSubtext = `${cantStr}x a ${formatMoney(unitLens, displayCurrency)} (${formatMoney(unitSec, itSecCurrency)}) c/u`;
+                                unitSubtext = `${cantStr}x a ${formatMoneyView(unitLens, displayCurrency)} (${formatMoneyView(unitSec, itSecCurrency)}) c/u`;
                             }
 
                             const labelHtml = isOtherMarker
@@ -2644,8 +2731,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 : (isItemUnpriced
                                     ? `<div class="text-right flex-shrink-0"><span class="text-[11px] font-medium text-slate-400">Sin precio</span></div>`
                                     : `<div class="text-right flex-shrink-0">
-                                        <span class="font-mono font-semibold text-xs text-slate-800 block">${escapeHtml(formatMoney(itAmountLens, displayCurrency))}</span>
-                                        <span class="font-mono text-[10px] text-slate-400 block">${escapeHtml(formatMoney(itSecAmount, itSecCurrency))}</span>
+                                        <span class="font-mono font-semibold text-xs text-slate-800 block">${escapeHtml(formatMoneyView(itAmountLens, displayCurrency))}</span>
+                                        <span class="font-mono text-[10px] text-slate-400 block">${escapeHtml(formatMoneyView(itSecAmount, itSecCurrency))}</span>
                                     </div>`);
 
                             return `
@@ -5886,7 +5973,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 actionHtml = `
                     <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                         <span class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border whitespace-nowrap ${hoy.sinGastoConfirmado && !hoy.tieneGastoCreadoEseDia ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-slate-50 border-slate-200 text-slate-900'}">${escapeHtml(statusText)}</span>
-                        <button id="btn-web-open-habits-footer" type="button" class="text-xs font-bold text-slate-700 hover:text-slate-900 hover:underline cursor-pointer whitespace-nowrap">Mis hábitos →</button>
                     </div>
                 `;
             }
@@ -5939,7 +6025,6 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
             document.getElementById('btn-web-open-habits-header')?.addEventListener('click', openHabitsModal);
             document.getElementById('btn-web-open-habits-pill')?.addEventListener('click', openHabitsModal);
-            document.getElementById('btn-web-open-habits-footer')?.addEventListener('click', openHabitsModal);
             document.getElementById('btn-web-zero-spend')?.addEventListener('click', () => {
                 openHabitConfirmModal({
                     title: '¿Hoy no gastaste nada?',
