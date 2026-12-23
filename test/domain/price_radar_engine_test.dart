@@ -8,6 +8,7 @@ PriceRadarEntry _entry({
   String comercio = 'Automercado Plaza',
   String comercioNorm = 'automercadoplaza',
   required int ageDays,
+  double cantidad = 1.0,
   required double unitPriceUsd,
 }) {
   return PriceRadarEntry(
@@ -19,7 +20,7 @@ PriceRadarEntry _entry({
     comercioNorm: comercioNorm,
     fecha: '2026-12-20',
     ageDays: ageDays,
-    cantidad: 1.0,
+    cantidad: cantidad,
     unitPriceUsd: unitPriceUsd,
     measure: PriceRadarEngine.parsePackageMeasure(descripcion),
   );
@@ -191,6 +192,125 @@ void main() {
       );
       expect(res.length, 1);
       expect(res.first.baseKey, contains('cafe'));
+    });
+  });
+
+  group('RADAR-02: overrides manuales, precedencia y fix pesados', () {
+    test('Pesado (/kg) usa normalizedQuantity=1.0 sobre cantidades decimales', () {
+      final entries = [
+        _entry(
+          gastoId: 1,
+          descripcion: 'Queso blanco',
+          comercio: 'Automercado Plaza',
+          comercioNorm: 'automercadoplaza',
+          ageDays: 3,
+          cantidad: 0.45,
+          unitPriceUsd: 7.50,
+        ),
+        _entry(
+          gastoId: 2,
+          descripcion: 'Queso blanco',
+          comercio: 'Excelsior Gama',
+          comercioNorm: 'excelsiorgama',
+          ageDays: 9,
+          cantidad: 0.62,
+          unitPriceUsd: 8.20,
+        ),
+      ];
+
+      final groups = PriceRadarEngine.buildProductGroups(
+        entries,
+        windowDays: 60,
+        measureOverrides: const {
+          'queso blanco': RadarMeasureOverride.weighedKg(),
+        },
+      );
+      expect(groups.length, 1);
+      final queso = groups.first;
+      expect(queso.unitKind, RadarUnitKind.mass);
+      expect(queso.allWeighed, isTrue);
+      expect(queso.hasFractionalQuantity, isTrue);
+      expect(queso.defaultSortMode, RadarSortMode.perUnit);
+      expect(queso.usesNormalizedDisplay(RadarSortMode.lowestPrice), isTrue);
+      expect(queso.bestValueForSort(RadarSortMode.lowestPrice), closeTo(7.50, 0.001));
+      expect(queso.entries.every((e) => e.measureFromOverride), isTrue);
+    });
+
+    test('precedencia: lo explicito en la descripcion siempre gana sobre el override', () {
+      final entries = [
+        _entry(
+          gastoId: 11,
+          descripcion: 'Harina PAN',
+          comercio: 'Farmatodo',
+          comercioNorm: 'farmatodo',
+          ageDays: 2,
+          unitPriceUsd: 1.20,
+        ),
+        _entry(
+          gastoId: 12,
+          descripcion: 'Harina PAN 1kg',
+          comercio: 'Automercado Plaza',
+          comercioNorm: 'automercadoplaza',
+          ageDays: 8,
+          unitPriceUsd: 1.25,
+        ),
+      ];
+
+      final groups = PriceRadarEngine.buildProductGroups(
+        entries,
+        windowDays: 60,
+        measureOverrides: const {
+          'harina pan': RadarMeasureOverride.package(rawQuantity: 900, rawUnit: 'g'),
+        },
+      );
+      expect(groups.length, 1);
+      final harina = groups.first;
+      expect(harina.entriesWithoutExplicitMeasure, 1);
+      expect(harina.hasMixedSizes, isTrue);
+
+      final sinMedida = harina.entries.firstWhere((e) => e.gastoId == 11);
+      final explicita = harina.entries.firstWhere((e) => e.gastoId == 12);
+
+      // Sin medida adopta 900 g ($1.20 / 0.9 = $1.333/kg)
+      expect(sinMedida.measureFromOverride, isTrue);
+      expect(sinMedida.measure!.normalizedQuantity, closeTo(0.9, 0.0001));
+      expect(sinMedida.normalizedPriceUsd, closeTo(1.333, 0.01));
+
+      // Explicita conserva 1 kg intacto ($1.25/kg)
+      expect(explicita.measureFromOverride, isFalse);
+      expect(explicita.measure!.normalizedQuantity, closeTo(1.0, 0.0001));
+      expect(explicita.normalizedPriceUsd, closeTo(1.25, 0.001));
+    });
+
+    test('producto 100% pesado por prefijo POS KG abre en Por kg sin /ud', () {
+      final entries = [
+        _entry(
+          gastoId: 21,
+          descripcion: 'KG Tomate',
+          comercio: 'Automercado Plaza',
+          comercioNorm: 'automercadoplaza',
+          ageDays: 1,
+          cantidad: 0.85,
+          unitPriceUsd: 1.80,
+        ),
+        _entry(
+          gastoId: 22,
+          descripcion: 'KG Tomate',
+          comercio: 'Unicasa',
+          comercioNorm: 'unicasa',
+          ageDays: 10,
+          cantidad: 1.10,
+          unitPriceUsd: 2.20,
+        ),
+      ];
+
+      final groups = PriceRadarEngine.buildProductGroups(entries, windowDays: 60);
+      expect(groups.length, 1);
+      final tomate = groups.first;
+      expect(tomate.allWeighed, isTrue);
+      expect(tomate.defaultSortMode, RadarSortMode.perUnit);
+      expect(tomate.usesNormalizedDisplay(RadarSortMode.lowestPrice), isTrue);
+      expect(tomate.canEditManualMeasure, isFalse);
     });
   });
 }

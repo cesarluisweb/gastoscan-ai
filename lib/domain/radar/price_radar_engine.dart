@@ -191,11 +191,14 @@ class PriceRadarEngine {
     return winner;
   }
 
-  /// Agrupa entradas dentro de la ventana [windowDays] y filtra opcionalmente por [query].
+  /// Agrupa entradas dentro de la ventana [windowDays], aplica ajustes manuales
+  /// [measureOverrides] solo a entradas sin medida explícita (lo explícito gana)
+  /// y filtra opcionalmente por [query].
   static List<PriceRadarProductGroup> buildProductGroups(
     List<PriceRadarEntry> allEntries, {
     int windowDays = 60,
     String query = '',
+    Map<String, RadarMeasureOverride> measureOverrides = const {},
   }) {
     final inWindow = allEntries
         .where((e) => e.ageDays >= 0 && e.ageDays <= windowDays && e.unitPriceUsd > 0)
@@ -217,9 +220,29 @@ class PriceRadarEngine {
 
     final groups = <PriceRadarProductGroup>[];
     for (final kv in grouped.entries) {
-      final entries = List<PriceRadarEntry>.from(kv.value)
+      final rawEntries = List<PriceRadarEntry>.from(kv.value)
         ..sort(_compareRecency);
-      if (entries.isEmpty) continue;
+      if (rawEntries.isEmpty) continue;
+
+      final RadarMeasureOverride? override = measureOverrides[kv.key];
+      final ParsedPackageMeasure? overrideMeasure = override?.toParsedMeasure();
+
+      int withoutExplicitCount = 0;
+      bool hasFractionalQty = false;
+      final entries = <PriceRadarEntry>[];
+      for (final e in rawEntries) {
+        if ((e.cantidad - e.cantidad.roundToDouble()).abs() > 0.001) {
+          hasFractionalQty = true;
+        }
+        if (e.measure == null) {
+          withoutExplicitCount++;
+          if (overrideMeasure != null) {
+            entries.add(e.withMeasure(overrideMeasure, fromOverride: true));
+            continue;
+          }
+        }
+        entries.add(e);
+      }
 
       final displayName = formatProductDisplayName(entries);
 
@@ -237,6 +260,8 @@ class PriceRadarEngine {
 
       final unitKind = _resolveGroupUnitKind(entries);
       final hasMixedSizes = _detectMixedSizes(entries, unitKind);
+      final allWeighed = entries.isNotEmpty &&
+          entries.every((e) => e.measure?.isWeighedPos == true);
       final bestUnit = _pickBestEntry(entries, useNormalized: false, groupKind: unitKind);
       final bestNorm = _pickBestEntry(
         entries,
@@ -266,6 +291,10 @@ class PriceRadarEngine {
           displayName: displayName,
           unitKind: unitKind,
           hasMixedSizes: hasMixedSizes,
+          allWeighed: allWeighed,
+          entriesWithoutExplicitMeasure: withoutExplicitCount,
+          hasFractionalQuantity: hasFractionalQty,
+          hasManualOverride: overrideMeasure != null,
           entries: entries,
           bestByUnitPrice: bestUnit,
           bestByNormalizedPrice: bestNorm,

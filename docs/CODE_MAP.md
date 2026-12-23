@@ -10,12 +10,12 @@
 |---|---|---|
 | `core/` | 8 | 1005 |
 | `data/` | 17 | 7245 |
-| `domain/` | 21 | 6626 |
+| `domain/` | 21 | 6807 |
 | `providers/` | 6 | 3149 |
-| `services/` | 25 | 11525 |
-| `ui/` | 39 | 31313 |
+| `services/` | 26 | 11591 |
+| `ui/` | 40 | 31963 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **118** | **60983** |
+| **Total** | **120** | **61880** |
 
 ## core/
 
@@ -75,8 +75,8 @@
 | `lib/domain/monetary/rate_market.dart` | 85 | `RateMarket`, `EstadoTasaMoneda`, `RateSourceId` | `build_new_expense_tuple_test.dart`, `rate_market_test.dart`, `rate_quote_input_test.dart`, +1 |
 | `lib/domain/monetary/rate_quote_input.dart` | 129 | `QuoteValidationError`, `RateQuoteInput` | `build_new_expense_tuple_test.dart`, `rate_quote_input_test.dart` |
 | `lib/domain/monetary/resumen_lente_monetario.dart` | 78 | `ResumenLenteMonetario` | `resumen_lente_monetario_test.dart` |
-| `lib/domain/radar/price_radar_engine.dart` | 508 | `PriceRadarEngine` | `price_radar_engine_test.dart`, `price_radar_screen_test.dart` |
-| `lib/domain/radar/price_radar_models.dart` | 192 | `RadarUnitKind`, `RadarSortMode`, `ParsedPackageMeasure`, `PriceRadarEntry`, +2 | `database_helper_price_radar_test.dart`, `price_radar_engine_test.dart`, `price_radar_screen_test.dart` |
+| `lib/domain/radar/price_radar_engine.dart` | 537 | `PriceRadarEngine` | `price_radar_engine_test.dart`, `price_radar_screen_test.dart` |
+| `lib/domain/radar/price_radar_models.dart` | 344 | `RadarUnitKind`, `RadarSortMode`, `RadarMeasureOverrideMode`, `RadarMeasureOverride`, +4 | `database_helper_price_radar_test.dart`, `price_radar_engine_test.dart`, `price_radar_screen_test.dart`, +1 |
 
 ## providers/
 
@@ -109,6 +109,7 @@
 | `lib/services/image_service.dart` | 146 | `ImageService` | `sync_service_delete_account_test.dart` |
 | `lib/services/local_ocr_service.dart` | 259 | `LocalOcrResult`, `OcrQualityScore`, `LocalOcrService` | `scan_screen_test.dart`, `local_ocr_service_test.dart`, `lote_4_ui_resilience_and_performance_test.dart` |
 | `lib/services/notification_service.dart` | 833 | `PendingLaunchAction`, `NotificationService` | `settings_provider_notifications_test.dart`, `main_screen_launch_action_test.dart`, `intent_tray_notification_test.dart`, +3 |
+| `lib/services/price_radar_override_store.dart` | 66 | `PriceRadarOverrideStore` | `price_radar_override_store_test.dart` |
 | `lib/services/profile_avatar_service.dart` | 405 | `ProfileAvatarService` | `more_screen_test.dart`, `profile_avatar_service_test.dart` |
 | `lib/services/receipt_photo_registry.dart` | 362 | `ReceiptPhotoRegistry` | `backup_zip_service_test.dart`, `receipt_photo_registry_test.dart` |
 | `lib/services/review_prompt_service.dart` | 266 | `InAppReviewClient`, `PlayInAppReviewClient`, `ReviewPromptService` | `backup_sqlite_roundtrip_test.dart`, `csv_import_service_test.dart`, `review_prompt_service_test.dart` |
@@ -132,7 +133,7 @@
 | `lib/ui/screens/expense_history_screen.dart` | 845 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 1139 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +2 |
 | `lib/ui/screens/more_screen.dart` | 2240 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
-| `lib/ui/screens/price_radar_screen.dart` | 1416 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen` | `price_radar_screen_test.dart` |
+| `lib/ui/screens/price_radar_screen.dart` | 1539 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen` | `price_radar_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5345 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/scan_screen.dart` | 292 | `ScanScreen` | `scan_screen_test.dart` |
@@ -157,6 +158,7 @@
 | `lib/ui/widgets/more/more_rates_card.dart` | 254 | `MoreRatesCard` | - |
 | `lib/ui/widgets/more/more_tools_grid.dart` | 263 | `MoreToolsGrid` | `price_radar_screen_test.dart` |
 | `lib/ui/widgets/pending_expense_card.dart` | 279 | `PendingExpenseCard` | `lote_4_ui_resilience_and_performance_test.dart`, `privacy_mode_ux22_test.dart` |
+| `lib/ui/widgets/price_radar_measure_sheet.dart` | 527 | `RadarMeasureSheetResult`, `PriceRadarMeasureSheet` | - |
 | `lib/ui/widgets/purchase_radiography_card.dart` | 307 | `PurchaseRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
 | `lib/ui/widgets/summary_card.dart` | 647 | `SummaryCard` | `dashboard_category_budget_test.dart`, `currency_display_test.dart`, `dashboard_day_zero_ux_test.dart`, +3 |

@@ -4,6 +4,8 @@ import '../../data/datasources/local/database_helper.dart';
 import '../../data/models/gasto_model.dart';
 import '../../domain/radar/price_radar_engine.dart';
 import '../../domain/radar/price_radar_models.dart';
+import '../../services/price_radar_override_store.dart';
+import '../widgets/price_radar_measure_sheet.dart';
 import 'review_expense_screen.dart';
 
 typedef PriceRadarEntriesLoader = Future<List<PriceRadarEntry>> Function({
@@ -32,6 +34,9 @@ class PriceRadarScreen extends StatefulWidget {
   /// Inyección opcional de carga de gasto por ID (tests de widgets sin SQLite).
   final PriceRadarGastoLoader? gastoLoader;
 
+  /// Inyección opcional del almacén de ajustes manuales de medida (RADAR-02).
+  final PriceRadarOverrideStore? overrideStore;
+
   const PriceRadarScreen({
     super.key,
     this.showBackButton = true,
@@ -41,6 +46,7 @@ class PriceRadarScreen extends StatefulWidget {
     this.currentDate,
     this.entriesLoader,
     this.gastoLoader,
+    this.overrideStore,
   });
 
   @override
@@ -55,6 +61,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   bool _isLoading = true;
   String? _loadError;
   List<PriceRadarEntry> _allEntries60 = const [];
+  Map<String, RadarMeasureOverride> _measureOverrides = const {};
   String _searchQuery = '';
   String? _selectedProductBaseKey;
   bool _openedDirectlyToProduct = false;
@@ -100,10 +107,12 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                 diasVentana: diasVentana,
                 referenceDate: referenceDate,
               );
+      final store = widget.overrideStore ?? const PriceRadarOverrideStore();
       final entries = await loader(
         diasVentana: 60,
         referenceDate: widget.currentDate,
       );
+      final loadedOverrides = await store.loadOverrides();
       if (!mounted || gen != _loadGeneration) return;
 
       String? resolvedSelectedKey = _selectedProductBaseKey;
@@ -113,6 +122,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
         final groups = PriceRadarEngine.buildProductGroups(
           entries,
           windowDays: _windowDays,
+          measureOverrides: loadedOverrides,
         );
         final match = groups.cast<PriceRadarProductGroup?>().firstWhere(
               (g) => g!.baseKey == resolvedSelectedKey,
@@ -128,6 +138,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
 
       setState(() {
         _allEntries60 = entries;
+        _measureOverrides = loadedOverrides;
         _selectedProductBaseKey = resolvedSelectedKey;
         _sortMode = resolvedSort;
         _isLoading = false;
@@ -212,6 +223,53 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     }
   }
 
+  Future<void> _openMeasureSheet(PriceRadarProductGroup group) async {
+    final currentOverride = _measureOverrides[group.baseKey];
+    final result = await PriceRadarMeasureSheet.show(
+      context,
+      group: group,
+      currentOverride: currentOverride,
+    );
+    if (result == null || !mounted) return;
+
+    final store = widget.overrideStore ?? const PriceRadarOverrideStore();
+    final updated = await store.saveOverride(
+      group.baseKey,
+      result.clearOverride ? null : result.override,
+    );
+    if (!mounted) return;
+
+    final refreshedGroups = PriceRadarEngine.buildProductGroups(
+      _allEntries60,
+      windowDays: _windowDays,
+      measureOverrides: updated,
+    );
+    final updatedGroup = refreshedGroups.cast<PriceRadarProductGroup?>().firstWhere(
+          (g) => g!.baseKey == group.baseKey,
+          orElse: () => null,
+        );
+
+    setState(() {
+      _measureOverrides = updated;
+      if (updatedGroup != null) {
+        _sortMode = updatedGroup.defaultSortMode;
+      }
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.clearOverride
+              ? 'Ajuste eliminado (modo automático).'
+              : 'Medida guardada para ${group.displayName}.',
+          style: const TextStyle(color: Colors.black),
+        ),
+        backgroundColor: AppColors.primaryDark,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   String _formatUsd(double amount) => '\$${amount.toStringAsFixed(2)}';
 
   String _formatAge(int days) {
@@ -225,6 +283,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     final allGroups = PriceRadarEngine.buildProductGroups(
       _allEntries60,
       windowDays: _windowDays,
+      measureOverrides: _measureOverrides,
     );
 
     PriceRadarProductGroup? activeProduct;
@@ -316,12 +375,55 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: Center(child: _buildWindowToggle()),
+          child: Center(
+            child: (activeProduct != null && activeProduct.canEditManualMeasure)
+                ? _buildMeasureButton(activeProduct)
+                : _buildWindowToggle(),
+          ),
         ),
       ],
       bottom: const PreferredSize(
         preferredSize: Size.fromHeight(1),
         child: Divider(height: 1, thickness: 1, color: AppColors.border),
+      ),
+    );
+  }
+
+  Widget _buildMeasureButton(PriceRadarProductGroup group) {
+    final override = _measureOverrides[group.baseKey];
+    final bool hasOverride = override != null;
+    final String label =
+        hasOverride ? 'Medida: ${override.shortChipLabel} ▾' : 'Medida ▾';
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 136),
+      child: Material(
+        color: hasOverride ? AppColors.primaryLight : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: hasOverride ? AppColors.primaryDark : AppColors.border,
+            width: hasOverride ? 1.5 : 1,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('price_radar_measure_btn'),
+          onTap: () => _openMeasureSheet(group),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -366,6 +468,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
             final nextGroups = PriceRadarEngine.buildProductGroups(
               _allEntries60,
               windowDays: days,
+              measureOverrides: _measureOverrides,
             );
             final stillExists = nextGroups.any((g) => g.baseKey == nextSelectedKey);
             if (!stillExists) {
@@ -446,6 +549,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
             _allEntries60,
             windowDays: _windowDays,
             query: _searchQuery,
+            measureOverrides: _measureOverrides,
           );
 
     final changes = _searchQuery.trim().isEmpty
@@ -826,8 +930,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
         (!group.canNormalize && _sortMode == RadarSortMode.perUnit)
             ? RadarSortMode.lowestPrice
             : _sortMode;
-    final bool useNorm =
-        activeSort == RadarSortMode.perUnit && group.canNormalize;
+    final bool useNorm = group.usesNormalizedDisplay(activeSort);
     final String suffix = useNorm ? group.unitSuffix : '/ud';
 
     final PriceRadarEntry bestGlobal = group.bestForSort(activeSort);
@@ -925,7 +1028,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          useNorm
+                          useNorm && !(bestGlobal.measure?.isWeighedPos ?? false)
                               ? '${bestGlobal.descripcion} · ${_formatUsd(bestGlobal.unitPriceUsd)} envase'
                               : bestGlobal.descripcion,
                           maxLines: 1,
@@ -1089,22 +1192,22 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
-                                    Flexible(
-                                      child: Text(
-                                        entry.comercio,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
-                                        ),
+                                    Text(
+                                      entry.comercio,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
                                       ),
                                     ),
-                                    if (isWinner) ...[
-                                      const SizedBox(width: 6),
+                                    if (isWinner)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 6,
@@ -1124,7 +1227,26 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                                           ),
                                         ),
                                       ),
-                                    ],
+                                    if (entry.measureFromOverride)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.cardLighter,
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'Ajustada',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      ),
                                   ],
                                 ),
                                 const SizedBox(height: 2),
@@ -1175,6 +1297,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                                 ),
                                 if (entryUseNorm &&
                                     entry.measure != null &&
+                                    !entry.measure!.isWeighedPos &&
                                     entry.measure!.normalizedQuantity != 1.0)
                                   Text(
                                     '${_formatUsd(entry.unitPriceUsd)} / envase',

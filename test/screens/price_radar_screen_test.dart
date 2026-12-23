@@ -4,6 +4,7 @@ import 'package:gastoscan_ai/domain/radar/price_radar_engine.dart';
 import 'package:gastoscan_ai/domain/radar/price_radar_models.dart';
 import 'package:gastoscan_ai/ui/screens/price_radar_screen.dart';
 import 'package:gastoscan_ai/ui/widgets/more/more_tools_grid.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 List<PriceRadarEntry> _sampleEntries() {
   PriceRadarEntry make({
@@ -72,6 +73,10 @@ List<PriceRadarEntry> _sampleEntries() {
 
 void main() {
   group('PriceRadarScreen Widget Tests', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
+
     testWidgets('muestra tablero, filtro rapido, ventana 30/60d y navega a detalle', (tester) async {
       tester.view.physicalSize = const Size(1080, 4000);
       tester.view.devicePixelRatio = 1.0;
@@ -211,6 +216,148 @@ void main() {
       await tester.tap(find.byKey(const Key('more_menu_price_radar')));
       await tester.pump();
       expect(tapped, isTrue);
+    });
+
+    testWidgets('RADAR-02: hoja Medida ajusta Queso blanco a Pesado (/kg) y permite quitar ajuste', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final quesoEntries = [
+        PriceRadarEntry(
+          gastoId: 201,
+          descripcion: 'Queso blanco',
+          descripcionNorm: 'queso blanco',
+          baseKey: 'queso blanco',
+          comercio: 'Automercado Plaza',
+          comercioNorm: 'automercadoplaza',
+          fecha: '2026-12-20',
+          ageDays: 2,
+          cantidad: 0.45,
+          unitPriceUsd: 7.50,
+          measure: null,
+        ),
+        PriceRadarEntry(
+          gastoId: 202,
+          descripcion: 'Queso blanco',
+          descripcionNorm: 'queso blanco',
+          baseKey: 'queso blanco',
+          comercio: 'Unicasa',
+          comercioNorm: 'unicasa',
+          fecha: '2026-12-10',
+          ageDays: 12,
+          cantidad: 0.60,
+          unitPriceUsd: 8.10,
+          measure: null,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PriceRadarScreen(
+            currentDate: DateTime(2026, 12, 22),
+            initialProductBaseKey: 'queso blanco',
+            entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async => quesoEntries,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Inicialmente sin medida -> boton Medida visible
+      expect(find.byKey(const Key('price_radar_measure_btn')), findsOneWidget);
+      expect(find.text('Medida ▾'), findsOneWidget);
+
+      // Abrir hoja Medida
+      await tester.tap(find.byKey(const Key('price_radar_measure_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('sheet_surface_radar_measure')), findsOneWidget);
+      expect(find.byKey(const Key('radar_measure_fractional_hint')), findsOneWidget);
+
+      // Guardar como Pesado (/kg) (preseleccionado por cantidades decimales)
+      await tester.tap(find.byKey(const Key('radar_measure_save_btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('Medida guardada'), findsOneWidget);
+      await tester.pumpAndSettle();
+
+      // Verifica boton actualizado, sufijo /kg y etiqueta Ajustada
+      expect(find.text('Medida: kg ▾'), findsOneWidget);
+      expect(find.text('Ajustada'), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('price_radar_best_price_card')),
+          matching: find.textContaining('/kg', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+
+      // Reabrir y quitar ajuste (modo automatico)
+      await tester.tap(find.byKey(const Key('price_radar_measure_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('radar_measure_clear_btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Medida ▾'), findsOneWidget);
+      expect(find.text('Ajustada'), findsNothing);
+    });
+
+    testWidgets('RADAR-02: producto 100% pesado con prefijo KG muestra /kg incluso en Menor precio', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final tomateEntries = [
+        PriceRadarEntry(
+          gastoId: 301,
+          descripcion: 'KG Tomate',
+          descripcionNorm: 'tomate',
+          baseKey: 'tomate',
+          comercio: 'Automercado Plaza',
+          comercioNorm: 'automercadoplaza',
+          fecha: '2026-12-21',
+          ageDays: 1,
+          cantidad: 0.85,
+          unitPriceUsd: 1.80,
+          measure: PriceRadarEngine.parsePackageMeasure('KG Tomate'),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PriceRadarScreen(
+            currentDate: DateTime(2026, 12, 22),
+            initialProductBaseKey: 'tomate',
+            entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async => tomateEntries,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Tocar Menor precio y verificar que sigue mostrando /kg (nunca /ud)
+      await tester.tap(find.byKey(const Key('price_radar_sort_lowestPrice')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('price_radar_best_price_card')),
+          matching: find.textContaining('/kg', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('price_radar_best_price_card')),
+          matching: find.textContaining('/ud', findRichText: true),
+        ),
+        findsNothing,
+      );
     });
   });
 }

@@ -14,6 +14,116 @@ enum RadarSortMode {
   recent,
 }
 
+/// Tipo de ajuste manual de medida en RADAR-02.
+enum RadarMeasureOverrideMode {
+  weighedKg,
+  package,
+}
+
+/// Ajuste manual guardado localmente por el usuario para un producto (`baseKey`).
+/// Solo aplica a compras cuya descripción no tenga medida explícita (explícito gana).
+@immutable
+class RadarMeasureOverride {
+  final RadarMeasureOverrideMode mode;
+
+  /// Cantidad declarada del envase (ej. `900` para `900 g`), o `1.0` para [RadarMeasureOverrideMode.weighedKg].
+  final double rawQuantity;
+
+  /// Unidad declarada del envase (`'g'`, `'kg'`, `'ml'`, `'L'`).
+  final String rawUnit;
+
+  const RadarMeasureOverride.weighedKg()
+      : mode = RadarMeasureOverrideMode.weighedKg,
+        rawQuantity = 1.0,
+        rawUnit = 'kg';
+
+  const RadarMeasureOverride.package({
+    required this.rawQuantity,
+    required this.rawUnit,
+  }) : mode = RadarMeasureOverrideMode.package;
+
+  ParsedPackageMeasure? toParsedMeasure() {
+    if (mode == RadarMeasureOverrideMode.weighedKg) {
+      return const ParsedPackageMeasure(
+        kind: RadarUnitKind.mass,
+        normalizedQuantity: 1.0,
+        displayLabel: 'Pesado (kg)',
+        isWeighedPos: true,
+      );
+    }
+    if (rawQuantity <= 0) return null;
+    final unitLower = rawUnit.trim().toLowerCase();
+    final String qtyLabel = _formatCompact(rawQuantity);
+    switch (unitLower) {
+      case 'g':
+        return ParsedPackageMeasure(
+          kind: RadarUnitKind.mass,
+          normalizedQuantity: rawQuantity / 1000.0,
+          displayLabel: '$qtyLabel g',
+        );
+      case 'kg':
+        return ParsedPackageMeasure(
+          kind: RadarUnitKind.mass,
+          normalizedQuantity: rawQuantity,
+          displayLabel: '$qtyLabel kg',
+        );
+      case 'ml':
+        return ParsedPackageMeasure(
+          kind: RadarUnitKind.volume,
+          normalizedQuantity: rawQuantity / 1000.0,
+          displayLabel: '$qtyLabel ml',
+        );
+      case 'l':
+        return ParsedPackageMeasure(
+          kind: RadarUnitKind.volume,
+          normalizedQuantity: rawQuantity,
+          displayLabel: '$qtyLabel L',
+        );
+      default:
+        return null;
+    }
+  }
+
+  String get shortChipLabel {
+    if (mode == RadarMeasureOverrideMode.weighedKg) return 'kg';
+    final unitLabel = rawUnit.trim().toLowerCase() == 'l' ? 'L' : rawUnit.trim().toLowerCase();
+    return '${_formatCompact(rawQuantity)} $unitLabel';
+  }
+
+  Map<String, dynamic> toJson() {
+    if (mode == RadarMeasureOverrideMode.weighedKg) {
+      return {'mode': 'weighed_kg'};
+    }
+    return {
+      'mode': 'package',
+      'qty': rawQuantity,
+      'unit': rawUnit,
+    };
+  }
+
+  static RadarMeasureOverride? fromJson(dynamic raw) {
+    if (raw is! Map) return null;
+    final modeStr = raw['mode'] as String?;
+    if (modeStr == 'weighed_kg') {
+      return const RadarMeasureOverride.weighedKg();
+    }
+    if (modeStr == 'package') {
+      final qty = (raw['qty'] as num?)?.toDouble();
+      final unit = (raw['unit'] as String?)?.trim();
+      if (qty == null || qty <= 0 || unit == null || unit.isEmpty) return null;
+      final candidate = RadarMeasureOverride.package(rawQuantity: qty, rawUnit: unit);
+      if (candidate.toParsedMeasure() == null) return null;
+      return candidate;
+    }
+    return null;
+  }
+
+  static String _formatCompact(double v) {
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toString().replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
+  }
+}
+
 /// Medida extraída deterministamente de la descripción del ticket (kg/g/L/ml o prefijo POS).
 @immutable
 class ParsedPackageMeasure {
@@ -25,7 +135,7 @@ class ParsedPackageMeasure {
   /// Etiqueta legible para mostrar al usuario (ej. `'1 kg'`, `'500 g'`, `'6×355 ml'`, `'Pesado (kg)'`).
   final String displayLabel;
 
-  /// Indica si la unidad se detectó por prefijo POS de balanza (`KG`/`GR`) en lugar de envase cerrado.
+  /// Indica si la unidad se detectó por prefijo POS de balanza (`KG`/`GR`) o ajuste manual `Pesado (/kg)`.
   final bool isWeighedPos;
 
   const ParsedPackageMeasure({
@@ -63,8 +173,11 @@ class PriceRadarEntry {
   /// Precio unitario equivalente en USD (ya ajustado a precio de anaquel si aplica IVA histórico).
   final double unitPriceUsd;
 
-  /// Medida física extraída por regex o prefijo POS, o `null` si es unidad simple (`/ud`).
+  /// Medida física extraída por regex/POS o asignada mediante ajuste manual RADAR-02.
   final ParsedPackageMeasure? measure;
+
+  /// Indica si [measure] proviene de un ajuste manual (`radar_measure_overrides_v1`).
+  final bool measureFromOverride;
 
   const PriceRadarEntry({
     required this.gastoId,
@@ -78,7 +191,28 @@ class PriceRadarEntry {
     required this.cantidad,
     required this.unitPriceUsd,
     this.measure,
+    this.measureFromOverride = false,
   });
+
+  PriceRadarEntry withMeasure(
+    ParsedPackageMeasure nextMeasure, {
+    bool fromOverride = false,
+  }) {
+    return PriceRadarEntry(
+      gastoId: gastoId,
+      descripcion: descripcion,
+      descripcionNorm: descripcionNorm,
+      baseKey: baseKey,
+      comercio: comercio,
+      comercioNorm: comercioNorm,
+      fecha: fecha,
+      ageDays: ageDays,
+      cantidad: cantidad,
+      unitPriceUsd: unitPriceUsd,
+      measure: nextMeasure,
+      measureFromOverride: fromOverride,
+    );
+  }
 
   bool get hasNormalizedPrice =>
       measure != null &&
@@ -137,6 +271,10 @@ class PriceRadarProductGroup {
   final String displayName;
   final RadarUnitKind unitKind;
   final bool hasMixedSizes;
+  final bool allWeighed;
+  final int entriesWithoutExplicitMeasure;
+  final bool hasFractionalQuantity;
+  final bool hasManualOverride;
   final List<PriceRadarEntry> entries;
   final PriceRadarEntry bestByUnitPrice;
   final PriceRadarEntry bestByNormalizedPrice;
@@ -149,6 +287,10 @@ class PriceRadarProductGroup {
     required this.displayName,
     required this.unitKind,
     required this.hasMixedSizes,
+    this.allWeighed = false,
+    this.entriesWithoutExplicitMeasure = 0,
+    this.hasFractionalQuantity = false,
+    this.hasManualOverride = false,
     required this.entries,
     required this.bestByUnitPrice,
     required this.bestByNormalizedPrice,
@@ -160,8 +302,14 @@ class PriceRadarProductGroup {
   bool get canNormalize =>
       unitKind == RadarUnitKind.mass || unitKind == RadarUnitKind.volume;
 
+  bool get canEditManualMeasure =>
+      entriesWithoutExplicitMeasure > 0 || hasManualOverride;
+
+  /// En grupos con tamaños mixtos o 100% pesados, el orden por defecto es `Por kg/L`.
   RadarSortMode get defaultSortMode =>
-      (hasMixedSizes && canNormalize) ? RadarSortMode.perUnit : RadarSortMode.lowestPrice;
+      ((hasMixedSizes || allWeighed) && canNormalize)
+          ? RadarSortMode.perUnit
+          : RadarSortMode.lowestPrice;
 
   String get unitSuffix {
     switch (unitKind) {
@@ -174,8 +322,12 @@ class PriceRadarProductGroup {
     }
   }
 
+  bool usesNormalizedDisplay(RadarSortMode mode) =>
+      (mode == RadarSortMode.perUnit && canNormalize) ||
+      (allWeighed && canNormalize);
+
   PriceRadarEntry bestForSort(RadarSortMode mode) {
-    if (mode == RadarSortMode.perUnit && canNormalize) {
+    if (usesNormalizedDisplay(mode)) {
       return bestByNormalizedPrice;
     }
     return bestByUnitPrice;
@@ -183,7 +335,7 @@ class PriceRadarProductGroup {
 
   double bestValueForSort(RadarSortMode mode) {
     final best = bestForSort(mode);
-    if (mode == RadarSortMode.perUnit && canNormalize) {
+    if (usesNormalizedDisplay(mode)) {
       return best.normalizedPriceUsd;
     }
     return best.unitPriceUsd;
