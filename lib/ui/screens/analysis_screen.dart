@@ -14,6 +14,7 @@ import '../widgets/daily_evolution_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
 import '../widgets/app_bar_month_selector.dart';
 import '../widgets/app_bar_privacy_button.dart';
+import '../widgets/price_radar_highlights_card.dart';
 import '../widgets/purchase_radiography_card.dart';
 
 class AnalysisScreen extends StatelessWidget {
@@ -260,6 +261,13 @@ class AnalysisScreen extends StatelessWidget {
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
                           hideAmounts: settings.modoPrivacidad,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Tarjeta 7 — Radar de Precios (cambios recientes y acceso rápido)
+                        PriceRadarHighlightsCard(
+                          hideAmounts: settings.modoPrivacidad,
+                          refreshToken: gastoProvider.gastos.length,
                         ),
                       ],
                     );

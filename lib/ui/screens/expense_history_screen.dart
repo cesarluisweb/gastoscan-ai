@@ -15,6 +15,7 @@ import '../widgets/app_bar_privacy_button.dart';
 import '../widgets/expense_card.dart';
 import '../widgets/pending_expense_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
+import 'price_radar_screen.dart';
 import 'review_expense_screen.dart';
 
 class ExpenseHistoryScreen extends StatefulWidget {
@@ -308,23 +309,100 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
             const SizedBox(height: 6),
           ] else ...[
             Padding(
+              key: const Key('expense_history_search_status_padding'),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
                   const Icon(Icons.travel_explore, size: 16, color: AppColors.textSecondary),
                   const SizedBox(width: 8),
-                  Text(
-                    'Búsqueda en todo el historial (${filteredGastos.length} ${filteredGastos.length == 1 ? 'resultado' : 'resultados'})',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      'Búsqueda en todo el historial (${filteredGastos.length} ${filteredGastos.length == 1 ? 'resultado' : 'resultados'})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-            _buildFilterChipsRow(),
+            if (_searchQuery.trim().length >= 2)
+              Padding(
+                key: const Key('expense_history_radar_shortcut_padding'),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: const Color(0xFFFFFDF5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppColors.primaryDark, width: 1.2),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: const Key('expense_history_radar_shortcut'),
+                    onTap: () {
+                      final term = _searchQuery.trim();
+                      FocusScope.of(context).unfocus();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => PriceRadarScreen(
+                            showBackButton: true,
+                            initialQuery: term,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppColors.primaryDark),
+                            ),
+                            child: const Icon(
+                              Icons.trending_up_rounded,
+                              size: 15,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Comparar "${_searchQuery.trim()}" en Radar de Precios',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.chevron_right,
+                            size: 18,
+                            color: AppColors.textPrimary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            KeyedSubtree(
+              key: const Key('expense_history_filter_chips_box'),
+              child: _buildFilterChipsRow(),
+            ),
             const SizedBox(height: 6),
           ],
 

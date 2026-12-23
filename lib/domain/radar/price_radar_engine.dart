@@ -331,6 +331,79 @@ class PriceRadarEngine {
     return withDelta.take(limit).toList();
   }
 
+  /// Encuentra el grupo del Radar que mejor corresponde a un ítem escrito en la Lista de Compras.
+  ///
+  /// Prioridad:
+  /// 1. Coincidencia exacta de `baseKey`.
+  /// 2. Todos los tokens significativos del ítem (`>= 2` caracteres) están contenidos en `group.baseKey`.
+  /// 3. Todos los tokens significativos de `group.baseKey` están contenidos en el ítem.
+  /// Devuelve `null` si no hay coincidencia clara (evita falsos positivos).
+  static PriceRadarProductGroup? findBestMatchForShoppingItem(
+    String shoppingItemName,
+    List<PriceRadarProductGroup> groups,
+  ) {
+    if (groups.isEmpty) return null;
+    final itemBase = extractBaseProductKey(shoppingItemName);
+    if (itemBase.length < 2) return null;
+
+    for (final g in groups) {
+      if (g.baseKey == itemBase) return g;
+    }
+
+    final itemTokens = itemBase
+        .split(' ')
+        .where((t) => t.length >= 2)
+        .toList();
+    if (itemTokens.isEmpty) return null;
+
+    PriceRadarProductGroup? bestForward;
+    for (final g in groups) {
+      final groupTokens = g.baseKey
+          .split(' ')
+          .where((t) => t.length >= 2)
+          .toList();
+      if (groupTokens.isEmpty) continue;
+
+      final allItemInGroup = itemTokens.every(
+        (it) => groupTokens.any((gt) => gt == it || gt.startsWith(it)),
+      );
+      if (allItemInGroup) {
+        if (bestForward == null ||
+            g.entries.length > bestForward.entries.length ||
+            (g.entries.length == bestForward.entries.length &&
+                g.baseKey.length < bestForward.baseKey.length)) {
+          bestForward = g;
+        }
+      }
+    }
+    if (bestForward != null) return bestForward;
+
+    PriceRadarProductGroup? bestReverse;
+    for (final g in groups) {
+      final groupTokens = g.baseKey
+          .split(' ')
+          .where((t) => t.length >= 2)
+          .toList();
+      if (groupTokens.isEmpty) continue;
+
+      final allGroupInItem = groupTokens.every(
+        (gt) => itemTokens.any((it) => it == gt || it.startsWith(gt)),
+      );
+      if (allGroupInItem) {
+        final int bestTokens = bestReverse == null
+            ? 0
+            : bestReverse.baseKey.split(' ').where((t) => t.length >= 2).length;
+        if (bestReverse == null ||
+            groupTokens.length > bestTokens ||
+            (groupTokens.length == bestTokens &&
+                g.entries.length > bestReverse.entries.length)) {
+          bestReverse = g;
+        }
+      }
+    }
+    return bestReverse;
+  }
+
   /// Ordena las entradas de un producto según el chip seleccionado.
   static List<PriceRadarEntry> sortEntries(
     List<PriceRadarEntry> entries,

@@ -313,4 +313,40 @@ void main() {
       expect(tomate.canEditManualMeasure, isFalse);
     });
   });
+
+  group('RADAR-03: findBestMatchForShoppingItem', () {
+    test('encuentra coincidencia exacta y parcial por tokens sin falsos positivos', () {
+      final entries = [
+        _entry(
+          gastoId: 1,
+          descripcion: 'Harina PAN 1kg',
+          comercio: 'Automercado Plaza',
+          comercioNorm: 'automercadoplaza',
+          ageDays: 4,
+          unitPriceUsd: 1.25,
+        ),
+        _entry(
+          gastoId: 2,
+          descripcion: 'Aceite Mazeite 1L',
+          comercio: 'Farmatodo',
+          comercioNorm: 'farmatodo',
+          ageDays: 6,
+          unitPriceUsd: 3.10,
+        ),
+      ];
+      final groups = PriceRadarEngine.buildProductGroups(entries, windowDays: 60);
+
+      // Coincidencia exacta sin medida
+      final exact = PriceRadarEngine.findBestMatchForShoppingItem('Harina Pan', groups);
+      expect(exact?.baseKey, 'harina pan');
+
+      // Coincidencia parcial por token
+      final partial = PriceRadarEngine.findBestMatchForShoppingItem('Aceite', groups);
+      expect(partial?.baseKey, 'aceite mazeite');
+
+      // Sin coincidencia -> null
+      final miss = PriceRadarEngine.findBestMatchForShoppingItem('Detergente liquido', groups);
+      expect(miss, isNull);
+    });
+  });
 }
