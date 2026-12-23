@@ -1,6 +1,6 @@
 # Inicio en Día 0 (Primera Experiencia sin Gastos Registrados)
 
-> **Estado:** `Pendiente de validación 🧪` (CI en verde: build `801`, run `51237630402`, SHA `a204baa`).  
+> **Estado:** `Completada ✅` (validada en dispositivo por César el 23/12/2026; CI en verde: APK build `801`, run `51237630402`, SHA `a204baa`; Web build `61`, run `51233794996`, SHA `9efe39b`).  
 > **Alcance:** Exclusivo de la app móvil Flutter. Solo aplica cuando el usuario **no tiene ningún gasto registrado** (`isDayZero == true`: mes actual vacío, sin historial previo `ultimoMesConGastos == null`, sin fotos en cola ni borradores listos).
 
 ## 1. Problema Resuelto

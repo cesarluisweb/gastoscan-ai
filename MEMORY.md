@@ -8,7 +8,6 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **Inicio en Día 0 (0 gastos históricos — App móvil + fix racha borrados App y Web):** `Pendiente de validación 🧪` (CI verde: APK build `801` run `51237630402` SHA `a204baa`; Web build `61` run `51233794996` SHA `9efe39b`, 51/51 tests web OK; `SummaryCard`, `AiInsightService`/`AiInsightCard`, `DashboardScreen` sin título `Gastos recientes` en Día 0, `MainScreen` con `+` en `AppColors.primary`, `HabitoEngine` y `habitos-engine.js` ignoran gastos borrados, `docs/DOC_INICIO_DIA_CERO.md`).
 - **RADAR-02 (Ajuste manual `Medida ▾` en Radar + fix pesados `/kg`):** `Pendiente de validación 🧪` (CI verde: build `797`, run `51223762232`, SHA `99adf47`; `radar_measure_overrides_v1`, `PriceRadarMeasureSheet`, precedencia explícito > override, `isWeighedPos` para pesados, `docs/DOC_RADAR_PRECIOS_02.md`).
 - **RADAR-03 (Integraciones Radar en `Gastos`, `Lista de Compras` y `Análisis`):** `Pendiente de validación 🧪` (CI verde: build `800`, run `51232098117`, SHA `27d5859`; `expense_history_radar_shortcut`, referencia tocable en `ShoppingListScreen`, `PriceRadarHighlightsCard` en `AnalysisScreen`, `docs/DOC_RADAR_PRECIOS_03.md`).
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite desacoplada de `RET-01` (`v20`/`v21`).
@@ -16,6 +15,7 @@
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.
 
 ## Completadas
+- **Inicio en Día 0 (0 gastos históricos — App móvil + fix racha borrados App y Web):** ✅ Validada por César (23/12/2026; APK build `801` run `51237630402` SHA `a204baa`; Web build `61` run `51233794996` SHA `9efe39b`, 51/51 tests web OK; `docs/DOC_INICIO_DIA_CERO.md`). Reglas graduadas a `DESIGN.md` (§6.7) y `.agents/rules/dinero-datos.md` (§6).
 - **RADAR-01 (Radar de Precios 30–60d + normalización kg/L/ud):** ✅ Validada por César (22/12/2026; APK build `788` run `51134973465`, SHA `3c81df6`, impl `c41f348`; `docs/DOC_RADAR_PRECIOS.md`). Pantalla `PriceRadarScreen`, 0 migraciones SQLite, accesos en `MoreToolsGrid` y `_PriceComparisonLine`.
 - **Avisos de comprobantes locales (no sincronizados en nube):** ✅ CI verde (22/12/2026; APK build `793`, run `51168966570`, SHA `446dac4`). Aviso en `ReceiptGalleryScreen`, `MoreScreen` (`Preferencias y datos`) y `ReviewExpenseScreen` + pruebas de widgets.
 - **AI-12 (Edición y borrado asistido desde el chat — App + Worker + Panel Web):** ✅ Validada por César (22/12/2026; CI verde: build `792` run `51137709825`, SHA `5c58800`; Worker `adb5ee65`; Panel Web HTTP 200, 51/51 tests; `docs/DOC_PLAN_AI12_EDICION_BORRADO_CHAT.md`). Reglas graduadas a `DESIGN.md` (§2.4 sin marrón), `.agents/rules/ia-ocr-voz.md` y `.agents/rules/flutter-desarrollo.md`.

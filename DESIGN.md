@@ -305,6 +305,13 @@ Para evitar que la dona se vea miniaturizada o que invada los márgenes de la ta
 5. **Densidad Vertical:** El padding vertical por fila de categoría debe ser de 3px para balancear la altura de las 5 categorías con la altura de la dona sin estirar la tarjeta.
 6. **Monto Secundario en Desgloses Bimonetarios:** En tarjetas con doble divisa (`ExpenseCard`, etc.), el monto secundario (ej. equivalente en Bs. bajo lente divisa) debe ir en gris (`AppColors.textSecondary`) y tamaño reducido, para que no compita jerárquicamente con el monto principal en negro.
 
+### 6.7 Pantalla de Inicio en Día 0 (0 Gastos Históricos)
+Aplica exclusivamente cuando el usuario no tiene ningún gasto registrado en la app (`gastos.isEmpty`, `ultimoMesConGastos == null` y cola de escaneo vacía):
+1. **Botón central `+` inmutable:** El `FloatingActionButton` central conserva siempre su color amarillo habitual `AppColors.primary` (`#FBF18F`, `elevation: 3`). Prohibido cambiarlo a `AppColors.primaryDark` (`#FACC15`) en Día 0 u otros estados especiales.
+2. **Jerarquía sin competencia:** En `SummaryCard`, `+ Definir presupuesto del mes` pasa a botón secundario (`AppColors.background` + borde gris `#D1D5DB`) junto a la píldora `Tasa BCV hoy: Bs. X`.
+3. **Cabecera de `AiInsightCard` íntegra:** El Asistente IA actúa como anfitrión con la bienvenida en 3 pasos, pero conserva intactos el botón de copiar (`ai_insight_card_copy_btn`) y el botón `Consultar →` (`ai_insight_card_consultar_btn`).
+4. **Limpieza visual:** Ocultar `HabitStreakCard` mientras `rachaActual == 0` y omitir el encabezado `Gastos recientes` encima de la tarjeta `Registra tu primera compra` (con los 3 accesos directos `Con foto`, `Por voz`, `Escribir`). Sobre el `+` central se muestra la etiqueta flotante `Toca + para tu primer gasto`, descartable al primer toque.
+
 ---
 
 ## 7. Identidad de Marca y Uso del Logotipo (Lockup Oficial)
