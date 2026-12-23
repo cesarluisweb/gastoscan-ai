@@ -12,10 +12,10 @@
 | `data/` | 17 | 7245 |
 | `domain/` | 21 | 6807 |
 | `providers/` | 6 | 3149 |
-| `services/` | 26 | 11591 |
+| `services/` | 26 | 11603 |
 | `ui/` | 40 | 31963 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **120** | **61880** |
+| **Total** | **120** | **61892** |
 
 ## core/
 
@@ -95,7 +95,7 @@
 |---|---|---|---|
 | `lib/services/ai_insight_service.dart` | 1260 | `AiHiddenSignals`, `AiDashboardInsight`, `AiInsightService` | `dashboard_screen_test.dart`, `ai_insight_service_test.dart`, `chat_context_etapa0_test.dart`, +3 |
 | `lib/services/ai_report_service.dart` | 131 | `AiReportException`, `AiReportService` | `chat_screen_test.dart`, `ai_report_service_test.dart` |
-| `lib/services/backup_zip_service.dart` | 855 | `BackupZipLimits`, `BackupExportResult`, `BackupInspectionResult`, `BackupZipService` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
+| `lib/services/backup_zip_service.dart` | 867 | `BackupZipLimits`, `BackupExportResult`, `BackupInspectionResult`, `BackupZipService` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
 | `lib/services/category_classifier_service.dart` | 283 | `CategoryClassifierService` | `category_classifier_service_test.dart` |
 | `lib/services/chat_context_builder.dart` | 797 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
 | `lib/services/chat_expense_action_service.dart` | 687 | `ChatExpenseActionKind`, `ChatExpenseActionStatus`, `ChatExpensePatch`, `ChatExpenseActionProposal`, +1 | `chat_expense_action_service_test.dart`, `chat_expense_action_card_test.dart` |

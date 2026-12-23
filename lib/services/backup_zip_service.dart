@@ -148,7 +148,7 @@ class BackupZipService {
         );
 
         final workerResult = _useIsolate
-            ? await Isolate.run(() => _runExportWorker(payload))
+            ? await _dispatchExportInIsolate(payload)
             : await _runExportWorker(payload);
 
         return BackupExportResult(
@@ -170,7 +170,7 @@ class BackupZipService {
     bool reviveDeletedLocal = false,
   }) async {
     final parsed = _useIsolate
-        ? await Isolate.run(() => _runInspectWorker(zipPath))
+        ? await _dispatchInspectInIsolate(zipPath)
         : await _runInspectWorker(zipPath);
 
     final localState = await _repository.leerEstadoLocalParaRespaldo(
@@ -228,7 +228,7 @@ class BackupZipService {
         expectedByUuid: expectedPhotoMeta,
       );
       final extracted = _useIsolate
-          ? await Isolate.run(() => _runExtractPhotosWorker(extractArgs))
+          ? await _dispatchExtractPhotosInIsolate(extractArgs)
           : await _runExtractPhotosWorker(extractArgs);
 
       try {
@@ -328,6 +328,18 @@ class BackupZipService {
       debugPrint('BackupZipService: No se pudo borrar directorio temporal: $e');
     }
   }
+}
+
+Future<_ExportWorkerResult> _dispatchExportInIsolate(_ExportWorkerArgs payload) {
+  return Isolate.run(() => _runExportWorker(payload));
+}
+
+Future<_InspectWorkerResult> _dispatchInspectInIsolate(String zipPath) {
+  return Isolate.run(() => _runInspectWorker(zipPath));
+}
+
+Future<_ExtractPhotosResult> _dispatchExtractPhotosInIsolate(_ExtractPhotosArgs args) {
+  return Isolate.run(() => _runExtractPhotosWorker(args));
 }
 
 class _ExportWorkerArgs {

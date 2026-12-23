@@ -425,5 +425,72 @@ void main() {
         expect(coordinator.isExternalOperationInProgress, isFalse);
       });
     });
+
+    test('exportar, inspeccionar y restaurar funcionan en Isolate real (useIsolate: true sin capturar this)', () async {
+      final tempRoot = await Directory.systemTemp.createTemp('rm_backup_iso_');
+      try {
+        final srcDocs = await Directory(p.join(tempRoot.path, 'src_docs')).create();
+        final dstDocs = await Directory(p.join(tempRoot.path, 'dst_docs')).create();
+        final tmpDir = await Directory(p.join(tempRoot.path, 'tmp')).create();
+
+        final photoFile = File(p.join(srcDocs.path, 'recibo_1734800000123.jpg'));
+        await photoFile.writeAsBytes(const [1, 2, 3, 4, 5, 6, 7, 8], flush: true);
+
+        late File exportedZip;
+
+        await withIsolatedSqlite((srcHarness) async {
+          await srcHarness.insertGastoFixture(
+            uuid: 'u-iso-real-1',
+            comercio: 'Automercado Isolate',
+            rutaFotoLocal: photoFile.path,
+          );
+          final repo = GastoRepository(dbHelper: srcHarness.dbHelper);
+          final coordinator = SyncCoordinator(
+            syncService: _NoopSyncService(),
+            repository: repo,
+            connectivityService: _FakeConnectivity(),
+          );
+          final service = BackupZipService(
+            repository: repo,
+            syncCoordinator: coordinator,
+            appDocsDirProvider: () async => srcDocs,
+            tempDirProvider: () async => tmpDir,
+            useIsolate: true,
+          );
+
+          final exportRes = await service.exportBackupToZip();
+          exportedZip = exportRes.zipFile;
+          expect(await exportedZip.exists(), isTrue);
+          expect(exportRes.photosExported, equals(1));
+        });
+
+        await withIsolatedSqlite((dstHarness) async {
+          final repo = GastoRepository(dbHelper: dstHarness.dbHelper);
+          final coordinator = SyncCoordinator(
+            syncService: _NoopSyncService(),
+            repository: repo,
+            connectivityService: _FakeConnectivity(),
+          );
+          final service = BackupZipService(
+            repository: repo,
+            syncCoordinator: coordinator,
+            appDocsDirProvider: () async => dstDocs,
+            tempDirProvider: () async => tmpDir,
+            useIsolate: true,
+          );
+
+          final inspection = await service.inspectBackupZip(exportedZip.path);
+          expect(inspection.plan.gastosToInsert, hasLength(1));
+
+          final restoreRes = await service.restoreBackupFromZip(exportedZip.path);
+          expect(restoreRes.gastosInserted, equals(1));
+          expect(restoreRes.photosAttached, equals(1));
+        });
+      } finally {
+        if (await tempRoot.exists()) {
+          await tempRoot.delete(recursive: true);
+        }
+      }
+    });
   });
 }
