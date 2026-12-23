@@ -1,6 +1,6 @@
 # Inicio en Día 0 (Primera Experiencia sin Gastos Registrados)
 
-> **Estado:** `Pendiente de validación 🧪` (CI en verde: build `799`, run `51231088757`, SHA `f90d9c6`).  
+> **Estado:** `Pendiente de validación 🧪` (CI en verde: build `801`, run `51237630402`, SHA `a204baa`).  
 > **Alcance:** Exclusivo de la app móvil Flutter. Solo aplica cuando el usuario **no tiene ningún gasto registrado** (`isDayZero == true`: mes actual vacío, sin historial previo `ultimoMesConGastos == null`, sin fotos en cola ni borradores listos).
 
 ## 1. Problema Resuelto
@@ -22,7 +22,7 @@ Cuando un usuario recién instalaba **Rinde Más**, la pantalla de Inicio mostra
 
 ## 3. Guía de Pruebas en Dispositivo Físico
 
-> **Compilación de referencia:** SHA `f90d9c6` · Build `799` · Run `51231088757` (`conclusion: success`).
+> **Compilación de referencia:** SHA `a204baa` · Build `801` · Run `51237630402` (`conclusion: success`).
 
 ### Caso 1: Instalación limpia (0 gastos registrados)
 1. Abrir **Rinde Más** en una cuenta o instalación nueva sin gastos registrados.
