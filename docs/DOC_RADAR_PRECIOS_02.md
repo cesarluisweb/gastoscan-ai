@@ -32,7 +32,7 @@
 ---
 
 ## 3. Guía de Pruebas en Dispositivo Físico (*Rinde Más Dev*)
-> **Nota:** Actualizar SHA y build tras CI en verde.
+* **Artefacto a instalar:** `rindemas-dev-apk` del **build 797** (run `51223762232`, SHA `99adf47`).
 
 ### Caso 1: Producto pesado sin `KG` en el nombre (`Queso blanco`)
 1. Registrar un gasto con `Queso blanco`, Cant `0.45`, Precio `$7.50` (total `$3.38`).
@@ -55,6 +55,6 @@
 ---
 
 ## 4. Estado de Validación CI
-- **Commit SHA:** *(pendiente)*
-- **Build CI:** *(pendiente)*
-- **Estado:** `Implementada 🔧`
+- **Commit SHA:** `99adf47`
+- **Build CI:** `797` (run `51223762232`, workflow `Compilar APK Android`)
+- **Estado:** `Pendiente de validación 🧪` *(esperando visto bueno de César en dispositivo físico)*

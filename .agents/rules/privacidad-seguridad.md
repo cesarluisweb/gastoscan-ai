@@ -33,6 +33,8 @@ description: "Consultar al trabajar con autenticación (Google/Anónimo), sincro
 - **Microcopy Obligatorio al Vincular Google:** En todo diálogo o pantalla que solicite iniciar sesión o vincular cuenta de Google, incluir textualmente:
   > *"Solo usamos tu cuenta de Google para respaldar tus gastos en tu propio espacio privado. Nunca te pedimos claves bancarias ni acceso a tus cuentas."*
 - **Transparencia en Respuestas Públicas:** Enfatizar la ausencia de riesgo bancario (la app nunca solicita claves bancarias, tarjetas ni acceso a SMS). Aclarar con precisión que la app opera de forma local-first con respaldo en la nube en su cuenta privada de Google.
+- **Aviso Obligatorio sobre Comprobantes Locales (UI y Soporte):** Toda pantalla, ajuste o diálogo que gestione fotos de comprobantes debe aclarar explícitamente que **se guardan solo en este teléfono y no se sincronizan en la nube** (sin usar las frases prohibidas de la Sección 4), indicando las dos vías de conservación: respaldo `.zip` y álbum `"Rinde Más"` en la galería del dispositivo.
+- **Advertencia Previa antes de Desinstalar o Borrar Datos:** Nunca pedir a César ni a un usuario desinstalar la app, borrar su almacenamiento o cambiar de paquete (`Rinde Más` ↔ `Rinde Más Dev`) sin advertir antes que las fotos de comprobantes no se descargan desde Firestore y recomendar primero un respaldo `.zip` con fotos.
 
 ## 4. Frases Prohibidas en Textos Públicos (Landing, Play Store, Respuestas)
 Queda terminantemente prohibido utilizar las siguientes afirmaciones en la web, tiendas de apps o comunicaciones oficiales:

@@ -23,7 +23,7 @@
 ---
 
 ## 3. Guía de Pruebas en Dispositivo Físico (*Rinde Más Dev*)
-> **Nota:** Actualizar SHA y build tras CI en verde.
+* **Artefacto a instalar:** `rindemas-dev-apk` del **build 800** (run `51232098117`, SHA `27d5859`). *(Incluye también `RADAR-02` del build 797).*
 
 ### Caso 1: Búsqueda en `Gastos` → Radar
 1. Ir a **Gastos**, tocar la lupa 🔍 y escribir `harina`.
@@ -40,6 +40,6 @@
 ---
 
 ## 4. Estado de Validación CI
-- **Commit SHA:** *(pendiente)*
-- **Build CI:** *(pendiente)*
-- **Estado:** `Implementada 🔧`
+- **Commit SHA:** `27d5859`
+- **Build CI:** `800` (run `51232098117`, workflow `Compilar APK Android`)
+- **Estado:** `Pendiente de validación 🧪` *(esperando visto bueno de César en dispositivo físico)*

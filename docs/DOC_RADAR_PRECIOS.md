@@ -87,4 +87,4 @@
 ## 5. Estado de Validación CI
 - **Commit SHA:** `3c81df6` (implementación principal en `c41f348`)
 - **Build CI:** `788` (run `51134973465`, workflow `Compilar APK Android`)
-- **Estado:** `Pendiente de validación 🧪` *(esperando visto bueno de César en dispositivo físico)*
+- **Estado:** `Completada ✅` *(validada por César en dispositivo físico el 22/12/2026)*

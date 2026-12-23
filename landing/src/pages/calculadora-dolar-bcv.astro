@@ -267,22 +267,18 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                             inputmode="decimal"
                             autocomplete="off"
                             placeholder="0,00"
-                            class="w-full pl-14 pr-4 py-3.5 text-2xl font-extrabold text-slate-900 bg-[#F8FAFC] focus:bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#FACC15] focus:border-[#FACC15] tabular-nums"
+                            class="w-full pl-14 pr-36 sm:pr-44 py-3.5 text-2xl font-extrabold text-slate-900 bg-[#F8FAFC] focus:bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#FACC15] focus:border-[#FACC15] tabular-nums"
                         />
+                        <button
+                            type="button"
+                            id="pub-btn-copy"
+                            class="absolute right-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 border border-slate-300 shadow-xs transition-colors"
+                        >
+                            <span aria-hidden="true">📋</span>
+                            <span id="pub-copy-text">Copiar resultado</span>
+                        </button>
                     </div>
                 </div>
-            </div>
-
-            <!-- Copiar resultado debajo del campo inferior -->
-            <div class="flex justify-end">
-                <button
-                    type="button"
-                    id="pub-btn-copy"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 border border-slate-300 shadow-xs transition-colors"
-                >
-                    <span aria-hidden="true">📋</span>
-                    <span id="pub-copy-text">Copiar resultado</span>
-                </button>
             </div>
 
             <!-- Comparativa simultánea -->
@@ -644,13 +640,13 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
         });
 
         document.getElementById('pub-btn-copy')?.addEventListener('click', async () => {
-            const { currency, rate } = getActive();
+            const { rate } = getActive();
             const dVal = parsePositiveAmount(elDivisaInput?.value || '');
             const vVal = parsePositiveAmount(elVesInput?.value || '');
             if (!dVal || !vVal || rate <= 1) return;
-            const summary = `${currency} ${fmtMoneyVe(dVal)} = Bs. ${fmtMoneyVe(vVal)} (tasa Bs. ${fmtRate(rate)}) — rindemas.cesarluis.com/calculadora-dolar-bcv`;
+            const onlyAmount = fmtMoneyVe(state.isVesOnTop ? dVal : vVal);
             try {
-                await navigator.clipboard.writeText(summary);
+                await navigator.clipboard.writeText(onlyAmount);
                 if (elCopyText) {
                     elCopyText.textContent = '¡Copiado!';
                     setTimeout(() => {

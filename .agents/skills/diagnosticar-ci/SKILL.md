@@ -12,11 +12,19 @@ El SDK de Flutter no está instalado en la máquina local. Toda compilación y s
 **Regla de oro:** el agente NUNCA consulta el estado del CI turno tras turno. Lanza una sola invocación dormida y espera su notificación.
 
 ### Paso 1: Lanzar el Proceso Dormido (Única Invocación)
-`gh` CLI NO está instalado en esta máquina. Ejecutar `scripts/wait_ci.ps1` **una sola vez en segundo plano sin pasarle argumentos** (el script no acepta parámetros como `-HeadSha`; detecta `git rev-parse HEAD` automáticamente):
+`gh` CLI NO está instalado en esta máquina. Ejecutar `scripts/wait_ci.ps1` **una sola vez en segundo plano** con `BypassSandbox: true`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/wait_ci.ps1
 ```
+
+Para fijar un commit específico (útil si aterrizan commits paralelos en `main`), usa `-Sha <sha_corto>` (no `-HeadSha`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/wait_ci.ps1 -Sha d883137
+```
+
+Otros parámetros soportados: `-Repo`, `-Branch`, `-MaxMinutes`, `-DiscoveryMinutes`, `-IntervalSeconds`, `-WebIntervalSeconds` y `-TestLogTailLines`.
 
 El script localiza el run del commit actual, espera internamente (bucle `Start-Sleep` de 180 s, tope 25 min) y solo al terminar imprime el resumen:
 
@@ -58,6 +66,24 @@ Al finalizar la ejecución, si se detecta un fallo, `wait_ci.ps1` extrae automá
 - Si `gh` CLI está disponible, usa `gh run download`.
 - Si `GITHUB_TOKEN` está configurado en el entorno, lo descarga vía API REST y lo extrae con `Expand-Archive`.
 - Si no hay credenciales, informa el nombre del artefacto y el enlace directo al run en GitHub para su inspección manual.
+
+### Filtrado Rápido de `test_results.txt` (cuando la cola de 40 líneas solo muestra `info •` o tests en verde):
+Hacer **una única descarga** del artefacto `test-results` (leyendo `GITHUB_TOKEN` de sesión o ámbito `User`, sin imprimir el token) y borrar los archivos temporales al final:
+
+```powershell
+$t = $env:GITHUB_TOKEN; if (-not $t) { $t = [Environment]::GetEnvironmentVariable('GITHUB_TOKEN', 'User') }
+$h = @{ Authorization = "Bearer $t"; Accept = 'application/vnd.github+json' }
+$arts = Invoke-RestMethod "https://api.github.com/repos/cesarluisweb/gastoscan-ai/actions/runs/$runId/artifacts" -Headers $h
+$art = $arts.artifacts | Where-Object { $_.name -eq 'test-results' } | Select-Object -First 1
+$zip = Join-Path $env:TEMP "tr_$runId.zip"; $dir = Join-Path $env:TEMP "tr_$runId"
+Invoke-WebRequest -Uri $art.archive_download_url -Headers $h -OutFile $zip
+Expand-Archive -Path $zip -DestinationPath $dir -Force
+# Paso #11 (analyze):
+Get-Content "$dir/test_results.txt" -Encoding UTF8 | Select-String -Pattern '^\s*(error|warning)\s*•'
+# Paso #12 (unit tests):
+Get-Content "$dir/test_results.txt" -Encoding UTF8 | Select-String -Pattern '❌|\[E\]|FAILED'
+Remove-Item $zip,$dir -Recurse -Force -ErrorAction SilentlyContinue
+```
 
 ### Consulta Manual de Steps Fallidos vía API:
 ```powershell
