@@ -7,6 +7,7 @@ import '../../core/constants/app_colors.dart';
 import '../../data/datasources/remote/gemini_service.dart';
 import '../../data/datasources/local/database_helper.dart';
 import '../../providers/scan_queue_provider.dart';
+import '../../services/feature_discovery_service.dart';
 import '../../services/document_scanner_service.dart';
 
 class ScanScreen extends StatefulWidget {
@@ -38,6 +39,7 @@ class _ScanScreenState extends State<ScanScreen> {
     @override
   void initState() {
     super.initState();
+    FeatureDiscoveryService.markUsed(FeatureDiscoveryService.idScanner);
     _picker = widget.imagePicker ?? ImagePicker();
     _scannerService = widget.documentScannerService ?? DocumentScannerService();
     if (widget.initialSource != null) {

@@ -7,6 +7,7 @@ import '../../domain/finance/periodo_observado.dart';
 import '../../domain/finance/savings_health_models.dart';
 import '../../providers/chat_provider.dart';
 import '../../services/ai_insight_service.dart';
+import '../../services/feature_discovery_service.dart';
 import '../screens/chat_screen.dart';
 
 class AiInsightCard extends StatelessWidget {
@@ -27,6 +28,8 @@ class AiInsightCard extends StatelessWidget {
   final PeriodoObservado? periodoObservado;
   final SavingsHealthSnapshot? savingsSnapshot;
   final ValueChanged<AiDashboardInsight>? onConsultInsight;
+  final String? discoveryActionId;
+  final ValueChanged<String>? onDiscoveryActionTap;
   final bool hideAmounts;
   final bool isFirstTimeEmpty;
 
@@ -49,6 +52,8 @@ class AiInsightCard extends StatelessWidget {
     this.periodoObservado,
     this.savingsSnapshot,
     this.onConsultInsight,
+    this.discoveryActionId,
+    this.onDiscoveryActionTap,
     this.hideAmounts = false,
     this.isFirstTimeEmpty = false,
   }) : super(key: key);
@@ -287,7 +292,63 @@ class AiInsightCard extends StatelessWidget {
                 child: buildFormattedText(insight.text),
               ),
             ),
+          if (!hideAmounts &&
+              onDiscoveryActionTap != null &&
+              FeatureDiscoveryService.isDiscoveryCandidateId(discoveryActionId)) ...[
+            const SizedBox(height: 12),
+            _buildDiscoveryActionButton(discoveryActionId!),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildDiscoveryActionButton(String actionId) {
+    final IconData icon;
+    final String label;
+    switch (actionId) {
+      case FeatureDiscoveryService.idScanner:
+        icon = Icons.document_scanner_outlined;
+        label = 'Probar escáner';
+        break;
+      case FeatureDiscoveryService.idVoice:
+        icon = Icons.mic_none_rounded;
+        label = 'Dictar un gasto';
+        break;
+      case FeatureDiscoveryService.idShoppingList:
+        icon = Icons.checklist_rounded;
+        label = 'Abrir lista de compras';
+        break;
+      default:
+        return const SizedBox.shrink();
+    }
+
+    return InkWell(
+      key: const Key('ai_insight_card_discovery_action_btn'),
+      onTap: () => onDiscoveryActionTap?.call(actionId),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: AppColors.textPrimary),
+            const SizedBox(width: 7),
+            Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

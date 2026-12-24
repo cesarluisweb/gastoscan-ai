@@ -15,6 +15,8 @@ import '../../providers/scan_queue_provider.dart';
 import 'dart:io';
 import '../../services/notification_service.dart';
 import '../../services/ai_insight_service.dart';
+import '../../services/feature_discovery_service.dart';
+import 'shopping_list_screen.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/update_service.dart';
 import '../widgets/summary_card.dart';
@@ -67,6 +69,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   String? _cachedGeminiText;
+  String? _cachedGeminiCandidateId;
   String? _cachedGeminiKey;
   AiHiddenSignals? _hiddenSignals;
   String? _hiddenSignalsKey;
@@ -131,6 +134,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required String monedaLente,
     required AiHiddenSignals signals,
     required DateTime effectiveNow,
+    List<String> unusedDiscoveryIds = const [],
+    bool allowDiscovery = false,
+    String featureMask = '',
   }) async {
     final geminiText = await AiInsightService.refreshBackgroundInsightIfNeeded(
       gastos: gastosSnapshot,
@@ -143,13 +149,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
       hiddenSignals: signals,
       currentDate: effectiveNow,
       geminiService: widget.geminiService,
+      unusedDiscoveryIds: unusedDiscoveryIds,
+      allowDiscovery: allowDiscovery,
+      featureMask: featureMask,
     );
 
     if (!mounted || requestId != _insightRequestId) return;
+    final String? candidateId = geminiText != null
+        ? await AiInsightService.getCachedGeminiCandidateId(
+            year: selectedYear,
+            month: selectedMonth,
+            expectedSignature: AiInsightService.buildContextSignature(
+              expenseSignature: AiInsightService.buildExpenseSignature(
+                year: selectedYear,
+                month: selectedMonth,
+                gastos: gastosSnapshot,
+                totalMesUsd: totalMesUsd,
+              ),
+              featureMask: featureMask,
+            ),
+            currentDate: effectiveNow,
+          )
+        : null;
+    if (!mounted || requestId != _insightRequestId) return;
     final nextKey = geminiText != null ? insightKey : null;
-    if (geminiText != _cachedGeminiText || nextKey != _cachedGeminiKey) {
+    if (geminiText != _cachedGeminiText ||
+        candidateId != _cachedGeminiCandidateId ||
+        nextKey != _cachedGeminiKey) {
       setState(() {
         _cachedGeminiText = geminiText;
+        _cachedGeminiCandidateId = candidateId;
         _cachedGeminiKey = nextKey;
       });
     }
@@ -211,8 +240,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final bool isCurrentMonth =
         selectedYear == effectiveNow.year && selectedMonth == effectiveNow.month;
 
-    if (!isCurrentMonth ||
-        gastosSnapshot.length < AiInsightService.minExpensesForBackgroundGemini) {
+    await FeatureDiscoveryService.seedIfNeeded(
+      gastos: gastosSnapshot,
+      currentDate: effectiveNow,
+    );
+    final unusedDiscoveryIds = await FeatureDiscoveryService.getUnusedFeatureIds();
+    final canShowDiscovery = await FeatureDiscoveryService.canShowDiscoveryToday(
+      currentDate: effectiveNow,
+    );
+    final featureMask = await FeatureDiscoveryService.buildFeatureMask();
+    if (!mounted || requestId != _insightRequestId) return;
+
+    final bool hasCriticalAlert = budgetUsd > 0 &&
+        totalMesUsd > (budgetUsd - metaUsd).clamp(0.0, double.infinity);
+    final bool allowDiscovery = isCurrentMonth &&
+        canShowDiscovery &&
+        unusedDiscoveryIds.isNotEmpty &&
+        !hasCriticalAlert;
+    final String effectiveSignature = AiInsightService.buildContextSignature(
+      expenseSignature: expenseSignature,
+      featureMask: featureMask,
+    );
+
+    final bool meetsMinExpenses =
+        gastosSnapshot.length >= AiInsightService.minExpensesForBackgroundGemini ||
+            (gastosSnapshot.length >= AiInsightService.minExpensesForNewUserGemini &&
+                allowDiscovery);
+
+    if (!isCurrentMonth || !meetsMinExpenses) {
       await _fetchBackgroundGeminiInsight(
         requestId: requestId,
         insightKey: insightKey,
@@ -225,6 +280,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         monedaLente: monedaLente,
         signals: signals,
         effectiveNow: effectiveNow,
+        unusedDiscoveryIds: unusedDiscoveryIds,
+        allowDiscovery: allowDiscovery,
+        featureMask: featureMask,
       );
       return;
     }
@@ -233,24 +291,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final cachedValid = await AiInsightService.getCachedGeminiInsight(
       year: selectedYear,
       month: selectedMonth,
-      expectedSignature: expenseSignature,
+      expectedSignature: effectiveSignature,
       currentDate: effectiveNow,
     );
 
     if (!mounted || requestId != _insightRequestId) return;
     if (cachedValid != null) {
-      if (cachedValid != _cachedGeminiText || _cachedGeminiKey != insightKey) {
+      final cachedCandId = await AiInsightService.getCachedGeminiCandidateId(
+        year: selectedYear,
+        month: selectedMonth,
+        expectedSignature: effectiveSignature,
+        currentDate: effectiveNow,
+      );
+      if (!mounted || requestId != _insightRequestId) return;
+      if (cachedValid != _cachedGeminiText ||
+          cachedCandId != _cachedGeminiCandidateId ||
+          _cachedGeminiKey != insightKey) {
         setState(() {
           _cachedGeminiText = cachedValid;
+          _cachedGeminiCandidateId = cachedCandId;
           _cachedGeminiKey = insightKey;
         });
       }
       return;
     }
 
-    if (_cachedGeminiText != null || _cachedGeminiKey != null) {
+    if (_cachedGeminiText != null ||
+        _cachedGeminiCandidateId != null ||
+        _cachedGeminiKey != null) {
       setState(() {
         _cachedGeminiText = null;
+        _cachedGeminiCandidateId = null;
         _cachedGeminiKey = null;
       });
     }
@@ -268,6 +339,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         monedaLente: monedaLente,
         signals: signals,
         effectiveNow: effectiveNow,
+        unusedDiscoveryIds: unusedDiscoveryIds,
+        allowDiscovery: allowDiscovery,
+        featureMask: featureMask,
       );
     } else {
       _geminiDebounceTimer = Timer(widget.insightDebounceDuration, () {
@@ -285,6 +359,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             monedaLente: monedaLente,
             signals: signals,
             effectiveNow: effectiveNow,
+            unusedDiscoveryIds: unusedDiscoveryIds,
+            allowDiscovery: allowDiscovery,
+            featureMask: featureMask,
           ),
         );
       });
@@ -967,6 +1044,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   cachedGeminiText: _cachedGeminiKey == currentInsightKey
                       ? _cachedGeminiText
                       : null,
+                  discoveryActionId: _cachedGeminiKey == currentInsightKey
+                      ? _cachedGeminiCandidateId
+                      : null,
+                  onDiscoveryActionTap: (actionId) {
+                    FeatureDiscoveryService.markUsed(actionId);
+                    if (actionId == FeatureDiscoveryService.idScanner) {
+                      widget.onQuickPhotoExpense?.call();
+                    } else if (actionId == FeatureDiscoveryService.idVoice) {
+                      widget.onQuickVoiceExpense?.call();
+                    } else if (actionId == FeatureDiscoveryService.idShoppingList) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ShoppingListScreen(showBackButton: true),
+                        ),
+                      );
+                    }
+                  },
                   hiddenSignals: _hiddenSignalsKey == currentInsightKey
                       ? _hiddenSignals
                       : null,

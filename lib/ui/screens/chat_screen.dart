@@ -247,6 +247,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ChatContextBuilder.resolveVenezuelaDate(),
               ),
             };
+      contextData['origen_consulta'] = 'insight_deep_dive';
 
       // Historial acotado por cantidad y tamaño; deja un cupo para la instrucción de profundización.
       final apiMessages = <Map<String, String>>[

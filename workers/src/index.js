@@ -1,5 +1,6 @@
 import { sendDailyRatesPush } from "./daily_rates_push.js";
 import { handleWelcomeEmail, handleDeleteWelcomeEmail } from "./welcome_email.js";
+import { selectActiveVenezuelanContext } from "./venezuela_context.js";
 
 /**
  * Rinde Más - Cloudflare Worker Gateway para Gemini
@@ -1012,6 +1013,15 @@ function buildChatSystemPrompt({ modo, contextData, defaultMoneda = "USD", fecha
   const isInsightInicio = modo === "insight_inicio";
 
   if (isInsightInicio && hasInsightCandidateMenu(contextData)) {
+    const activeVe = selectActiveVenezuelanContext(fechaReferenciaHoy);
+    const enrichedMenu = activeVe && !contextData.menu_candidatos.some((c) => c && c.id === activeVe.id)
+      ? [...contextData.menu_candidatos, activeVe]
+      : contextData.menu_candidatos;
+    const enrichedContext = {
+      ...contextData,
+      menu_candidatos: enrichedMenu,
+    };
+
     return `Eres el analista financiero inteligente de Rinde Más en Venezuela.
 Recibes un menú de candidatos verificados ("menu_candidatos") calculados desde los datos reales del usuario. Tu trabajo es pensar como un analista humano con sentido común, elegir UN SOLO candidato de alto valor real y redactar un comentario natural de 2 a 4 líneas (160-300 caracteres).
 
@@ -1026,7 +1036,7 @@ CRITERIO DE ANÁLISIS (ESTRICTO):
 8. Devuelve estrictamente un JSON con los campos "razonamiento", "candidato_id" y "consejo".
 
 Contexto y menú de candidatos verificados del usuario:
-${JSON.stringify(contextData)}`;
+${JSON.stringify(enrichedContext)}`;
   }
 
   if (isInsightInicio) {
@@ -1097,6 +1107,16 @@ REGLAS DE EXTRACCIÓN DE PRODUCTOS (ESTRICTO):
 `;
   }
 
+  const isInsightDeepDive = Boolean(
+    contextData && contextData.origen_consulta === "insight_deep_dive"
+  );
+  const activeVeForChat = isInsightDeepDive
+    ? selectActiveVenezuelanContext(fechaReferenciaHoy)
+    : null;
+  const effectiveChatContext = activeVeForChat
+    ? { ...contextData, contexto_venezolano_vigente: activeVeForChat }
+    : contextData;
+
   return `Eres un asistente financiero y de compras experto y amigable para un usuario en Venezuela dentro de la app Rinde Más.
 Tu objetivo es analizar los gastos mensuales del usuario, responder sus dudas con base en los datos proporcionados y gestionar su lista de compras.
 Da respuestas cortas, directas y prácticas en español venezolano natural.
@@ -1166,7 +1186,7 @@ REGLAS DE CONTEXTO TEMPORAL Y SEÑALES (ESTRICTO):
 - Salud es una categoría sensible y no discrecional: NUNCA felicites por gastar menos en Salud ni sugieras recortar gastos médicos, medicinas o farmacia; descríbela siempre con tono neutro.
 
 Aquí están los datos financieros del usuario en formato JSON (resumen mensual compacto, totales por categoría en 'totales_categoria', productos más comprados en 'top_productos_mes', compras recientes en 'ultimas_compras', presupuesto y lista de compras):
-${JSON.stringify(contextData)}
+${JSON.stringify(effectiveChatContext)}
 
 Contexto de Lentes Financieros del usuario:
 - 'total_usd_bcv': Total gastado del mes evaluado al lente comercial de tasa oficial BCV.

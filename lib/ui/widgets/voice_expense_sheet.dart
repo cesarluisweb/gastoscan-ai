@@ -8,6 +8,7 @@ import '../../data/models/gemini_extraction_result.dart';
 import '../../data/models/item_gasto_model.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/feature_discovery_service.dart';
 import '../../services/connectivity_service.dart';
 import '../screens/review_expense_screen.dart';
 
@@ -142,6 +143,7 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> {
   @override
   void initState() {
     super.initState();
+    FeatureDiscoveryService.markUsed(FeatureDiscoveryService.idVoice);
     _speech = widget.speechToText ?? stt.SpeechToText();
     _ownsGeminiService = widget.geminiService == null;
     _geminiService = widget.geminiService ??

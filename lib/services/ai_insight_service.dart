@@ -12,6 +12,7 @@ import '../domain/finance/periodo_observado.dart';
 import '../domain/finance/savings_health_calculator.dart';
 import '../domain/finance/savings_health_models.dart';
 import 'chat_context_builder.dart';
+import 'feature_discovery_service.dart';
 
 /// Señales financieras ocultas precalculadas desde los datos locales y SQLite
 /// que no se ven a simple vista en `SummaryCard` ni en `CategoryChart`.
@@ -102,7 +103,11 @@ class AiInsightService {
   static const String prefSignatureKey = 'ai_insight_signature_v4';
   static const String prefYearMonthKey = 'ai_insight_year_month_v4';
   static const String prefCachedDateKey = 'ai_insight_cached_date_v4';
+  static const String prefCandidateIdKey = 'ai_insight_candidate_id_v4';
   static const String prefRecentHistoryKey = 'ai_insight_recent_history_v4';
+
+  /// Mínimo de gastos en nivel nuevo para disparar descubrimiento con Gemini (máx. 1/día).
+  static const int minExpensesForNewUserGemini = 2;
 
   /// Máximo de consejos recientes recordados para evitar repeticiones entre regeneraciones.
   static const int maxRecentHistoryEntries = 3;
@@ -259,6 +264,17 @@ class AiInsightService {
     final digest = _fnv1a32(canonical).toRadixString(16).padLeft(8, '0');
     final totalCents = (totalMesUsd * 100).round();
     return '${year}_${month}_${gastos.length}_${totalCents}_$digest';
+  }
+
+  /// Combina la firma de gastos con la máscara de funciones usadas para invalidar
+  /// consejos de descubrimiento en cuanto el usuario prueba la función sugerida.
+  static String buildContextSignature({
+    required String expenseSignature,
+    String featureMask = '',
+  }) {
+    final trimmed = featureMask.trim();
+    if (trimmed.isEmpty) return expenseSignature;
+    return '${expenseSignature}_f$trimmed';
   }
 
   /// Extrae el día del mes de una fecha ISO (`YYYY-MM-DD...`).
@@ -1073,6 +1089,8 @@ class AiInsightService {
     required List<Map<String, dynamic>> topComercios,
     required List<Map<String, dynamic>> topProductos,
     AiHiddenSignals? hiddenSignals,
+    List<String> unusedDiscoveryIds = const [],
+    bool allowDiscovery = false,
   }) {
     final List<Map<String, dynamic>> menu = [];
 
@@ -1179,6 +1197,18 @@ class AiInsightService {
       });
     }
 
+    if (allowDiscovery && unusedDiscoveryIds.isNotEmpty) {
+      int addedDiscovery = 0;
+      for (final id in unusedDiscoveryIds) {
+        if (addedDiscovery >= 2) break;
+        final candidate = FeatureDiscoveryService.buildDiscoveryCandidate(id);
+        if (candidate != null) {
+          menu.add(candidate);
+          addedDiscovery++;
+        }
+      }
+    }
+
     return menu;
   }
 
@@ -1192,6 +1222,8 @@ class AiInsightService {
     required DateTime now,
     AiHiddenSignals? hiddenSignals,
     List<Map<String, String>> recentHistory = const [],
+    List<String> unusedDiscoveryIds = const [],
+    bool allowDiscovery = false,
   }) {
     final vetNow = ChatContextBuilder.resolveVenezuelaDate(currentDate: now);
     final diasEnMes = DateTime(vetNow.year, vetNow.month + 1, 0).day;
@@ -1210,6 +1242,8 @@ class AiInsightService {
       topComercios: topComercios,
       topProductos: topProductos,
       hiddenSignals: hiddenSignals,
+      unusedDiscoveryIds: unusedDiscoveryIds,
+      allowDiscovery: allowDiscovery,
     );
 
     final ritmoMes = <String, dynamic>{
@@ -1432,6 +1466,9 @@ class AiInsightService {
     if (prefs.containsKey(prefCachedDateKey)) {
       await prefs.remove(prefCachedDateKey);
     }
+    if (prefs.containsKey(prefCandidateIdKey)) {
+      await prefs.remove(prefCandidateIdKey);
+    }
   }
 
   /// Sincroniza el contador de cuota en memoria con el persistido para `todayIso`.
@@ -1494,10 +1531,33 @@ class AiInsightService {
     return null;
   }
 
+  /// Devuelve el `candidato_id` del consejo cacheado en `v4` solo si el caché es vigente.
+  static Future<String?> getCachedGeminiCandidateId({
+    required int year,
+    required int month,
+    required String expectedSignature,
+    DateTime? currentDate,
+    SharedPreferences? prefsInstance,
+  }) async {
+    try {
+      final prefs = prefsInstance ?? await SharedPreferences.getInstance();
+      final now = currentDate ?? DateTime.now();
+      final todayIso = now.toIso8601String().substring(0, 10);
+      if (prefs.getString(prefYearMonthKey) != '${year}_$month') return null;
+      if (prefs.getString(prefSignatureKey) != expectedSignature) return null;
+      if (prefs.getString(prefCachedDateKey) != todayIso) return null;
+      final id = prefs.getString(prefCandidateIdKey)?.trim();
+      return (id != null && id.isNotEmpty) ? id : null;
+    } catch (e) {
+      debugPrint('AiInsightService: Error leyendo candidato_id cacheado: $e');
+      return null;
+    }
+  }
+
   /// Verifica si corresponde generar un nuevo consejo personalizado con Gemini en segundo plano
   /// (frescura diaria por fecha local, validez estricta por firma canónica, tope independiente
-  /// de `maxDailyBackgroundGeminiCalls` llamadas/día y mínimo `minExpensesForBackgroundGemini` gastos).
-  /// Retorna el texto del consejo vigente (recién generado o de caché v3 válida), o `null` si no aplica.
+  /// de `maxDailyBackgroundGeminiCalls` llamadas/día y mínimo `minExpensesForBackgroundGemini` gastos,
+  /// o `minExpensesForNewUserGemini` con tope 1/día cuando hay descubrimiento elegible).
   static Future<String?> refreshBackgroundInsightIfNeeded({
     required List<GastoModel> gastos,
     required int selectedYear,
@@ -1510,6 +1570,9 @@ class AiInsightService {
     DateTime? currentDate,
     GeminiService? geminiService,
     SharedPreferences? prefsInstance,
+    List<String> unusedDiscoveryIds = const [],
+    bool allowDiscovery = false,
+    String featureMask = '',
   }) async {
     final now = currentDate ?? DateTime.now();
     final isCurrentMonth = selectedYear == now.year && selectedMonth == now.month;
@@ -1525,14 +1588,23 @@ class AiInsightService {
     }
 
     final todayIso = now.toIso8601String().substring(0, 10);
-    final currentSignature = buildExpenseSignature(
+    final rawExpenseSig = buildExpenseSignature(
       year: selectedYear,
       month: selectedMonth,
       gastos: gastos,
       totalMesUsd: totalMesUsd,
     );
+    final currentSignature = buildContextSignature(
+      expenseSignature: rawExpenseSig,
+      featureMask: featureMask,
+    );
 
-    if (gastos.length < minExpensesForBackgroundGemini) {
+    final bool isNewUserDiscoveryEligible = gastos.length >= minExpensesForNewUserGemini &&
+        gastos.length < minExpensesForBackgroundGemini &&
+        allowDiscovery &&
+        unusedDiscoveryIds.isNotEmpty;
+
+    if (gastos.length < minExpensesForBackgroundGemini && !isNewUserDiscoveryEligible) {
       _latestFetchEpoch++;
       await _clearCachedInsightContent(prefs);
       return null;
@@ -1564,7 +1636,9 @@ class AiInsightService {
       return null;
     }
 
-    if (_completedTodayCount + _inFlightReservations >= maxDailyBackgroundGeminiCalls) {
+    final int effectiveDailyCap =
+        isNewUserDiscoveryEligible ? 1 : maxDailyBackgroundGeminiCalls;
+    if (_completedTodayCount + _inFlightReservations >= effectiveDailyCap) {
       _latestFetchEpoch++;
       return null;
     }
@@ -1588,6 +1662,8 @@ class AiInsightService {
         now: now,
         hiddenSignals: hiddenSignals,
         recentHistory: recentHistory,
+        unusedDiscoveryIds: unusedDiscoveryIds,
+        allowDiscovery: allowDiscovery,
       );
 
       final Set<String> allowedCandidateIds = <String>{};
@@ -1663,6 +1739,11 @@ class AiInsightService {
           return null;
         }
         await prefs.setString(prefTextKey, consejo);
+        if (parsed?.candidateId != null && parsed!.candidateId!.isNotEmpty) {
+          await prefs.setString(prefCandidateIdKey, parsed.candidateId!);
+        } else if (prefs.containsKey(prefCandidateIdKey)) {
+          await prefs.remove(prefCandidateIdKey);
+        }
         if (fetchEpoch != _latestFetchEpoch) {
           if (prefs.getString(prefSignatureKey) == currentSignature &&
               prefs.getString(prefCachedDateKey) == todayIso) {
@@ -1675,6 +1756,12 @@ class AiInsightService {
           consejo: consejo,
           candidateId: parsed?.candidateId,
         );
+        if (FeatureDiscoveryService.isDiscoveryCandidateId(parsed?.candidateId)) {
+          await FeatureDiscoveryService.markDiscoveryShown(
+            currentDate: now,
+            prefsInstance: prefs,
+          );
+        }
         return consejo;
       }
     } catch (e) {

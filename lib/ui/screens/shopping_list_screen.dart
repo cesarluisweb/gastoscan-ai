@@ -7,6 +7,7 @@ import '../../data/models/shopping_item_model.dart';
 import '../../domain/radar/price_radar_engine.dart';
 import '../../domain/radar/price_radar_models.dart';
 import '../../providers/shopping_list_provider.dart';
+import '../../services/feature_discovery_service.dart';
 import '../../services/price_radar_override_store.dart';
 import 'price_radar_screen.dart';
 
@@ -39,6 +40,12 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
   bool _initialized = false;
   List<PriceRadarProductGroup> _radarGroups = const [];
   int _radarGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    FeatureDiscoveryService.markUsed(FeatureDiscoveryService.idShoppingList);
+  }
 
   @override
   void didChangeDependencies() {
