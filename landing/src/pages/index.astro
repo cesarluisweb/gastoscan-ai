@@ -611,88 +611,262 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
     </section>
 
     <!-- Maker & Donations Section (después de Descargar y FAQ) -->
-    <section id="donar" class="py-16 bg-slate-50 border-t border-slate-200 text-center">
-        <div class="max-w-4xl mx-auto px-4">
+    <section id="donar" class="py-20 bg-[#F8FAFC] border-t border-slate-200 text-center">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-800 border border-slate-200 shadow-xs mb-5">
+                <span aria-hidden="true">☕</span>
+                <span>Apoya el proyecto</span>
+            </span>
+
+            <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                Invítame a un café para mantener Rinde Más gratuito
+            </h2>
+            <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed">
+                Si Rinde Más te ayuda a organizar tu dinero, tu aporte me permite cubrir los servidores y la API de inteligencia artificial. ¡Gracias por apoyar este proyecto independiente!
+            </p>
+
             <!-- Bloque del creador -->
-            <div class="max-w-xl mx-auto mb-12 bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4 text-left">
-                <img
-                    src="/cesar-luis.jpg"
-                    alt="César Luis, desarrollador de Rinde Más"
-                    width="56"
-                    height="56"
-                    loading="lazy"
-                    class="w-14 h-14 rounded-full object-cover border-2 border-[#FACC15] shadow-xs flex-shrink-0"
-                />
+            <div class="max-w-xl mx-auto mt-8 mb-12 bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-4 text-left">
+                <div class="relative flex-shrink-0">
+                    <img
+                        src="/cesar-luis.jpg"
+                        alt="César Luis, desarrollador de Rinde Más"
+                        width="56"
+                        height="56"
+                        loading="lazy"
+                        class="w-14 h-14 rounded-full object-cover border-2 border-slate-200 shadow-xs"
+                    />
+                    <span
+                        class="absolute -bottom-0.5 -right-0.5 w-5 h-3.5 rounded-[3px] overflow-hidden border border-white shadow-xs flex flex-col"
+                        aria-hidden="true"
+                        title="Venezuela"
+                    >
+                        <span class="h-1/3 bg-[#FACC15]"></span>
+                        <span class="h-1/3 bg-[#1D4ED8]"></span>
+                        <span class="h-1/3 bg-[#DC2626]"></span>
+                    </span>
+                </div>
                 <div>
-                    <p class="text-sm font-bold text-slate-900">Hecha por César Luis, desarrollador venezolano</p>
+                    <p class="text-sm font-bold text-slate-900">Hecho por César Luis · Desarrollador venezolano</p>
                     <p class="text-xs text-slate-600 leading-relaxed mt-0.5">
-                        Proyecto independiente pensado para la realidad del país: rápido, honesto y sin pedirte datos bancarios.
+                        Proyecto independiente para Venezuela: rápido, honesto y sin pedir datos bancarios.
                     </p>
                 </div>
             </div>
 
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FACC15]/20 text-slate-900 border border-[#FACC15]/40 mb-4">
-                ☕ Apoya el proyecto
-            </span>
-            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                Invítanos a un café para mantener Rinde Más gratuito
-            </h2>
-            <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-xl mx-auto">
-                Si Rinde Más ya te ayuda a organizar tu dinero, tu donativo nos permite cubrir servidores y la API de inteligencia artificial.
-            </p>
-
-            <div class="mt-8 grid sm:grid-cols-3 gap-5 max-w-3xl mx-auto">
+            <div class="grid md:grid-cols-3 gap-6 text-left items-stretch">
                 <!-- PayPal -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between items-center text-center">
-                    <div class="w-full">
-                        <div class="text-2xl mb-2">💳</div>
-                        <h3 class="font-bold text-slate-900 text-sm">PayPal</h3>
-                        <p class="text-xs text-slate-500 mt-1">Aporte o donación directa</p>
-                        <div class="mt-3 space-y-1.5 text-left bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
-                            <div class="flex justify-between items-center"><span class="text-slate-500 text-[11px]">Link:</span> <span class="font-mono font-bold select-all text-slate-900 text-[11px]">paypal.me/cesarluisweb</span></div>
-                            <div class="flex justify-between items-center"><span class="text-slate-500 text-[11px]">Correo:</span> <span class="font-mono font-semibold select-all text-slate-900 text-[11px]">cesar77a@gmail.com</span></div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                                    <path d="M7.5 20.5H4.9c-.4 0-.7-.4-.6-.8l2.5-15.6c.1-.5.5-.8 1-.8h6.1c2.8 0 4.6 1.4 4.2 4.1-.4 2.9-2.4 4.5-5.4 4.5H10l-.9 5.5c-.1.4-.4.7-.8.7H7.5z" fill="#003087"/>
+                                    <path d="M19.3 8.1c-.4 2.9-2.4 4.7-5.5 4.7h-2.2l-1 6.4c-.1.4-.4.7-.8.7H7.4l1.1-7h2.7c3 0 5-1.6 5.4-4.5.1-.5.1-1 0-1.4 1.9.5 3 1.8 2.7 3.8v-2.7z" fill="#0079C1" opacity="0.9"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="font-extrabold text-slate-900 text-base leading-tight">PayPal (USD)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Donación directa en USD</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-700 mb-1">Enlace</span>
+                                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-1.5 py-1.5">
+                                    <span class="font-mono text-xs sm:text-[13px] text-slate-900 truncate select-all">paypal.me/cesarluisweb</span>
+                                    <button
+                                        type="button"
+                                        onclick="copyDonateField(this, 'paypal.me/cesarluisweb')"
+                                        aria-label="Copiar enlace de PayPal"
+                                        title="Copiar enlace"
+                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer flex-shrink-0"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-700 mb-1">Correo</span>
+                                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-1.5 py-1.5">
+                                    <span class="font-mono text-xs sm:text-[13px] text-slate-900 truncate select-all">cesar77a@gmail.com</span>
+                                    <button
+                                        type="button"
+                                        onclick="copyDonateField(this, 'cesar77a@gmail.com')"
+                                        aria-label="Copiar correo de PayPal"
+                                        title="Copiar correo"
+                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer flex-shrink-0"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <a href="https://paypal.me/cesarluisweb" target="_blank" rel="noopener noreferrer" class="mt-4 w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all text-center">
-                        Abrir PayPal
+
+                    <a
+                        href="https://paypal.me/cesarluisweb"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="mt-6 w-full py-2.5 px-4 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs"
+                    >
+                        <span>Abrir PayPal</span>
+                        <span aria-hidden="true">↗</span>
                     </a>
                 </div>
 
                 <!-- Binance Pay / Crypto -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between items-center text-center">
-                    <div class="w-full">
-                        <div class="text-2xl mb-2">🪙</div>
-                        <h3 class="font-bold text-slate-900 text-sm">Binance Pay (USDT)</h3>
-                        <p class="text-xs text-slate-500 mt-1">Paga con Pay ID o correo</p>
-                        <div class="mt-3 space-y-1.5 text-left bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
-                            <div class="flex justify-between items-center"><span class="text-slate-500 text-[11px]">Pay ID:</span> <span class="font-mono font-bold select-all text-slate-900 text-[11px]">15081353</span></div>
-                            <div class="flex justify-between items-center"><span class="text-slate-500 text-[11px]">Correo:</span> <span class="font-mono font-semibold select-all text-slate-900 text-[11px]">cesar77a@gmail.com</span></div>
+                <div class="relative bg-white p-6 rounded-2xl border-2 border-[#FACC15]/80 shadow-md flex flex-col justify-between">
+                    <span class="absolute -top-3 right-5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF9C3] text-slate-900 border border-[#FDE047] shadow-xs">
+                        <span aria-hidden="true">★</span>
+                        <span>Recomendado · Sin comisiones</span>
+                    </span>
+
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-[#FEF9C3]/70 border border-[#FDE047]/80 flex items-center justify-center flex-shrink-0" aria-hidden="true">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="#EAB308">
+                                    <path d="M12 2.5L15.6 6.1L13.5 8.2L12 6.7L10.5 8.2L8.4 6.1L12 2.5ZM6.1 8.4L8.2 10.5L6.7 12L8.2 13.5L6.1 15.6L2.5 12L6.1 8.4ZM17.9 8.4L21.5 12L17.9 15.6L15.8 13.5L17.3 12L15.8 10.5L17.9 8.4ZM12 9.4L14.6 12L12 14.6L9.4 12L12 9.4ZM12 17.3L13.5 15.8L15.6 17.9L12 21.5L8.4 17.9L10.5 15.8L12 17.3Z"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="font-extrabold text-slate-900 text-base leading-tight">BINANCE Pay (USDT)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Pago rápido con USDT</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-700 mb-1">Pay ID</span>
+                                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-1.5 py-1.5">
+                                    <span class="font-mono text-xs sm:text-[13px] text-slate-900 truncate select-all">15081353</span>
+                                    <button
+                                        type="button"
+                                        onclick="copyDonateField(this, '15081353')"
+                                        aria-label="Copiar Pay ID de Binance"
+                                        title="Copiar Pay ID"
+                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer flex-shrink-0"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-700 mb-1">Correo</span>
+                                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-1.5 py-1.5">
+                                    <span class="font-mono text-xs sm:text-[13px] text-slate-900 truncate select-all">cesar77a@gmail.com</span>
+                                    <button
+                                        type="button"
+                                        onclick="copyDonateField(this, 'cesar77a@gmail.com')"
+                                        aria-label="Copiar correo de Binance"
+                                        title="Copiar correo"
+                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer flex-shrink-0"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <a href="https://binance.com" target="_blank" rel="noopener noreferrer" class="mt-4 w-full py-2 px-4 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-900 text-xs font-bold transition-all text-center">
-                        Abrir Binance
+
+                    <a
+                        href="https://binance.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="mt-6 w-full py-2.5 px-4 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-slate-950 text-sm font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs"
+                    >
+                        <span>Abrir Binance</span>
+                        <span aria-hidden="true">↗</span>
                     </a>
                 </div>
 
                 <!-- Pago Móvil -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between items-center text-center">
-                    <div class="w-full">
-                        <div class="text-2xl mb-2">📲</div>
-                        <h3 class="font-bold text-slate-900 text-sm">Pago Móvil (Bs.)</h3>
-                        <p class="text-xs text-slate-500 mt-1">0102 - Banco de Venezuela</p>
-                        <div class="mt-3 space-y-1.5 text-left bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
-                            <div class="flex justify-between items-center"><span class="text-slate-500 text-[11px]">Teléfono:</span> <span class="font-mono font-bold select-all text-slate-900 text-[11px]">0414-8431543</span></div>
-                            <div class="flex justify-between items-center"><span class="text-slate-500 text-[11px]">Cédula:</span> <span class="font-mono font-semibold select-all text-slate-900 text-[11px]">18.903.218</span></div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-5">
+                            <div class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center flex-shrink-0 text-slate-800" aria-hidden="true">
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <rect x="6" y="2.5" width="11" height="19" rx="2.2"></rect>
+                                    <path stroke-linecap="round" d="M10.5 18.5h2"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke="#EAB308" stroke-width="2" d="M13.5 9.5h6m0 0-2-2m2 2-2 2"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke="#0F172A" stroke-width="2" d="M19.5 14h-6m0 0 2-2m-2 2 2 2"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="font-extrabold text-slate-900 text-base leading-tight">Pago Móvil (Bs. VES)</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">0102 · Banco de Venezuela</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-700 mb-1">Teléfono</span>
+                                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-1.5 py-1.5">
+                                    <span class="font-mono text-xs sm:text-[13px] text-slate-900 truncate select-all">0414-8431543</span>
+                                    <button
+                                        type="button"
+                                        onclick="copyDonateField(this, '04148431543')"
+                                        aria-label="Copiar teléfono de Pago Móvil"
+                                        title="Copiar teléfono"
+                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer flex-shrink-0"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="block text-xs font-semibold text-slate-700 mb-1">Cédula</span>
+                                <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl pl-3 pr-1.5 py-1.5">
+                                    <span class="font-mono text-xs sm:text-[13px] text-slate-900 truncate select-all">18.903.218</span>
+                                    <button
+                                        type="button"
+                                        onclick="copyDonateField(this, '18903218')"
+                                        aria-label="Copiar cédula de Pago Móvil"
+                                        title="Copiar cédula"
+                                        class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors cursor-pointer flex-shrink-0"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <button 
-                        id="copy-pagomovil-btn" 
-                        type="button" 
+
+                    <button
+                        id="copy-pagomovil-btn"
+                        type="button"
                         onclick="copyPagoMovil()"
-                        class="mt-4 w-full py-2 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-sm active:scale-95"
+                        class="mt-6 w-full py-2.5 px-4 rounded-xl bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-95"
                     >
-                        <span id="copy-pagomovil-icon">📋</span>
-                        <span id="copy-pagomovil-text">Copiar datos</span>
+                        <span id="copy-pagomovil-icon" class="inline-flex items-center" aria-hidden="true">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </span>
+                        <span id="copy-pagomovil-text">Copiar datos de Pago Móvil</span>
                     </button>
                 </div>
             </div>
@@ -793,6 +967,36 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
     </div>
 
     <script is:inline>
+        window.copyDonateField = function(btn, textToCopy) {
+            if (!btn || !textToCopy) return;
+            const doFeedback = () => {
+                if (!btn.dataset.originalHtml) {
+                    btn.dataset.originalHtml = btn.innerHTML;
+                }
+                const originalTitle = btn.dataset.originalTitle || btn.getAttribute('title') || 'Copiar';
+                btn.dataset.originalTitle = originalTitle;
+                btn.innerHTML = '<svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+                btn.setAttribute('title', '¡Copiado!');
+                clearTimeout(btn._copyTimer);
+                btn._copyTimer = setTimeout(() => {
+                    btn.innerHTML = btn.dataset.originalHtml;
+                    btn.setAttribute('title', originalTitle);
+                }, 1800);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textToCopy)
+                    .then(doFeedback)
+                    .catch(() => {
+                        fallbackCopy(textToCopy);
+                        doFeedback();
+                    });
+            } else {
+                fallbackCopy(textToCopy);
+                doFeedback();
+            }
+        };
+
         window.copyPagoMovil = function() {
             const textToCopy = '0102 04148431543 18903218';
             const btnText = document.getElementById('copy-pagomovil-text');
@@ -800,13 +1004,17 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
 
             const doFeedback = () => {
                 if (btnText && btnIcon) {
-                    const originalText = btnText.textContent;
-                    const originalIcon = btnIcon.textContent;
-                    btnText.textContent = '¡Copiado!';
-                    btnIcon.textContent = '✓';
-                    setTimeout(() => {
+                    if (!btnIcon.dataset.originalHtml) {
+                        btnIcon.dataset.originalHtml = btnIcon.innerHTML;
+                    }
+                    const originalText = btnText.dataset.originalText || btnText.textContent;
+                    btnText.dataset.originalText = originalText;
+                    btnText.textContent = '¡Datos copiados!';
+                    btnIcon.innerHTML = '<svg class="w-4 h-4 text-[#FACC15]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+                    clearTimeout(btnText._copyTimer);
+                    btnText._copyTimer = setTimeout(() => {
                         btnText.textContent = originalText;
-                        btnIcon.textContent = originalIcon;
+                        btnIcon.innerHTML = btnIcon.dataset.originalHtml;
                     }, 2000);
                 }
             };
