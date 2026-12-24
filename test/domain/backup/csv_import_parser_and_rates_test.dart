@@ -56,7 +56,9 @@ void main() {
     });
 
     test('plantilla oficial agrupa artículos por referencia y genera UUID válido <= 64 sin /', () {
-      final template = CsvImportParser.generateOfficialTemplateCsv();
+      final template = CsvImportParser.generateOfficialTemplateCsv(
+        referenceDate: DateTime(2026, 12, 16),
+      );
       final preview = CsvImportParser.parse(
         csvText: template,
         rateBook: sampleBook,

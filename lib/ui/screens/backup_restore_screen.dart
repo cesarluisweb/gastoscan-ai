@@ -537,9 +537,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: _buildBodyForStep(),
+          SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+              child: _buildBodyForStep(),
+            ),
           ),
           if (_isBusy)
             Positioned.fill(

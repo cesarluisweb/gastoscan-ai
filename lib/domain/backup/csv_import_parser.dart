@@ -51,12 +51,28 @@ class CsvImportParser {
     'entre cuentas',
   };
 
-  /// Genera el contenido UTF-8 de la plantilla oficial CSV de Rinde Más.
-  static String generateOfficialTemplateCsv() {
+  /// Genera el contenido UTF-8 de la plantilla oficial CSV de Rinde Más usando
+  /// fechas hábiles recientes del mes actual para que aparezcan de inmediato al probarla.
+  static String generateOfficialTemplateCsv({DateTime? referenceDate}) {
+    var base = referenceDate ?? DateTime.now();
+    // Retroceder si cae en fin de semana para que tenga tasa BCV exacta
+    while (base.weekday == DateTime.saturday || base.weekday == DateTime.sunday) {
+      base = base.subtract(const Duration(days: 1));
+    }
+    var prevDay = base.subtract(const Duration(days: 1));
+    while (prevDay.weekday == DateTime.saturday || prevDay.weekday == DateTime.sunday) {
+      prevDay = prevDay.subtract(const Duration(days: 1));
+    }
+    String fmt(DateTime d) =>
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    final date1 = fmt(prevDay);
+    final date2 = fmt(base);
+
     final rows = <List<dynamic>>[
       officialTemplateHeaders,
       [
-        '2026-12-15',
+        date1,
         'Farmatodo',
         '15.50',
         'USD',
@@ -68,7 +84,7 @@ class CsvImportParser {
         '',
       ],
       [
-        '2026-12-15',
+        date1,
         'Farmatodo',
         '4.50',
         'USD',
@@ -80,7 +96,7 @@ class CsvImportParser {
         '',
       ],
       [
-        '2026-12-16',
+        date2,
         'Panadería Central',
         '450.00',
         'VES',

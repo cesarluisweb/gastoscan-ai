@@ -629,8 +629,8 @@ class BackupDocument {
           }
           final desc = _requireNonEmptyString(rawItem['descripcion'], 'item_descripcion');
           final cant = _requireNonNegativeFiniteDouble(rawItem['cantidad'], 'item_cantidad');
-          final pu = _requireNonNegativeCents(rawItem['precio_unitario'], 'item_precio_unitario');
-          final tot = _requireNonNegativeCents(rawItem['total'], 'item_total');
+          final pu = _requireBoundedCents(rawItem['precio_unitario'], 'item_precio_unitario');
+          final tot = _requireBoundedCents(rawItem['total'], 'item_total');
           final rawItemCat = rawItem['categoria']?.toString().trim() ?? '';
           final normItemCat = AppConstants.normalizarCategoria(rawItemCat);
           if (rawItemCat.isNotEmpty && rawItemCat != normItemCat) {
@@ -949,6 +949,20 @@ String? _optionalRawString(dynamic value) {
 int _requireNonNegativeCents(dynamic value, String field) {
   final parsed = _asInt(value);
   if (parsed == null || parsed < 0 || parsed > BackupLimits.maxCentsAmount) {
+    throw BackupFormatException(
+      'invalid_$field',
+      'Monto inválido en el respaldo ($field).',
+    );
+  }
+  return parsed;
+}
+
+/// Permite centavos negativos acotados (ej. líneas de descuento en `items_gasto`).
+int _requireBoundedCents(dynamic value, String field) {
+  final parsed = _asInt(value);
+  if (parsed == null ||
+      parsed < -BackupLimits.maxCentsAmount ||
+      parsed > BackupLimits.maxCentsAmount) {
     throw BackupFormatException(
       'invalid_$field',
       'Monto inválido en el respaldo ($field).',

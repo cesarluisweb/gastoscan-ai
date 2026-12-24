@@ -188,5 +188,34 @@ void main() {
       expect(doc.habitoMeta.single.clave, equals('freeze_activo_desde'));
       expect(doc.warnings, isNotEmpty);
     });
+
+    test('acepta ítems de descuento con precio_unitario y total negativos acotados', () {
+      final gastoConDescuento = validGasto(uuid: 'gasto-desc-1');
+      gastoConDescuento['items'] = [
+        {
+          'descripcion': 'Producto A',
+          'cantidad': 1.0,
+          'precio_unitario': 1700,
+          'total': 1700,
+          'categoria': 'Alimentación',
+        },
+        {
+          'descripcion': 'Descuento promocional',
+          'cantidad': 1.0,
+          'precio_unitario': -200,
+          'total': -200,
+          'categoria': 'Alimentación',
+        },
+      ];
+
+      final doc = BackupDocument.fromJson({
+        'esquema_sqlite': 20,
+        'gastos': [gastoConDescuento],
+      });
+
+      expect(doc.gastos.single.items, hasLength(2));
+      expect(doc.gastos.single.items.last.precioUnitario, equals(-200));
+      expect(doc.gastos.single.items.last.total, equals(-200));
+    });
   });
 }

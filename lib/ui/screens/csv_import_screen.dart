@@ -80,6 +80,7 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
   int _pageIndex = 0;
 
   CsvImportBatchResult? _batchResult;
+  String? _importedDateRangeSummary;
 
   @override
   void initState() {
@@ -389,12 +390,24 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
         },
       );
 
+      final importedDates = preview.rows
+          .where((r) => r.isImportable && r.fecha.isNotEmpty)
+          .map((r) => r.fecha)
+          .toList()
+        ..sort();
+      final dateRangeSummary = (result.insertedCount == 0 || importedDates.isEmpty)
+          ? null
+          : importedDates.first == importedDates.last
+              ? 'Fecha importada: ${importedDates.first}'
+              : 'Fechas importadas: ${importedDates.first} a ${importedDates.last}';
+
       await _reloadAppProviders();
       await _loadUndoRecord();
 
       if (!mounted) return;
       setState(() {
         _batchResult = result;
+        _importedDateRangeSummary = dateRangeSummary;
         _step = _CsvStep.done;
         _isBusy = false;
         _busyMessage = null;
@@ -577,9 +590,13 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
       ),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: _buildBody(),
+          SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+              child: _buildBody(),
+            ),
           ),
           if (_isBusy)
             Positioned.fill(
@@ -1078,6 +1095,14 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
+              if (_importedDateRangeSummary != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '$_importedDateRangeSummary\nSi estás viendo otro mes en Inicio/Historial, cambia el selector de mes para verlos.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11.5, color: AppColors.textSpent),
+                ),
+              ],
             ],
           ),
         ),
