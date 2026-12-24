@@ -160,5 +160,37 @@ void main() {
       final deletedLoaded = await DatabaseHelper.instance.getGastoById(deletedId);
       expect(deletedLoaded, isNull);
     });
+
+    test('no divide por tasa BCV en gastos USD con cantidad fraccionaria < 0.5 (ej. 0.45 kg)', () async {
+      await harness.insertGastoFixture(
+        uuid: 'radar-queso-usd',
+        fecha: '2026-12-22',
+        comercio: 'Prueba',
+        moneda: 'USD',
+        totalOriginal: 338,
+        totalUsd: 338,
+        tasaCambio: 500.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Queso blanco',
+            cantidad: 0.45,
+            precioUnitario: 750,
+            total: 338,
+            categoria: 'Alimentación',
+          ),
+        ],
+      );
+
+      final entries = await DatabaseHelper.instance.getPriceRadarEntries(
+        diasVentana: 60,
+        referenceDate: refDate,
+      );
+
+      expect(entries.length, 1);
+      final queso = entries.first;
+      expect(queso.cantidad, closeTo(0.45, 0.001));
+      // 3.38 / 0.45 = 7.5111 USD/kg (nunca 7.51 / 500 = 0.01)
+      expect(queso.unitPriceUsd, closeTo(7.51, 0.02));
+    });
   });
 }

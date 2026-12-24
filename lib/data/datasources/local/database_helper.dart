@@ -1402,6 +1402,10 @@ class DatabaseHelper {
       unitPriceInCurrency = precioUnitItem / 100.0;
     }
 
+    final double itemTotalInCurrency = totalItem > 0
+        ? totalItem / 100.0
+        : (precioUnitItem / 100.0) * (cant > 0 ? cant : 1.0);
+
     double tasa = tasaRow > 0 ? tasaRow : 1.0;
     if (tasa == 1.0 && totalOrig > 0 && totalUsd > 0 && (totalOrig / totalUsd) > 2.0) {
       tasa = totalOrig / totalUsd;
@@ -1411,7 +1415,9 @@ class DatabaseHelper {
     if (moneda == 'VES') {
       prevUsd = unitPriceInCurrency / tasa;
     } else {
-      if (totalUsd > 0 && unitPriceInCurrency > (totalUsd / 100.0) * 2.0 && tasa > 1.0) {
+      // Comparar el total de línea del ítem (no el precio unitario) para no dividir
+      // por la tasa BCV cuando un producto pesado tiene cantidad < 0.5 (ej. 0.45 kg).
+      if (totalUsd > 0 && itemTotalInCurrency > (totalUsd / 100.0) * 2.0 && tasa > 1.0) {
         prevUsd = unitPriceInCurrency / tasa;
       }
     }
