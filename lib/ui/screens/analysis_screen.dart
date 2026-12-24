@@ -266,7 +266,6 @@ class AnalysisScreen extends StatelessWidget {
 
                         // Tarjeta 7 — Radar de Precios (cambios recientes y acceso rápido)
                         PriceRadarHighlightsCard(
-                          hideAmounts: settings.modoPrivacidad,
                           refreshToken: gastoProvider.gastos.length,
                         ),
                       ],

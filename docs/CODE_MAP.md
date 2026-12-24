@@ -13,9 +13,9 @@
 | `domain/` | 21 | 6880 |
 | `providers/` | 6 | 3149 |
 | `services/` | 27 | 11640 |
-| `ui/` | 41 | 32588 |
+| `ui/` | 41 | 32584 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **122** | **62633** |
+| **Total** | **122** | **62629** |
 
 ## core/
 
@@ -125,7 +125,7 @@
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/ui/screens/analysis_screen.dart` | 939 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
+| `lib/ui/screens/analysis_screen.dart` | 938 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/backup_restore_screen.dart` | 1334 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
 | `lib/ui/screens/chat_screen.dart` | 2286 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/csv_import_screen.dart` | 1266 | `CsvImportScreen` | `csv_import_screen_test.dart` |
@@ -159,7 +159,7 @@
 | `lib/ui/widgets/more/more_rates_card.dart` | 254 | `MoreRatesCard` | - |
 | `lib/ui/widgets/more/more_tools_grid.dart` | 263 | `MoreToolsGrid` | `price_radar_screen_test.dart` |
 | `lib/ui/widgets/pending_expense_card.dart` | 279 | `PendingExpenseCard` | `lote_4_ui_resilience_and_performance_test.dart`, `privacy_mode_ux22_test.dart` |
-| `lib/ui/widgets/price_radar_highlights_card.dart` | 325 | `PriceRadarHighlightsCard` | `radar_integrations_test.dart` |
+| `lib/ui/widgets/price_radar_highlights_card.dart` | 322 | `PriceRadarHighlightsCard` | `radar_integrations_test.dart` |
 | `lib/ui/widgets/price_radar_measure_sheet.dart` | 527 | `RadarMeasureSheetResult`, `PriceRadarMeasureSheet` | - |
 | `lib/ui/widgets/purchase_radiography_card.dart` | 307 | `PurchaseRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |

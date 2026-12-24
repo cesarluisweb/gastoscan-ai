@@ -12,7 +12,6 @@ import '../screens/price_radar_screen.dart';
 /// o un resumen compacto si hay productos sin variación. Si no hay datos, se oculta
 /// para mantener limpia la pantalla de Análisis en Día 0.
 class PriceRadarHighlightsCard extends StatefulWidget {
-  final bool hideAmounts;
   final DateTime? currentDate;
   final PriceRadarEntriesLoader? entriesLoader;
   final PriceRadarOverrideStore? overrideStore;
@@ -20,7 +19,6 @@ class PriceRadarHighlightsCard extends StatefulWidget {
 
   const PriceRadarHighlightsCard({
     super.key,
-    this.hideAmounts = false,
     this.currentDate,
     this.entriesLoader,
     this.overrideStore,
@@ -112,8 +110,7 @@ class _PriceRadarHighlightsCardState extends State<PriceRadarHighlightsCard> {
     await _loadData();
   }
 
-  String _formatUsd(double amount) =>
-      widget.hideAmounts ? '\$••••' : '\$${amount.toStringAsFixed(2)}';
+  String _formatUsd(double amount) => '\$${amount.toStringAsFixed(2)}';
 
   @override
   Widget build(BuildContext context) {

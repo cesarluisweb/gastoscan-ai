@@ -160,24 +160,7 @@ void main() {
       expect(find.byKey(const Key('price_radar_best_price_card')), findsOneWidget);
     });
 
-    testWidgets('PriceRadarHighlightsCard oculta montos con hideAmounts y se esconde sin datos', (tester) async {
-      final entries = _radarFixture();
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: PriceRadarHighlightsCard(
-              hideAmounts: true,
-              currentDate: DateTime(2026, 12, 22),
-              entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async => entries,
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('\$••••'), findsWidgets);
-
+    testWidgets('PriceRadarHighlightsCard se esconde sin datos', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
