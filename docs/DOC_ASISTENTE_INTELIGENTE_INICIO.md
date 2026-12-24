@@ -1,4 +1,4 @@
-# DOC: Asistente Inteligente en Inicio (`AI-13` — Fase 1)
+# DOC: Asistente Inteligente en Inicio (`AI-13` Fases 1–3 + `AI-11 Etapa 1`)
 
 ## 1. Resumen del Cambio
 Evolución de `insight_inicio` desde una plantilla rígida con etiqueta única (`categoria_con_ahorro`) hacia un **menú de candidatos verificados** con razonamiento interno oculto (`razonamiento` + `candidato_id` + `consejo`), validación estructural en la app y sensibilidad estricta en la categoría `Salud`.
@@ -19,15 +19,18 @@ Evolución de `insight_inicio` desde una plantilla rígida con etiqueta única (
 - `ROADMAP.md`: registro de `AI-13`.
 
 ## 3. Guía de Pruebas en Dispositivo (Tras CI en Verde)
-> **Build / SHA:** APK **build `805`** · CI run `51629850791` (`success`) · SHA `ac19af2` · Worker `c3f3049a-73ae-4f4c-aa31-b4bae25b757f` (46/46 tests OK).
+> **Build / SHA (completo Fases 1 + 2 + 3):** APK **build `806`** · CI run `51635549367` (`success`) · SHA `224901c` (sobre Fase 1 `ac19af2` / build `805`) · Worker `044662d3-693f-4bbe-a812-680d59c89825` (50/50 tests OK).
 
-1. **Verificación de `Salud` no celebrada (`Inicio` → [dashboard_screen.dart](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/screens/dashboard_screen.dart#L954)):**
+1. **Verificación de `Salud` no celebrada (`Inicio` → [dashboard_screen.dart](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/screens/dashboard_screen.dart#L1035)):**
    - Con un gasto alto en `Salud` el mes pasado y gasto bajo o nulo en `Salud` este mes, abrir la pestaña **Inicio**.
    - Confirmar que la tarjeta de consejo IA (`AiInsightCard`) **no** felicita por reducir `Salud` ni sugiere controlar gastos de farmacia.
-2. **Calidad y coherencia del consejo en `Inicio` (`AiInsightCard` → `Consultar →`):**
-   - Con al menos 3 gastos en el mes actual, observar el texto generado en `AiInsightCard`.
-   - Confirmar tono natural venezolano (sin frases tipo *"impacta positivamente en tu flujo mensual"*), sin `**` visibles y con pregunta final coherente con el mismo tema del consejo (o sin pregunta forzada).
-   - Tocar `Consultar →` y verificar que el chat profundiza directamente sobre ese hallazgo.
-3. **Invalidación y variedad al editar/agregar un gasto:**
+2. **Tono, coherencia y contexto venezolano (`AiInsightCard` → `Consultar →`):**
+   - Con al menos 3 gastos en el mes actual (ej. en diciembre), observar el texto generado en `AiInsightCard`.
+   - Confirmar tono natural venezolano (sin frases tipo *"impacta positivamente en tu flujo mensual"*), sin `**` visibles y con pregunta final coherente con el mismo tema del consejo.
+   - Tocar `Consultar →` y verificar que `ChatScreen` ([chat_screen.dart](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/screens/chat_screen.dart#L246)) profundiza directamente sobre ese hallazgo (incluyendo el hito estacional venezolano si aplicó).
+3. **Descubrimiento inteligente y botón de acción directa (`AiInsightCard` → [ai_insight_card.dart](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/widgets/ai_insight_card.dart#L261)):**
+   - En un usuario nuevo (2+ gastos sin haber usado escáner, voz o lista), confirmar que cuando Gemini elige un candidato `disc_*` aparece el botón limpio debajo del texto (`Probar escáner`, `Dictar un gasto` o `Abrir lista de compras`) sin ocultar `Consultar →`.
+   - Al tocarlo, confirmar que abre la pantalla correspondiente (`ScanScreen`, `VoiceExpenseSheet` o `ShoppingListScreen` con botón atrás) y que al volver a **Inicio** ya no sugiere esa función.
+4. **Invalidación y variedad al editar/agregar un gasto:**
    - Registrar un gasto nuevo en el mes actual y volver a **Inicio**.
    - Tras 3 segundos, confirmar que la tarjeta regenera un consejo actualizado sin repetir el consejo anterior si hay otro candidato relevante.
