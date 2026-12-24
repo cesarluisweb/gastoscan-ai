@@ -15,6 +15,7 @@ import '../../domain/backup/backup_restore_plan.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/habitos_provider.dart';
 import '../../services/backup_zip_service.dart';
+import '../../services/device_file_saver.dart';
 import '../../services/sync_coordinator.dart';
 import 'csv_import_screen.dart';
 
@@ -43,6 +44,7 @@ class BackupRestoreScreen extends StatefulWidget {
   final BackupZipService? backupService;
   final Future<String?> Function()? pickZipPath;
   final Future<void> Function(File zipFile)? shareZipFile;
+  final Future<bool> Function(File zipFile)? saveZipToDevice;
   final bool? isGoogleUserOverride;
   final Future<void> Function()? onSyncNow;
   final Future<void> Function()? onRestoreCompleted;
@@ -52,6 +54,7 @@ class BackupRestoreScreen extends StatefulWidget {
     this.backupService,
     this.pickZipPath,
     this.shareZipFile,
+    this.saveZipToDevice,
     this.isGoogleUserOverride,
     this.onSyncNow,
     this.onRestoreCompleted,
@@ -144,7 +147,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     return '<0.1 MB';
   }
 
-  Future<void> _exportBackup() async {
+  Future<void> _exportBackup({required bool saveToDevice}) async {
     if (_isBusy) return;
     setState(() {
       _isBusy = true;
@@ -158,7 +161,34 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       );
       if (!mounted) return;
 
-      if (widget.shareZipFile != null) {
+      final fileName = p.basename(res.zipFile.path);
+      bool savedOnDevice = false;
+
+      if (saveToDevice) {
+        if (widget.saveZipToDevice != null) {
+          savedOnDevice = await widget.saveZipToDevice!(res.zipFile);
+          if (!savedOnDevice) return;
+        } else {
+          final saved = await DeviceFileSaver.saveFileToDevice(
+            sourcePath: res.zipFile.path,
+            fileName: fileName,
+            mimeType: 'application/zip',
+          );
+          if (!mounted) return;
+          if (saved == false) return;
+          if (saved == true) {
+            savedOnDevice = true;
+          } else {
+            // Fallback a SharePlus si el canal nativo no está disponible
+            await SharePlus.instance.share(
+              ShareParams(
+                files: [XFile(res.zipFile.path, mimeType: 'application/zip')],
+                subject: 'Respaldo Rinde Más - $fileName',
+              ),
+            );
+          }
+        }
+      } else if (widget.shareZipFile != null) {
         await widget.shareZipFile!(res.zipFile);
       } else {
         await SharePlus.instance.share(
@@ -169,7 +199,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 mimeType: 'application/zip',
               ),
             ],
-            subject: 'Respaldo Rinde Más - ${p.basename(res.zipFile.path)}',
+            subject: 'Respaldo Rinde Más - $fileName',
           ),
         );
       }
@@ -178,10 +208,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       final extra = res.photosMissing > 0
           ? ' (${res.photosMissing} foto(s) locales no encontradas).'
           : '.';
+      final prefix = savedOnDevice ? 'Respaldo guardado' : 'Respaldo listo';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Respaldo listo: ${res.manifest.conteos['gastos'] ?? 0} gastos y ${res.photosExported} comprobantes$extra',
+            '$prefix: ${res.manifest.conteos['gastos'] ?? 0} gastos y ${res.photosExported} comprobantes$extra',
           ),
         ),
       );
@@ -686,8 +717,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               ),
               const SizedBox(height: 14),
               ElevatedButton.icon(
-                key: const Key('backup_export_btn'),
-                onPressed: _isBusy ? null : _exportBackup,
+                key: const Key('backup_save_device_btn'),
+                onPressed: _isBusy ? null : () => _exportBackup(saveToDevice: true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: AppColors.textPrimary,
@@ -698,14 +729,36 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     side: const BorderSide(color: AppColors.primaryDark),
                   ),
                 ),
-                icon: const Icon(Icons.archive_outlined, size: 18, color: AppColors.textPrimary),
+                icon: const Icon(Icons.save_alt_outlined, size: 18, color: AppColors.textPrimary),
                 label: const Text(
-                  'Exportar y compartir (.zip)',
+                  'Guardar en el teléfono (.zip)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('backup_export_btn'),
+                onPressed: _isBusy ? null : () => _exportBackup(saveToDevice: false),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.textPrimary,
+                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+                  side: const BorderSide(color: AppColors.border),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.share_outlined, size: 17, color: AppColors.textPrimary),
+                label: const Text(
+                  'Compartir (.zip)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textPrimary,
                   ),
                 ),

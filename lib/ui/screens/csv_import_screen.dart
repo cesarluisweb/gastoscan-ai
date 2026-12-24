@@ -19,6 +19,7 @@ import '../../domain/monetary/rate_market.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/habitos_provider.dart';
 import '../../services/csv_import_service.dart';
+import '../../services/device_file_saver.dart';
 import '../../services/historical_rate_book_loader.dart';
 import '../../services/sync_coordinator.dart';
 
@@ -121,6 +122,21 @@ class _CsvImportScreenState extends State<CsvImportScreen> {
         final filePath = p.join(tempDir.path, fileName);
         final file = File(filePath);
         await file.writeAsString(content, flush: true);
+
+        final saved = await DeviceFileSaver.saveFileToDevice(
+          sourcePath: filePath,
+          fileName: fileName,
+          mimeType: 'text/csv',
+        );
+        if (!mounted) return;
+        if (saved == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Plantilla guardada en tu teléfono.')),
+          );
+          return;
+        }
+        if (saved == false) return;
+
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile(filePath, mimeType: 'text/csv')],

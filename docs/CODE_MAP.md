@@ -12,10 +12,10 @@
 | `data/` | 17 | 7251 |
 | `domain/` | 21 | 6880 |
 | `providers/` | 6 | 3149 |
-| `services/` | 26 | 11603 |
-| `ui/` | 41 | 32519 |
+| `services/` | 27 | 11640 |
+| `ui/` | 41 | 32588 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **121** | **62527** |
+| **Total** | **122** | **62633** |
 
 ## core/
 
@@ -102,6 +102,7 @@
 | `lib/services/chat_signal_selector.dart` | 701 | `ChatHistoryTarget`, `ChatHistoryRequest`, `ChatSignalSelection`, `ChatSignalSelector` | `chat_context_etapa0_test.dart`, `chat_expense_action_service_test.dart` |
 | `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +9 |
 | `lib/services/csv_import_service.dart` | 282 | `CsvImportService` | `csv_import_screen_test.dart`, `csv_import_service_test.dart` |
+| `lib/services/device_file_saver.dart` | 37 | `DeviceFileSaver` | - |
 | `lib/services/document_scanner_service.dart` | 66 | `DocumentScannerService` | - |
 | `lib/services/exchange_rate_service.dart` | 1155 | `ExchangeRatesData`, `PendingPurgeMutationType`, `PendingPurgeOperation`, `ExchangeRateService` | `gasto_provider_rate_cache_test.dart`, `settings_provider_rate_cache_test.dart`, `exchange_rate_service_cache_purge_test.dart`, +1 |
 | `lib/services/export_service.dart` | 117 | `ExportService` | `csv_import_parser_and_rates_test.dart`, `export_service_test.dart` |
@@ -125,9 +126,9 @@
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 939 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
-| `lib/ui/screens/backup_restore_screen.dart` | 1281 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
+| `lib/ui/screens/backup_restore_screen.dart` | 1334 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
 | `lib/ui/screens/chat_screen.dart` | 2286 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
-| `lib/ui/screens/csv_import_screen.dart` | 1250 | `CsvImportScreen` | `csv_import_screen_test.dart` |
+| `lib/ui/screens/csv_import_screen.dart` | 1266 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
 | `lib/ui/screens/dashboard_screen.dart` | 1543 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
 | `lib/ui/screens/expense_history_screen.dart` | 923 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |

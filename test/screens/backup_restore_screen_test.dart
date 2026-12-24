@@ -158,6 +158,7 @@ void main() {
 
       final fakeZip = File('RindeMas_respaldo_test.zip');
       final fakeService = _FakeBackupZipService(exportedFile: fakeZip);
+      File? savedFile;
       File? sharedFile;
 
       await tester.pumpWidget(
@@ -165,6 +166,10 @@ void main() {
           home: BackupRestoreScreen(
             backupService: fakeService,
             isGoogleUserOverride: false,
+            saveZipToDevice: (file) async {
+              savedFile = file;
+              return true;
+            },
             shareZipFile: (file) async {
               sharedFile = file;
             },
@@ -181,6 +186,12 @@ void main() {
       await tester.tap(find.byKey(const Key('backup_switch_ocr')));
       await tester.pumpAndSettle();
 
+      // Guardar en el teléfono (.zip)
+      await tester.tap(find.byKey(const Key('backup_save_device_btn')));
+      await tester.pumpAndSettle();
+      expect(savedFile, equals(fakeZip));
+
+      // Compartir (.zip)
       await tester.tap(find.byKey(const Key('backup_export_btn')));
       await tester.pumpAndSettle();
 
