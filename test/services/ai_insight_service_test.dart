@@ -969,4 +969,325 @@ void main() {
       expect(topCom.first['visitas'], 3);
     });
   });
+
+  group('AiInsightService AI-13 Fase 1 (Criterio, Salud, Menú y Caché v4)', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      AiInsightService.resetInFlightStateForTesting();
+    });
+
+    test('Salud nunca entra en categoria_con_ahorro ni en menu_candidatos al bajar y respaldo local usa tono neutro', () async {
+      final fakeDb = FakeDbForSignals()
+        ..prevMonthGastos = [
+          GastoModel(
+            id: 1,
+            uuid: 'prev-salud-1',
+            fecha: '2026-10-05',
+            comercio: 'Clínica Ávila',
+            moneda: 'USD',
+            totalOriginal: 10000,
+            totalUsd: 10000,
+            categoria: 'Salud',
+            creadoEn: '2026-10-05T10:00:00',
+          ),
+        ];
+
+      final gastosActuales = [
+        GastoModel(
+          id: 2,
+          uuid: 'cur-salud-1',
+          fecha: '2026-11-05',
+          comercio: 'Farmatodo',
+          moneda: 'USD',
+          totalOriginal: 600,
+          totalUsd: 600,
+          categoria: 'Salud',
+          creadoEn: '2026-11-05T10:00:00',
+        ),
+      ];
+
+      final signals = await AiInsightService.computeHiddenSignals(
+        gastos: gastosActuales,
+        selectedYear: 2026,
+        selectedMonth: 11,
+        totalMesUsd: 6.0,
+        totalMesUsdt: 6.0,
+        currentDate: DateTime(2026, 11, 15),
+        dbHelper: fakeDb,
+      );
+
+      expect(signals.prevMonthComparison, isNotNull);
+      expect(signals.prevMonthComparison!.containsKey('categoria_con_ahorro'), isFalse);
+
+      final ctx = AiInsightService.buildCompactContextForGemini(
+        gastos: gastosActuales,
+        totalMesUsd: 6.0,
+        presupuestoUsd: 300.0,
+        metaAhorroUsd: 0.0,
+        monedaLente: 'USD',
+        now: DateTime(2026, 11, 15),
+        hiddenSignals: signals,
+      );
+
+      final menu = (ctx['menu_candidatos'] as List).cast<Map<String, dynamic>>();
+      expect(menu.any((c) => c['id'] == 'cat_var_salud'), isFalse);
+
+      // Respaldo local ante alza en Salud debe usar tono estrictamente neutro
+      const spikeSaludSignals = AiHiddenSignals(
+        prevMonthComparison: {
+          'mes_anterior': 'octubre',
+          'categoria_en_alza': {
+            'categoria': 'Salud',
+            'actual_usd': 120.0,
+            'mes_anterior_usd': 40.0,
+            'variacion_pct': 200,
+            'sensible': true,
+          },
+        },
+      );
+      final localSaludSpike = AiInsightService.resolveInsight(
+        gastos: gastosActuales,
+        presupuestoGeneral: 500.0,
+        totalesPorCategoria: const {'Salud': 120.0},
+        totalGastadoMes: 120.0,
+        mes: 11,
+        anio: 2026,
+        currentDate: DateTime(2026, 11, 15),
+        hiddenSignals: spikeSaludSignals,
+      );
+      expect(localSaludSpike.text, contains('Salud'));
+      expect(localSaludSpike.text.toLowerCase(), isNot(contains('por encima')));
+      expect(localSaludSpike.text.toLowerCase(), isNot(contains('buen ritmo')));
+    });
+
+    test('categorías episódicas sin recurrencia no entran en ahorro pero sí si tienen >= 2 compras en ambos meses', () async {
+      final fakeDbEpisodic = FakeDbForSignals()
+        ..prevMonthGastos = [
+          GastoModel(
+            id: 1,
+            uuid: 'prev-edu-1',
+            fecha: '2026-10-03',
+            comercio: 'Colegio',
+            moneda: 'USD',
+            totalOriginal: 12000,
+            totalUsd: 12000,
+            categoria: 'Educación',
+            creadoEn: '2026-10-03T10:00:00',
+          ),
+        ];
+
+      final gastosActualesEpisodic = [
+        GastoModel(
+          id: 2,
+          uuid: 'cur-edu-1',
+          fecha: '2026-11-04',
+          comercio: 'Librería',
+          moneda: 'USD',
+          totalOriginal: 1500,
+          totalUsd: 1500,
+          categoria: 'Educación',
+          creadoEn: '2026-11-04T10:00:00',
+        ),
+      ];
+
+      final sigNoRecurrencia = await AiInsightService.computeHiddenSignals(
+        gastos: gastosActualesEpisodic,
+        selectedYear: 2026,
+        selectedMonth: 11,
+        totalMesUsd: 15.0,
+        totalMesUsdt: 15.0,
+        currentDate: DateTime(2026, 11, 15),
+        dbHelper: fakeDbEpisodic,
+      );
+      expect(sigNoRecurrencia.prevMonthComparison!.containsKey('categoria_con_ahorro'), isFalse);
+
+      // Con >= 2 compras en ambos meses, Educación sí califica
+      final fakeDbRecurrent = FakeDbForSignals()
+        ..prevMonthGastos = [
+          GastoModel(
+            id: 10,
+            uuid: 'prev-edu-a',
+            fecha: '2026-10-03',
+            comercio: 'Librería A',
+            moneda: 'USD',
+            totalOriginal: 4000,
+            totalUsd: 4000,
+            categoria: 'Educación',
+            creadoEn: '2026-10-03T10:00:00',
+          ),
+          GastoModel(
+            id: 11,
+            uuid: 'prev-edu-b',
+            fecha: '2026-10-10',
+            comercio: 'Librería B',
+            moneda: 'USD',
+            totalOriginal: 4000,
+            totalUsd: 4000,
+            categoria: 'Educación',
+            creadoEn: '2026-10-10T10:00:00',
+          ),
+        ];
+      final gastosCurRecurrent = [
+        GastoModel(
+          id: 12,
+          uuid: 'cur-edu-a',
+          fecha: '2026-11-03',
+          comercio: 'Librería A',
+          moneda: 'USD',
+          totalOriginal: 1500,
+          totalUsd: 1500,
+          categoria: 'Educación',
+          creadoEn: '2026-11-03T10:00:00',
+        ),
+        GastoModel(
+          id: 13,
+          uuid: 'cur-edu-b',
+          fecha: '2026-11-09',
+          comercio: 'Librería B',
+          moneda: 'USD',
+          totalOriginal: 1500,
+          totalUsd: 1500,
+          categoria: 'Educación',
+          creadoEn: '2026-11-09T10:00:00',
+        ),
+      ];
+      final sigRecurrent = await AiInsightService.computeHiddenSignals(
+        gastos: gastosCurRecurrent,
+        selectedYear: 2026,
+        selectedMonth: 11,
+        totalMesUsd: 30.0,
+        totalMesUsdt: 30.0,
+        currentDate: DateTime(2026, 11, 15),
+        dbHelper: fakeDbRecurrent,
+      );
+      expect(sigRecurrent.prevMonthComparison!['categoria_con_ahorro']['categoria'], 'Educación');
+    });
+
+    test('computeBcvRateShift calcula variación solo con compras VES/USD y excluye EUR', () {
+      final gastos = [
+        GastoModel(
+          id: 1,
+          uuid: 'r-1',
+          fecha: '2026-11-02',
+          comercio: 'Unicasa',
+          moneda: 'VES',
+          totalOriginal: 50000,
+          totalUsd: 1000,
+          tasaCambio: 50.0,
+          categoria: 'Alimentación',
+          creadoEn: '2026-11-02T10:00:00',
+        ),
+        // Gasto en EUR con tasa más alta no debe contaminar la serie USD BCV
+        GastoModel(
+          id: 2,
+          uuid: 'r-eur',
+          fecha: '2026-11-12',
+          comercio: 'Importadora',
+          moneda: 'EUR',
+          totalOriginal: 1000,
+          totalUsd: 1100,
+          tasaCambio: 95.0,
+          tasaEur: 95.0,
+          categoria: 'Hogar',
+          creadoEn: '2026-11-12T10:00:00',
+        ),
+        GastoModel(
+          id: 3,
+          uuid: 'r-2',
+          fecha: '2026-11-10',
+          comercio: 'Farmatodo',
+          moneda: 'USD',
+          totalOriginal: 1000,
+          totalUsd: 1000,
+          tasaCambio: 55.0,
+          categoria: 'Higiene',
+          creadoEn: '2026-11-10T10:00:00',
+        ),
+      ];
+
+      final shift = AiInsightService.computeBcvRateShift(gastos);
+      expect(shift, isNotNull);
+      expect(shift!['tasa_inicial_bs'], 50.0);
+      expect(shift['tasa_reciente_bs'], 55.0);
+      expect(shift['variacion_pct'], 10.0);
+      expect(shift['fuente'], 'tasa_bcv_registrada_en_tus_compras');
+    });
+
+    test('parseStrictDashboardInsightDetailed valida candidato_id contra menú y rechaza felicitaciones de Salud', () {
+      const allowed = {'ant_expenses', 'top_commerce'};
+
+      final ok = AiInsightService.parseStrictDashboardInsightDetailed(
+        '{"razonamiento": "El gasto hormiga pesa más hoy.", "candidato_id": "ant_expenses", "consejo": "Llevas **6 compras pequeñas** que suman **\$ 31,50** este mes. ¿Revisamos cuáles se repiten más?"}',
+        allowedCandidateIds: allowed,
+        requireCandidateId: true,
+      );
+      expect(ok, isNotNull);
+      expect(ok!.candidateId, 'ant_expenses');
+
+      // ID fuera del menú enviado -> rechazado
+      final badId = AiInsightService.parseStrictDashboardInsightDetailed(
+        '{"razonamiento": "Inventado", "candidato_id": "cat_var_salud", "consejo": "Llevas **6 compras pequeñas** que suman **\$ 31,50** este mes."}',
+        allowedCandidateIds: allowed,
+        requireCandidateId: true,
+      );
+      expect(badId, isNull);
+
+      // Prefijo ve_ permitido para Fase 3 (contexto venezolano del Worker)
+      final veAllowed = AiInsightService.parseStrictDashboardInsightDetailed(
+        '{"razonamiento": "Temporada vigente", "candidato_id": "ve_diciembre_cierre", "consejo": "En **diciembre** conviene separar compras de regalos de tus gastos base del mes."}',
+        allowedCandidateIds: allowed,
+        requireCandidateId: true,
+      );
+      expect(veAllowed, isNotNull);
+      expect(veAllowed!.candidateId, 've_diciembre_cierre');
+
+      // Guarda secundaria de Salud bloquea felicitación por reducir Salud
+      final healthPraise = AiInsightService.parseStrictDashboardInsightDetailed(
+        '{"razonamiento": "Baja", "candidato_id": "ant_expenses", "consejo": "Has logrado reducir tu gasto en **Salud** un **94%** frente al mes pasado."}',
+        allowedCandidateIds: allowed,
+      );
+      expect(healthPraise, isNull);
+    });
+
+    test('caché v4 purga v3 preservando cuota diaria y guarda historial FIFO de últimos 3 consejos', () async {
+      SharedPreferences.setMockInitialValues({
+        'ai_insight_cached_text_v3': 'Consejo viejo v3 sobre Salud',
+        'ai_insight_signature_v3': 'old_sig',
+        'ai_insight_year_month_v3': '2026_11',
+        'ai_insight_cached_date_v3': '2026-11-15',
+        AiInsightService.prefLastFetchDateKey: '2026-11-15',
+        AiInsightService.prefFetchCountKey: 1,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final fakeGemini = FakeGeminiServiceForInsight();
+      addTearDown(fakeGemini.close);
+
+      fakeGemini.nextRawText =
+          '{"razonamiento": "Comercio dominante", "candidato_id": "top_commerce", "consejo": "Concentraste **2 compras** en **Farmatodo** esta semana. ¿Revisamos qué productos se repiten?"}';
+
+      final res = await AiInsightService.refreshBackgroundInsightIfNeeded(
+        gastos: _buildSampleGastos(3),
+        selectedYear: 2026,
+        selectedMonth: 11,
+        totalMesUsd: 60.0,
+        presupuestoUsd: 500.0,
+        metaAhorroUsd: 50.0,
+        currentDate: DateTime(2026, 11, 15),
+        geminiService: fakeGemini,
+        prefsInstance: prefs,
+      );
+
+      expect(res, contains('Farmatodo'));
+      // Purga claves de contenido v3 pero conserva y suma sobre cuota diaria (1 -> 2)
+      expect(prefs.containsKey('ai_insight_cached_text_v3'), isFalse);
+      expect(prefs.containsKey(AiInsightService.prefTextKey), isTrue);
+      expect(prefs.getInt(AiInsightService.prefFetchCountKey), 2);
+      // Envía menu_candidatos y ritmo_mes al Worker
+      expect(fakeGemini.lastContextData!['menu_candidatos'], isA<List>());
+      expect(fakeGemini.lastContextData!['ritmo_mes']['tiene_presupuesto'], isTrue);
+      expect(fakeGemini.lastContextData!['ritmo_mes']['tiene_meta_ahorro'], isTrue);
+      // Persiste historial corto v4
+      expect(prefs.getString(AiInsightService.prefRecentHistoryKey), contains('top_commerce'));
+    });
+  });
 }

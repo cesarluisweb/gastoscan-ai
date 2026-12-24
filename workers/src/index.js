@@ -947,10 +947,87 @@ async function handleAnalyzeReceipt(request, geminiKey, isCustomKey = false) {
   }
 }
 
+function hasInsightCandidateMenu(contextData) {
+  return Boolean(
+    contextData &&
+    Array.isArray(contextData.menu_candidatos) &&
+    contextData.menu_candidatos.length > 0
+  );
+}
+
+function buildInsightGenerationConfig({ isInsightInicio, isDictadoGasto, contextData }) {
+  if (!isInsightInicio) {
+    return {
+      temperature: isDictadoGasto ? 0.1 : 0.5,
+      maxOutputTokens: 8192,
+    };
+  }
+
+  if (hasInsightCandidateMenu(contextData)) {
+    return {
+      temperature: 0.35,
+      maxOutputTokens: 450,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "object",
+        properties: {
+          razonamiento: {
+            type: "string",
+            description: "Evaluación breve interna (1-2 oraciones) explicando por qué elegiste ese candidato_id y descartaste ruido o eventos puntuales."
+          },
+          candidato_id: {
+            type: "string",
+            description: "El campo 'id' exacto del objeto elegido dentro de menu_candidatos."
+          },
+          consejo: {
+            type: "string",
+            description: "Consejo único bien pensado (2 a 4 líneas, 160-300 caracteres, voz natural venezolana, sin saludos ni frases corporativas, con **negrita** solo en montos, porcentajes, cantidades, productos o comercios clave)."
+          }
+        },
+        required: ["razonamiento", "candidato_id", "consejo"]
+      }
+    };
+  }
+
+  return {
+    temperature: 0.35,
+    maxOutputTokens: 260,
+    responseMimeType: "application/json",
+    responseSchema: {
+      type: "object",
+      properties: {
+        consejo: {
+          type: "string",
+          description: "Consejo único de alto valor (2 a 4 líneas, 160-300 caracteres, sin saludos ni etiquetas, con **negrita** solo en montos, porcentajes, cantidades, productos o comercios clave)."
+        }
+      },
+      required: ["consejo"]
+    }
+  };
+}
+
 // Constructor puro del prompt de sistema de /chat-analyst (exportado para pruebas deterministas)
 function buildChatSystemPrompt({ modo, contextData, defaultMoneda = "USD", fechaReferenciaHoy = quotaDayFor() }) {
   const isDictadoGasto = modo === "dictado_gasto";
   const isInsightInicio = modo === "insight_inicio";
+
+  if (isInsightInicio && hasInsightCandidateMenu(contextData)) {
+    return `Eres el analista financiero inteligente de Rinde Más en Venezuela.
+Recibes un menú de candidatos verificados ("menu_candidatos") calculados desde los datos reales del usuario. Tu trabajo es pensar como un analista humano con sentido común, elegir UN SOLO candidato de alto valor real y redactar un comentario natural de 2 a 4 líneas (160-300 caracteres).
+
+CRITERIO DE ANÁLISIS (ESTRICTO):
+1. Piensa primero en "razonamiento": evalúa los candidatos disponibles y descarta cualquier señal que parezca ruido o evento puntual. Si "ultimos_consejos" muestra que ya tocaste un ángulo similar hace poco, prioriza un candidato distinto que aporte valor nuevo.
+2. Selección exacta ("candidato_id"): devuelve el campo "id" exacto de UN objeto presente en "menu_candidatos". PROHIBIDO inventar IDs o mencionar montos, fechas, comercios o porcentajes que no existan en el JSON.
+3. Sensibilidad en Salud (ESTRICTO): Salud es una categoría sensible y no discrecional. NUNCA celebres que bajó el gasto en Salud, NUNCA lo atribuyas a control o disciplina y NUNCA sugieras recortar medicinas, farmacias o consultas. Si el candidato elegido trata un alza en Salud, descríbela con tono estrictamente neutro e informativo.
+4. Voz natural, cero relleno corporativo: escribe en español venezolano cercano y directo. PROHIBIDO usar frases corporativas vacías ("impacta positivamente en tu flujo mensual", "optimizar tus recursos"), clichés motivacionales ("¡Tú puedes!", "¡Sé constante!"), saludos ("¡Hola!") o etiquetas ("Consejo:", "Consejo corto:").
+5. Sin datos obvios ni mitos: no repitas el presupuesto o total general de la tarjeta superior; NUNCA sugieras recortar el IVA (16%) ni afirmes que el usuario "ahorró dinero pagando en bolívares a tasa BCV en lugar de USDT".
+6. Negritas selectivas: usa **negrita** (doble asterisco) únicamente en montos, porcentajes, cantidades, productos o comercios clave (ej. **$ 4,50**, **25%**, **Farmatodo**). Sin cursivas con asterisco simple.
+7. Cierre coherente (opcional): si explorar ese mismo hallazgo en el chat aporta detalle útil (fechas, facturas, comercios o productos), cierra con UNA pregunta breve (máximo 10 palabras) ligada directamente a ESE mismo hallazgo. Nunca preguntes "¿qué categoría?" si ya hablaste de una sola categoría. Si el comentario se sostiene solo, no fuerces pregunta ni micro-hábito artificial.
+8. Devuelve estrictamente un JSON con los campos "razonamiento", "candidato_id" y "consejo".
+
+Contexto y menú de candidatos verificados del usuario:
+${JSON.stringify(contextData)}`;
+  }
 
   if (isInsightInicio) {
     return `Eres el analista financiero inteligente de Rinde Más en Venezuela.
@@ -964,10 +1041,10 @@ REGLAS ESTRICTAS:
    - Variación importante frente al mes pasado a esta misma fecha (comparativa_mes_anterior).
    - Concentración notable en comercios o productos repetidos (top_comercios, top_productos_sin_iva).
 3. PROHIBIDO inventar ahorros cambiarios: NUNCA digas que el usuario "ahorró dinero pagando en bolívares a tasa BCV en lugar de USDT".
-4. Felicitaciones ganadas: Solo felicita cuando exista un logro real y medible en sus compras (ej. bajó el gasto en una categoría frente al mes pasado a la misma fecha). Si el hallazgo es una fuga o subida de precio, sé directo y práctico sin adulaciones vacías.
+4. Felicitaciones ganadas: Solo felicita cuando exista un logro real y medible en sus compras (ej. bajó el gasto en una categoría recurrente frente al mes pasado a la misma fecha). NUNCA felicites por gastar menos en Salud ni sugieras recortar gastos médicos o de farmacia. Si el hallazgo es una fuga o subida de precio, sé directo y práctico sin adulaciones vacías.
 5. Sin saludos ("¡Hola!"), sin etiquetas ("Consejo:", "Consejo corto:"). Ve directo al grano en español venezolano natural.
 6. NUNCA menciones ni sugieras recortar el IVA (16%) ni impuestos fiscales obligatorios.
-7. Negritas selectivas: Usa **negrita** (doble asterisco) únicamente para precios, montos, cantidades, porcentajes, productos o comercios que valga la pena resaltar (ej. **$ 4,50**, **25%**, **7 compras**, **Farmatodo**). No uses cursivas con asterisco simple.
+7. Negritas selectivas: Usa **negrita** (doble asterisco) únicamente para precios, montos, cantidades, productos o comercios que valga la pena resaltar (ej. **$ 4,50**, **25%**, **7 compras**, **Farmatodo**). No uses cursivas con asterisco simple.
 8. Disciplina sutil (sin sermones): Cuando encaje de forma natural y no haya un desglose más útil que ofrecer, cierra con un micro-hábito práctico ligado al dato (ej. anotar los pagos pequeños al momento, revisar tu historial antes de repetir compra o mantener el registro al día para comparar el mes). PROHIBIDO usar clichés motivacionales ("¡Tú puedes!", "¡Sé constante!", "No te rindas").
 9. Pregunta de cierre para consultar: Cuando el hallazgo tenga detalle real que explorar en el chat (diferencias de precios con fechas/comercios, gastos hormiga repetidos, variación frente al mes pasado o concentración en comercios/productos), cierra con UNA pregunta breve (máximo 10 palabras) y específica al dato que invite a tocar "Consultar" (ej. "¿Vemos las fechas y comercios donde cambió más?", "¿Revisamos cuáles se repiten más este mes?", "¿Vemos qué categoría empujó la diferencia?"). PROHIBIDO usar preguntas genéricas de plantilla ("¿Quieres que revisemos tus gastos?", "¿Te gustaría saber más?") ni acumular micro-hábito + pregunta superando los 300 caracteres.
 10. Devuelve estrictamente un JSON con el campo único "consejo".
@@ -1086,6 +1163,7 @@ REGLAS DE CONTEXTO TEMPORAL Y SEÑALES (ESTRICTO):
   * Estas funciones SOLO muestran una tarjeta interactiva de confirmación al usuario; NUNCA ejecutan cambios silenciosos ni debes afirmar en texto que el gasto "ya fue editado" o "ya fue eliminado".
   * En "proponer_edicion_gasto", incluye solo los campos solicitados ("nuevo_comercio", "nueva_fecha" en YYYY-MM-DD, "nueva_categoria" de las 10 oficiales, "nuevo_monto", "nueva_moneda"). Si el usuario pide modificar artículos específicos de una factura o cambiar tasa/IVA, marca "requiere_revision_completa": true.
 - Si el usuario hizo una consulta puntual (ej. cuánto gastó en una categoría o comercio), responde solo ese dato sin añadir consejos ni alertas no pedidas.
+- Salud es una categoría sensible y no discrecional: NUNCA felicites por gastar menos en Salud ni sugieras recortar gastos médicos, medicinas o farmacia; descríbela siempre con tono neutro.
 
 Aquí están los datos financieros del usuario en formato JSON (resumen mensual compacto, totales por categoría en 'totales_categoria', productos más comprados en 'top_productos_mes', compras recientes en 'ultimas_compras', presupuesto y lista de compras):
 ${JSON.stringify(contextData)}
@@ -1365,26 +1443,11 @@ async function handleChatAnalyst(request, geminiKey, isCustomKey = false) {
           }
         }
       } : {}),
-      generationConfig: isInsightInicio
-        ? {
-            temperature: 0.35,
-            maxOutputTokens: 260,
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "object",
-              properties: {
-                consejo: {
-                  type: "string",
-                  description: "Consejo único de alto valor (2 a 4 líneas, 160-300 caracteres, sin saludos ni etiquetas, con **negrita** solo en montos, porcentajes, cantidades, productos o comercios clave)."
-                }
-              },
-              required: ["consejo"]
-            }
-          }
-        : {
-            temperature: isDictadoGasto ? 0.1 : 0.5,
-            maxOutputTokens: 8192,
-          },
+      generationConfig: buildInsightGenerationConfig({
+        isInsightInicio,
+        isDictadoGasto,
+        contextData
+      }),
     };
 
     let response;
@@ -1577,6 +1640,7 @@ export {
   DAILY_GLOBAL_LIMIT,
   quotaDayFor,
   buildChatSystemPrompt,
+  buildInsightGenerationConfig,
   buildReceiptSystemPrompt,
   stripLeadingPosUnitPrefix
 };

@@ -12,10 +12,10 @@
 | `data/` | 17 | 7251 |
 | `domain/` | 21 | 6880 |
 | `providers/` | 6 | 3149 |
-| `services/` | 27 | 11640 |
+| `services/` | 27 | 12075 |
 | `ui/` | 41 | 32584 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **122** | **62629** |
+| **Total** | **122** | **63064** |
 
 ## core/
 
@@ -93,7 +93,7 @@
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/services/ai_insight_service.dart` | 1260 | `AiHiddenSignals`, `AiDashboardInsight`, `AiInsightService` | `dashboard_screen_test.dart`, `ai_insight_service_test.dart`, `chat_context_etapa0_test.dart`, +3 |
+| `lib/services/ai_insight_service.dart` | 1695 | `AiHiddenSignals`, `ParsedDashboardInsight`, `AiDashboardInsight`, `AiInsightService` | `dashboard_screen_test.dart`, `ai_insight_service_test.dart`, `chat_context_etapa0_test.dart`, +3 |
 | `lib/services/ai_report_service.dart` | 131 | `AiReportException`, `AiReportService` | `chat_screen_test.dart`, `ai_report_service_test.dart` |
 | `lib/services/backup_zip_service.dart` | 867 | `BackupZipLimits`, `BackupExportResult`, `BackupInspectionResult`, `BackupZipService` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
 | `lib/services/category_classifier_service.dart` | 283 | `CategoryClassifierService` | `category_classifier_service_test.dart` |

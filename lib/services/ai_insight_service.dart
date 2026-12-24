@@ -46,6 +46,17 @@ class AiHiddenSignals {
   }
 }
 
+/// Resultado estructurado al parsear la respuesta JSON de `insight_inicio`.
+class ParsedDashboardInsight {
+  final String consejo;
+  final String? candidateId;
+
+  const ParsedDashboardInsight({
+    required this.consejo,
+    this.candidateId,
+  });
+}
+
 /// Modelo inmutable que representa el consejo único mostrado en la tarjeta de Inicio.
 class AiDashboardInsight {
   final String text;
@@ -59,20 +70,42 @@ class AiDashboardInsight {
 
 /// Servicio encargado de:
 /// 1. Precalcular señales ocultas de alto valor (comparativa vs. mes pasado,
-///    diferencias de precios entre comercios y gastos hormiga).
+///    diferencias de precios entre comercios, variación BCV y gastos hormiga).
 /// 2. Generar en segundo plano (con frescura diaria, invalidación estricta por
 ///    firma canónica de gastos y tope independiente de 3 llamadas/día con >= 3 gastos)
-///    un consejo personalizado con Gemini en formato JSON estricto (`{"consejo": "..."}`).
+///    un consejo personalizado con Gemini mediante menú de candidatos y validación
+///    estructural por `candidato_id` (`{"razonamiento", "candidato_id", "consejo"}`).
 /// 3. Proveer un respaldo local inteligente cuando no hay conexión, se alcanza el tope
 ///    diario o aún no hay caché IA vigente.
 class AiInsightService {
-  // Claves vigentes v3 (purgan cachés previas v1 y v2)
-  static const String prefTextKey = 'ai_insight_cached_text_v3';
+  // Categorías sensibles (no discrecionales) y episódicas (picos puntuales)
+  static const Set<String> sensitiveCategories = {'Salud'};
+  static const Set<String> episodicCategories = {
+    'Salud',
+    'Educación',
+    'Hogar',
+    'Ropa',
+    'Otros',
+  };
+
+  static bool isSensitiveCategory(String category) =>
+      sensitiveCategories.contains(category.trim());
+
+  static bool isEpisodicCategory(String category) =>
+      episodicCategories.contains(category.trim());
+
+  // Claves vigentes v4 para contenido (purgan cachés previas v1, v2 y v3)
+  // Se preservan las claves de cuota diaria v3 para no reiniciar el tope al actualizar.
+  static const String prefTextKey = 'ai_insight_cached_text_v4';
   static const String prefLastFetchDateKey = 'ai_insight_last_fetch_date_v3';
   static const String prefFetchCountKey = 'ai_insight_fetch_count_v3';
-  static const String prefSignatureKey = 'ai_insight_signature_v3';
-  static const String prefYearMonthKey = 'ai_insight_year_month_v3';
-  static const String prefCachedDateKey = 'ai_insight_cached_date_v3';
+  static const String prefSignatureKey = 'ai_insight_signature_v4';
+  static const String prefYearMonthKey = 'ai_insight_year_month_v4';
+  static const String prefCachedDateKey = 'ai_insight_cached_date_v4';
+  static const String prefRecentHistoryKey = 'ai_insight_recent_history_v4';
+
+  /// Máximo de consejos recientes recordados para evitar repeticiones entre regeneraciones.
+  static const int maxRecentHistoryEntries = 3;
 
   static const List<String> _legacyKeys = [
     'ai_insight_cached_short_v1',
@@ -84,6 +117,10 @@ class AiInsightService {
     'ai_insight_last_fetch_date_v2',
     'ai_insight_signature_v2',
     'ai_insight_year_month_v2',
+    'ai_insight_cached_text_v3',
+    'ai_insight_signature_v3',
+    'ai_insight_year_month_v3',
+    'ai_insight_cached_date_v3',
   ];
 
   /// Mínimo de gastos en el mes actual para disparar generación en segundo plano con Gemini.
@@ -345,11 +382,14 @@ class AiInsightService {
               ChatContextBuilder.buildCategoryTotalsUsd(gastos);
           final Map<String, double> prevByCat =
               ChatContextBuilder.buildCategoryTotalsUsd(prevGastosToDate);
+          final Map<String, int> curCountByCat = _countPurchasesByCategory(gastos);
+          final Map<String, int> prevCountByCat = _countPurchasesByCategory(prevGastosToDate);
 
           Map<String, dynamic>? biggestSpike;
           int biggestSpikePct = 0;
           Map<String, dynamic>? biggestSaving;
           int biggestSavingPct = 0;
+          final List<Map<String, dynamic>> categoryMovements = [];
 
           final allCats = <String>{...curByCat.keys, ...prevByCat.keys};
           for (final cat in allCats) {
@@ -359,6 +399,24 @@ class AiInsightService {
 
             final deltaUsd = curVal - prevVal;
             final deltaPct = ((deltaUsd / prevVal) * 100).round();
+            final curCount = curCountByCat[cat] ?? 0;
+            final prevCount = prevCountByCat[cat] ?? 0;
+            final bool sensitive = isSensitiveCategory(cat);
+            final bool episodic = isEpisodicCategory(cat);
+
+            if (deltaUsd.abs() >= 10.0 && deltaPct.abs() >= 15) {
+              categoryMovements.add({
+                'categoria': cat,
+                'actual_usd': double.parse(curVal.toStringAsFixed(2)),
+                'mes_anterior_usd': double.parse(prevVal.toStringAsFixed(2)),
+                'delta_usd': double.parse(deltaUsd.toStringAsFixed(2)),
+                'variacion_pct': deltaPct,
+                'compras_actual': curCount,
+                'compras_anterior': prevCount,
+                'naturaleza': episodic ? 'episodica' : 'recurrente',
+                if (sensitive) 'sensible': true,
+              });
+            }
 
             if (deltaPct >= 20 && deltaUsd >= 10.0 && deltaPct > biggestSpikePct) {
               biggestSpikePct = deltaPct;
@@ -367,17 +425,32 @@ class AiInsightService {
                 'actual_usd': double.parse(curVal.toStringAsFixed(2)),
                 'mes_anterior_usd': double.parse(prevVal.toStringAsFixed(2)),
                 'variacion_pct': deltaPct,
+                'compras_actual': curCount,
+                'compras_anterior': prevCount,
+                if (sensitive) 'sensible': true,
               };
-            } else if (deltaPct <= -15 && (-deltaUsd) >= 10.0 && (-deltaPct) > biggestSavingPct) {
+            } else if (!sensitive &&
+                (!episodic || (curCount >= 2 && prevCount >= 2)) &&
+                deltaPct <= -15 &&
+                (-deltaUsd) >= 10.0 &&
+                (-deltaPct) > biggestSavingPct) {
               biggestSavingPct = -deltaPct;
               biggestSaving = {
                 'categoria': cat,
                 'actual_usd': double.parse(curVal.toStringAsFixed(2)),
                 'mes_anterior_usd': double.parse(prevVal.toStringAsFixed(2)),
                 'ahorro_pct': -deltaPct,
+                'compras_actual': curCount,
+                'compras_anterior': prevCount,
               };
             }
           }
+
+          categoryMovements.sort((a, b) {
+            final absA = ((a['delta_usd'] as num?) ?? 0).abs();
+            final absB = ((b['delta_usd'] as num?) ?? 0).abs();
+            return absB.compareTo(absA);
+          });
 
           final int? totalDeltaPct = prevTotalUsd >= 15.0
               ? (((totalMesUsd - prevTotalUsd) / prevTotalUsd) * 100).round()
@@ -385,6 +458,7 @@ class AiInsightService {
 
           if (biggestSpike != null ||
               biggestSaving != null ||
+              categoryMovements.isNotEmpty ||
               (totalDeltaPct != null && totalDeltaPct.abs() >= 15)) {
             final curLastDay = DateTime(selectedYear, selectedMonth + 1, 0).day;
             final prevLastDay = DateTime(prevYear, prevMonth + 1, 0).day;
@@ -415,6 +489,8 @@ class AiInsightService {
               if (totalDeltaPct != null) 'variacion_total_pct': totalDeltaPct,
               if (biggestSpike != null) 'categoria_en_alza': biggestSpike,
               if (biggestSaving != null) 'categoria_con_ahorro': biggestSaving,
+              if (categoryMovements.isNotEmpty)
+                'variaciones_categoria': categoryMovements.take(5).toList(),
             };
           }
         }
@@ -636,14 +712,16 @@ class AiInsightService {
       if (cmp['categoria_con_ahorro'] is Map) {
         final sav = cmp['categoria_con_ahorro'] as Map;
         final cat = sav['categoria']?.toString() ?? 'tus compras';
-        final pct = sav['ahorro_pct'];
-        final curStr = CurrencyFormatter.formatUsd((sav['actual_usd'] as num).toDouble());
-        final prevStr = CurrencyFormatter.formatUsd((sav['mes_anterior_usd'] as num).toDouble());
-        return AiDashboardInsight(
-          source: 'prev_month',
-          text:
-              '¡Buen ritmo en **$cat**! A esta altura del mes llevas un **$pct%** menos que en $prevName (**$curStr** frente a **$prevStr**). ¿Vemos qué cambios te ayudaron a bajar ese gasto?',
-        );
+        if (!isSensitiveCategory(cat)) {
+          final pct = sav['ahorro_pct'];
+          final curStr = CurrencyFormatter.formatUsd((sav['actual_usd'] as num).toDouble());
+          final prevStr = CurrencyFormatter.formatUsd((sav['mes_anterior_usd'] as num).toDouble());
+          return AiDashboardInsight(
+            source: 'prev_month',
+            text:
+                '¡Buen ritmo en **$cat**! A esta altura del mes llevas un **$pct%** menos que en $prevName (**$curStr** frente a **$prevStr**). ¿Vemos qué cambios te ayudaron a bajar ese gasto?',
+          );
+        }
       }
 
       if (cmp['categoria_en_alza'] is Map) {
@@ -652,6 +730,13 @@ class AiInsightService {
         final pct = spike['variacion_pct'];
         final curStr = CurrencyFormatter.formatUsd((spike['actual_usd'] as num).toDouble());
         final prevStr = CurrencyFormatter.formatUsd((spike['mes_anterior_usd'] as num).toDouble());
+        if (isSensitiveCategory(cat)) {
+          return AiDashboardInsight(
+            source: 'prev_month',
+            text:
+                'En **$cat** llevas **$curStr** este mes frente a **$prevStr** en $prevName a esta misma fecha. ¿Revisamos el detalle de esos gastos?',
+          );
+        }
         return AiDashboardInsight(
           source: 'prev_month',
           text:
@@ -901,6 +986,202 @@ class AiInsightService {
     return curatedTip;
   }
 
+  /// Cuenta cuántas compras distintas incluyen cada categoría (respetando prorrateo por ítems).
+  static Map<String, int> _countPurchasesByCategory(List<GastoModel> gastos) {
+    final counts = <String, int>{};
+    for (final g in gastos) {
+      final catsInExpense = <String>{};
+      final nonTaxItems = g.items
+          .where((it) => !DatabaseHelper.isTaxItem(it.descripcion) && it.total > 0)
+          .toList();
+      if (nonTaxItems.isNotEmpty) {
+        for (final it in nonTaxItems) {
+          final cat = it.categoria.trim().isNotEmpty ? it.categoria.trim() : g.categoria.trim();
+          if (cat.isNotEmpty) catsInExpense.add(cat);
+        }
+      } else if (g.categoria.trim().isNotEmpty) {
+        catsInExpense.add(g.categoria.trim());
+      }
+      for (final cat in catsInExpense) {
+        counts[cat] = (counts[cat] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
+  /// Normaliza el nombre de categoría para construir IDs estables en `menu_candidatos`.
+  static String _slugifyCategory(String cat) {
+    return cat
+        .trim()
+        .toLowerCase()
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u')
+        .replaceAll('ñ', 'n')
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+  }
+
+  /// Calcula la variación de la tasa BCV USD observada localmente en las compras
+  /// del mes (solo compras en VES o USD, excluyendo EUR para no mezclar divisas).
+  static Map<String, dynamic>? computeBcvRateShift(List<GastoModel> gastos) {
+    final Map<String, List<double>> ratesByDate = {};
+    for (final g in gastos) {
+      final mon = g.moneda.trim().toUpperCase();
+      if (mon != 'VES' && mon != 'USD') continue;
+      if (g.tasaCambio <= 1.0) continue;
+      if (g.fecha.length < 10) continue;
+      final isoDay = g.fecha.substring(0, 10);
+      if (DateTime.tryParse(isoDay) == null) continue;
+      ratesByDate.putIfAbsent(isoDay, () => <double>[]).add(g.tasaCambio);
+    }
+
+    if (ratesByDate.length < 2) return null;
+    final sortedDays = ratesByDate.keys.toList()..sort();
+    final firstDay = sortedDays.first;
+    final lastDay = sortedDays.last;
+    final firstDt = DateTime.parse(firstDay);
+    final lastDt = DateTime.parse(lastDay);
+    if (lastDt.difference(firstDt).inDays < 5) return null;
+
+    double avg(List<double> values) =>
+        values.reduce((a, b) => a + b) / values.length;
+
+    final firstRate = avg(ratesByDate[firstDay]!);
+    final lastRate = avg(ratesByDate[lastDay]!);
+    if (firstRate <= 0) return null;
+
+    final pct = ((lastRate - firstRate) / firstRate) * 100.0;
+    if (pct.abs() < 4.0) return null;
+
+    return {
+      'tasa_inicial_bs': double.parse(firstRate.toStringAsFixed(2)),
+      'fecha_inicial': firstDay,
+      'tasa_reciente_bs': double.parse(lastRate.toStringAsFixed(2)),
+      'fecha_reciente': lastDay,
+      'variacion_pct': double.parse(pct.toStringAsFixed(1)),
+      'fuente': 'tasa_bcv_registrada_en_tus_compras',
+    };
+  }
+
+  /// Construye el menú verificado de candidatos con `id` canónico para que Gemini
+  /// razone y elija un único hallazgo sin inventar señales ni celebrar bajas en Salud.
+  static List<Map<String, dynamic>> buildCandidateMenu({
+    required List<GastoModel> gastos,
+    required List<Map<String, dynamic>> topComercios,
+    required List<Map<String, dynamic>> topProductos,
+    AiHiddenSignals? hiddenSignals,
+  }) {
+    final List<Map<String, dynamic>> menu = [];
+
+    if (hiddenSignals != null) {
+      for (int i = 0; i < hiddenSignals.priceFindings.length && i < 2; i++) {
+        menu.add({
+          'id': 'price_diff_$i',
+          'tipo': 'diferencia_precio',
+          'datos': hiddenSignals.priceFindings[i],
+        });
+      }
+
+      if (hiddenSignals.antExpenses != null) {
+        menu.add({
+          'id': 'ant_expenses',
+          'tipo': 'gastos_hormiga',
+          'datos': hiddenSignals.antExpenses,
+        });
+      }
+
+      final cmp = hiddenSignals.prevMonthComparison;
+      if (cmp != null) {
+        final rawMovs = cmp['variaciones_categoria'];
+        int addedCatMovs = 0;
+        if (rawMovs is List) {
+          for (final raw in rawMovs) {
+            if (addedCatMovs >= 3) break;
+            if (raw is! Map) continue;
+            final cat = raw['categoria']?.toString() ?? '';
+            if (cat.isEmpty) continue;
+            final pct = (raw['variacion_pct'] as num?)?.toInt() ?? 0;
+            final bool sensitive = isSensitiveCategory(cat);
+            final bool episodic = isEpisodicCategory(cat);
+            final int curCount = (raw['compras_actual'] as num?)?.toInt() ?? 0;
+            final int prevCount = (raw['compras_anterior'] as num?)?.toInt() ?? 0;
+
+            // Salud nunca entra como candidato de baja/ahorro
+            if (sensitive && pct < 0) continue;
+            // Categorías episódicas que bajaron sin recurrencia no entran como logro de ahorro
+            if (episodic && pct < 0 && (curCount < 2 || prevCount < 2)) continue;
+
+            final slug = _slugifyCategory(cat);
+            if (slug.isEmpty) continue;
+            menu.add({
+              'id': 'cat_var_$slug',
+              'tipo': sensitive
+                  ? 'variacion_sensible_neutra'
+                  : (episodic
+                      ? 'variacion_categoria_episodica'
+                      : 'variacion_categoria_recurrente'),
+              'mes_anterior': cmp['mes_anterior'],
+              'dia_corte': cmp['dia_corte'],
+              'datos': Map<String, dynamic>.from(raw),
+            });
+            addedCatMovs++;
+          }
+        }
+
+        final totalDelta = (cmp['variacion_total_pct'] as num?)?.toInt();
+        if (totalDelta != null && totalDelta.abs() >= 15) {
+          menu.add({
+            'id': 'month_comparison_total',
+            'tipo': 'comparativa_total_mes',
+            'datos': {
+              'mes_anterior': cmp['mes_anterior'],
+              'dia_corte': cmp['dia_corte'],
+              'actual_a_la_fecha_usd': cmp['actual_a_la_fecha_usd'],
+              'anterior_a_la_fecha_usd': cmp['anterior_a_la_fecha_usd'],
+              'variacion_total_pct': totalDelta,
+            },
+          });
+        }
+      }
+    }
+
+    final bcvShift = computeBcvRateShift(gastos);
+    if (bcvShift != null) {
+      menu.add({
+        'id': 'bcv_rate_shift',
+        'tipo': 'variacion_tasa_bcv_compras',
+        'datos': bcvShift,
+      });
+    }
+
+    if (topComercios.isNotEmpty) {
+      final firstCom = topComercios.first;
+      final visitas = (firstCom['visitas'] as num?)?.toInt() ??
+          (firstCom['compras'] as num?)?.toInt() ??
+          0;
+      if (visitas >= 2 || topComercios.length == 1) {
+        menu.add({
+          'id': 'top_commerce',
+          'tipo': 'concentracion_comercio',
+          'datos': firstCom,
+        });
+      }
+    }
+
+    if (topProductos.isNotEmpty) {
+      menu.add({
+        'id': 'top_product',
+        'tipo': 'producto_frecuente',
+        'datos': topProductos.first,
+      });
+    }
+
+    return menu;
+  }
+
   /// Construye el contexto compacto y rico en señales ocultas (sin IVA) que se envía a Gemini.
   static Map<String, dynamic> buildCompactContextForGemini({
     required List<GastoModel> gastos,
@@ -910,8 +1191,10 @@ class AiInsightService {
     required String monedaLente,
     required DateTime now,
     AiHiddenSignals? hiddenSignals,
+    List<Map<String, String>> recentHistory = const [],
   }) {
     final vetNow = ChatContextBuilder.resolveVenezuelaDate(currentDate: now);
+    final diasEnMes = DateTime(vetNow.year, vetNow.month + 1, 0).day;
     final Map<String, double> totalesCat =
         ChatContextBuilder.buildCategoryTotalsUsd(gastos);
 
@@ -922,15 +1205,34 @@ class AiInsightService {
       includeQuantity: false,
     );
 
+    final menuCandidatos = buildCandidateMenu(
+      gastos: gastos,
+      topComercios: topComercios,
+      topProductos: topProductos,
+      hiddenSignals: hiddenSignals,
+    );
+
+    final ritmoMes = <String, dynamic>{
+      'dia_del_mes': vetNow.day,
+      'dias_en_mes': diasEnMes,
+      'tiene_presupuesto': presupuestoUsd > 0,
+      'tiene_meta_ahorro': metaAhorroUsd > 0,
+      if (presupuestoUsd > 0)
+        'pct_presupuesto_usado': ((totalMesUsd / presupuestoUsd) * 100).round(),
+    };
+
     final contextMap = <String, dynamic>{
       'fecha_hoy': ChatContextBuilder.formatIsoDate(vetNow),
       'moneda_principal': monedaLente,
       'cantidad_compras_mes': gastos.length,
+      'ritmo_mes': ritmoMes,
       'totales_categoria_usd': totalesCat.map(
         (k, v) => MapEntry(k, double.parse(v.toStringAsFixed(2))),
       ),
       'top_comercios': topComercios,
       'top_productos_sin_iva': topProductos,
+      'menu_candidatos': menuCandidatos,
+      if (recentHistory.isNotEmpty) 'ultimos_consejos': recentHistory,
     };
 
     if (hiddenSignals != null && hiddenSignals.hasAnySignal) {
@@ -959,10 +1261,29 @@ class AiInsightService {
         lower.contains('tasa bcv en lugar de');
   }
 
-  /// Parsea de forma ESTRICTA la respuesta JSON `{"consejo": "..."}` de `insight_inicio`.
-  /// Si el Worker devolvió texto plano sin JSON válido o con etiquetas basura (`Consejo corto:`),
-  /// retorna `null` para evitar guardar respuestas degradadas en la caché local.
-  static String? parseStrictDashboardInsight(String rawText) {
+  /// Guarda defensiva secundaria para evitar consejos que celebren caídas en Salud
+  /// o recomienden recortar gastos médicos/farmacia.
+  static bool _violatesHealthSensitivity(String text) {
+    final lower = text.toLowerCase();
+    final mentionsHealth = RegExp(
+      r'\b(salud|farmacia|medicinas?|medicamentos?|consultas?\s+m[eé]dicas?)\b',
+    ).hasMatch(lower);
+    if (!mentionsHealth) return false;
+
+    final praisesOrCuts = RegExp(
+      r'(lograste\s+reducir|has\s+logrado\s+reducir|buen\s+ritmo\s+en\s+\*{0,2}salud|ahorraste\s+en\s+\*{0,2}salud|recortar?\s+.*(salud|farmacia|medicina)|evita\s+gastar\s+.*(salud|farmacia|medicina))',
+    ).hasMatch(lower);
+    return praisesOrCuts;
+  }
+
+  /// Parsea y valida de forma estructurada la respuesta JSON de `insight_inicio`.
+  /// Si el JSON incluye `candidato_id`, exige que exista en [allowedCandidateIds]
+  /// (o tenga prefijo `ve_` para contexto venezolano inyectado por el Worker).
+  static ParsedDashboardInsight? parseStrictDashboardInsightDetailed(
+    String rawText, {
+    Set<String>? allowedCandidateIds,
+    bool requireCandidateId = false,
+  }) {
     final trimmedRaw = rawText.trim();
     if (trimmedRaw.isEmpty) return null;
 
@@ -984,16 +1305,108 @@ class AiInsightService {
       if (decoded is Map) {
         final rawConsejo = (decoded['consejo'] ?? decoded['resumen'] ?? '').toString();
         final normalized = rawConsejo.replaceAll(RegExp(r'\s+'), ' ').trim();
-        if (normalized.length < 20 || _hasMalformedPrefix(normalized)) {
-          debugPrint('AiInsightService: Consejo JSON descartado por prefijo inválido o demasiado corto.');
+        if (normalized.length < 20 ||
+            _hasMalformedPrefix(normalized) ||
+            _violatesHealthSensitivity(normalized)) {
+          debugPrint('AiInsightService: Consejo JSON descartado por prefijo/sensibilidad inválida o demasiado corto.');
           return null;
         }
-        return normalized;
+
+        final bool hasCandidateKey = decoded.containsKey('candidato_id');
+        final String? candidateId = hasCandidateKey
+            ? decoded['candidato_id']?.toString().trim()
+            : null;
+
+        if (requireCandidateId && (candidateId == null || candidateId.isEmpty)) {
+          debugPrint('AiInsightService: Consejo JSON descartado por faltar candidato_id requerido.');
+          return null;
+        }
+
+        if (hasCandidateKey) {
+          if (candidateId == null || candidateId.isEmpty) {
+            debugPrint('AiInsightService: Consejo JSON descartado por candidato_id vacío.');
+            return null;
+          }
+          if (allowedCandidateIds != null &&
+              allowedCandidateIds.isNotEmpty &&
+              !allowedCandidateIds.contains(candidateId) &&
+              !candidateId.startsWith('ve_')) {
+            debugPrint('AiInsightService: Consejo JSON descartado por candidato_id fuera de menú ($candidateId).');
+            return null;
+          }
+        }
+
+        return ParsedDashboardInsight(
+          consejo: normalized,
+          candidateId: (candidateId != null && candidateId.isNotEmpty) ? candidateId : null,
+        );
       }
     } catch (e) {
       debugPrint('AiInsightService: JSON inválido en insight_inicio, respuesta descartada: $e');
     }
     return null;
+  }
+
+  /// Parsea de forma ESTRICTA la respuesta JSON de `insight_inicio` devolviendo solo el texto.
+  static String? parseStrictDashboardInsight(
+    String rawText, {
+    Set<String>? allowedCandidateIds,
+    bool requireCandidateId = false,
+  }) {
+    return parseStrictDashboardInsightDetailed(
+      rawText,
+      allowedCandidateIds: allowedCandidateIds,
+      requireCandidateId: requireCandidateId,
+    )?.consejo;
+  }
+
+  static List<Map<String, String>> _loadRecentHistory(SharedPreferences prefs) {
+    final raw = prefs.getString(prefRecentHistoryKey);
+    if (raw == null || raw.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        final result = <Map<String, String>>[];
+        for (final entry in decoded) {
+          if (entry is Map) {
+            final id = entry['id']?.toString().trim() ?? '';
+            final resumen = entry['resumen']?.toString().trim() ?? '';
+            if (resumen.isNotEmpty) {
+              result.add({
+                if (id.isNotEmpty) 'id': id,
+                'resumen': resumen,
+              });
+            }
+          }
+        }
+        return result.take(maxRecentHistoryEntries).toList();
+      }
+    } catch (e) {
+      debugPrint('AiInsightService: Historial reciente de consejos corrupto, omitiendo: $e');
+    }
+    return const [];
+  }
+
+  static Future<void> _appendRecentHistory(
+    SharedPreferences prefs, {
+    required String consejo,
+    String? candidateId,
+  }) async {
+    try {
+      final existing = List<Map<String, String>>.from(_loadRecentHistory(prefs));
+      final cleanSummary = stripMarkdownForCopy(consejo);
+      final compactSummary = cleanSummary.length > 90
+          ? '${cleanSummary.substring(0, 87).trim()}...'
+          : cleanSummary;
+      existing.insert(0, {
+        if (candidateId != null && candidateId.isNotEmpty) 'id': candidateId,
+        'resumen': compactSummary,
+      });
+      final trimmed = existing.take(maxRecentHistoryEntries).toList();
+      await prefs.setString(prefRecentHistoryKey, jsonEncode(trimmed));
+    } catch (e) {
+      debugPrint('AiInsightService: Error guardando historial reciente de consejos: $e');
+    }
   }
 
   static Future<void> _purgeLegacyCache(SharedPreferences prefs) async {
@@ -1165,6 +1578,7 @@ class AiInsightService {
 
     try {
       final service = geminiService ?? (ownedService = GeminiService());
+      final recentHistory = _loadRecentHistory(prefs);
       final contextData = buildCompactContextForGemini(
         gastos: gastos,
         totalMesUsd: totalMesUsd,
@@ -1173,13 +1587,25 @@ class AiInsightService {
         monedaLente: monedaLente,
         now: now,
         hiddenSignals: hiddenSignals,
+        recentHistory: recentHistory,
       );
+
+      final Set<String> allowedCandidateIds = <String>{};
+      final rawMenu = contextData['menu_candidatos'];
+      if (rawMenu is List) {
+        for (final item in rawMenu) {
+          if (item is Map) {
+            final id = item['id']?.toString().trim() ?? '';
+            if (id.isNotEmpty) allowedCandidateIds.add(id);
+          }
+        }
+      }
 
       final responseMap = await service.chatWithAnalyst(
         messages: const [
           {
             'role': 'user',
-            'text': 'Genera el análisis financiero más útil de hoy en formato JSON según mis señales ocultas.',
+            'text': 'Elige el candidato más útil de hoy en menu_candidatos y responde en JSON.',
           },
         ],
         contextData: contextData,
@@ -1219,7 +1645,11 @@ class AiInsightService {
       }
 
       final rawText = (responseMap['text'] ?? '').toString().trim();
-      final consejo = parseStrictDashboardInsight(rawText);
+      final parsed = parseStrictDashboardInsightDetailed(
+        rawText,
+        allowedCandidateIds: allowedCandidateIds,
+      );
+      final consejo = parsed?.consejo;
 
       if (consejo != null && consejo.isNotEmpty && fetchEpoch == _latestFetchEpoch) {
         await prefs.setString(prefSignatureKey, currentSignature);
@@ -1240,6 +1670,11 @@ class AiInsightService {
           }
           return null;
         }
+        await _appendRecentHistory(
+          prefs,
+          consejo: consejo,
+          candidateId: parsed?.candidateId,
+        );
         return consejo;
       }
     } catch (e) {

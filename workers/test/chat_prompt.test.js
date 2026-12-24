@@ -1,6 +1,6 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { buildChatSystemPrompt } from "../src/index.js";
+import { buildChatSystemPrompt, buildInsightGenerationConfig } from "../src/index.js";
 
 describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
   test("chat normal incluye reglas de contexto temporal, proyeccion_confiable y cero ruido puntual", () => {
@@ -130,5 +130,63 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /gastos_candidatos/);
     assert.match(prompt, /gasto_ids_candidatos/);
     assert.match(prompt, /NUNCA ejecutan cambios silenciosos/);
+    assert.match(prompt, /Salud es una categoría sensible y no discrecional/);
+  });
+
+  test("AI-13: insight_inicio con menu_candidatos activa prompt v2 con razonamiento, candidato_id y schema de 450 tokens", () => {
+    const contextV2 = {
+      fecha_hoy: "2026-12-24",
+      moneda_principal: "USD",
+      menu_candidatos: [
+        { id: "ant_expenses", tipo: "gastos_hormiga", cantidad_compras: 6, total_usd: 31.5 }
+      ],
+      ultimos_consejos: [
+        { id: "price_diff_0", resumen: "Pagaste más por Café en Farmatodo" }
+      ]
+    };
+
+    const prompt = buildChatSystemPrompt({
+      modo: "insight_inicio",
+      contextData: contextV2,
+      defaultMoneda: "USD",
+      fechaReferenciaHoy: "2026-12-24"
+    });
+
+    assert.match(prompt, /CRITERIO DE ANÁLISIS/);
+    assert.match(prompt, /razonamiento/);
+    assert.match(prompt, /candidato_id/);
+    assert.match(prompt, /Sensibilidad en Salud/);
+    assert.match(prompt, /impacta positivamente en tu flujo mensual/);
+    assert.equal(prompt.includes('campo único "consejo"'), false);
+
+    const cfgV2 = buildInsightGenerationConfig({
+      isInsightInicio: true,
+      isDictadoGasto: false,
+      contextData: contextV2
+    });
+    assert.equal(cfgV2.maxOutputTokens, 450);
+    assert.deepEqual(cfgV2.responseSchema.required, ["razonamiento", "candidato_id", "consejo"]);
+    assert.deepEqual(Object.keys(cfgV2.responseSchema.properties), ["razonamiento", "candidato_id", "consejo"]);
+  });
+
+  test("AI-13: insight_inicio sin menu_candidatos conserva contrato legacy v1 (APK 1.6.0) con 260 tokens y guarda de Salud", () => {
+    const legacyCtx = { fecha_hoy: "2026-12-24", cantidad_compras_mes: 5 };
+    const prompt = buildChatSystemPrompt({
+      modo: "insight_inicio",
+      contextData: legacyCtx,
+      defaultMoneda: "USD",
+      fechaReferenciaHoy: "2026-12-24"
+    });
+
+    assert.match(prompt, /campo único "consejo"/);
+    assert.match(prompt, /NUNCA felicites por gastar menos en Salud/);
+
+    const cfgLegacy = buildInsightGenerationConfig({
+      isInsightInicio: true,
+      isDictadoGasto: false,
+      contextData: legacyCtx
+    });
+    assert.equal(cfgLegacy.maxOutputTokens, 260);
+    assert.deepEqual(cfgLegacy.responseSchema.required, ["consejo"]);
   });
 });
