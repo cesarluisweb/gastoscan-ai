@@ -598,12 +598,12 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
             </div>
             <div class="space-y-3">
                 {faqs.map((item) => (
-                    <details class="group bg-[#F8FAFC] rounded-2xl border border-slate-200 px-5 sm:px-6 py-4 open:bg-white open:shadow-sm transition-all">
-                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-bold text-sm sm:text-base text-slate-900">
+                    <details class="group bg-[#F8FAFC] rounded-2xl border border-slate-200 hover:border-slate-300 open:bg-white open:shadow-sm transition-all overflow-hidden">
+                        <summary class="flex items-center justify-between gap-4 w-full px-5 sm:px-6 py-4 group-open:pb-3 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden font-bold text-sm sm:text-base text-slate-900">
                             <span>{item.q}</span>
                             <span class="text-slate-500 text-lg leading-none transition-transform group-open:rotate-45 flex-shrink-0" aria-hidden="true">+</span>
                         </summary>
-                        <p class="mt-3 text-sm text-slate-600 leading-relaxed">{item.a}</p>
+                        <p class="px-5 sm:px-6 pb-4 text-sm text-slate-600 leading-relaxed">{item.a}</p>
                     </details>
                 ))}
             </div>
