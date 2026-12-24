@@ -131,6 +131,7 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /gasto_ids_candidatos/);
     assert.match(prompt, /NUNCA ejecutan cambios silenciosos/);
     assert.match(prompt, /Salud es una categoría sensible y no discrecional/);
+    assert.match(prompt, /habla SIEMPRE en segunda persona/);
   });
 
   test("AI-13: insight_inicio con menu_candidatos activa prompt v2 con razonamiento, candidato_id y schema de 450 tokens", () => {
@@ -156,6 +157,9 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.match(prompt, /razonamiento/);
     assert.match(prompt, /candidato_id/);
     assert.match(prompt, /Sensibilidad en Salud/);
+    assert.match(prompt, /contexto_venezolano/);
+    assert.match(prompt, /oferta de análisis/);
+    assert.match(prompt, /segunda persona/);
     assert.match(prompt, /impacta positivamente en tu flujo mensual/);
     assert.equal(prompt.includes('campo único "consejo"'), false);
 

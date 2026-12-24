@@ -259,7 +259,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           'role': 'user',
           'text':
               'Profundiza en este análisis que acabas de mostrarme en Inicio: "$insightText". '
-              'Si el análisis cierra con una pregunta, respóndela directamente al comienzo. '
+              'Háblame SIEMPRE en segunda persona (tú, tus compras, tu presupuesto); NUNCA hables en primera persona como si fueras yo. '
+              'Si el análisis cierra con una pregunta sobre mis planes o decisiones personales, NO respondas por mí: muéstrame las cifras relevantes para ayudarme a decidir. '
+              'Si cierra con una pregunta de análisis que sí puedes responder con los datos, respóndela directamente al comienzo. '
               'Explica el detalle con mis cifras reales del contexto (comercios, productos, fechas o comparativas), '
               'dame 1 o 2 recomendaciones concretas y cierra con una pregunta abierta para seguir conversando. '
               'No repitas el texto anterior palabra por palabra ni menciones recortar el IVA. '
