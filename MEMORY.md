@@ -8,13 +8,15 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **RADAR-02 (Ajuste manual `Medida ▾` en Radar + fix pesados `/kg`):** `Pendiente de validación 🧪` (CI verde: build `797`, run `51223762232`, SHA `99adf47`; `radar_measure_overrides_v1`, `PriceRadarMeasureSheet`, precedencia explícito > override, `isWeighedPos` para pesados, `docs/DOC_RADAR_PRECIOS_02.md`).
+- **AI-13 + AI-11 Etapa 1 (Asistente Inteligente en Inicio — Fases 1, 2 y 3 + fix 2.ª persona):** `Pendiente de validación 🧪` (CI verde el 24/12/2026: APK build `807`, run `51646322625`, SHA `f5a9269`; Worker `4e9901f3`, 50/50 tests OK; `docs/DOC_ASISTENTE_INTELIGENTE_INICIO.md`). Menú de candidatos + `candidato_id` + guarda de Salud + caché `v4` + descubrimiento 3 funciones + calendario VE + regla 2.ª persona y contexto VE aterrizado a datos reales.
+- **RADAR-02 (Ajuste manual `Medida ▾` en Radar + fix pesados `/kg`):** `Pendiente de validación 🧪` (CI verde: build `802`, run `51494448214`, SHA `be4a0fd` sobre `99adf47`; incluye fix `_unitPriceUsd` para cantidades `< 0.5` en USD y centrado de chips rápidos; `docs/DOC_RADAR_PRECIOS_02.md`).
 - **RADAR-03 (Integraciones Radar en `Gastos`, `Lista de Compras` y `Análisis`):** `Pendiente de validación 🧪` (CI verde: build `800`, run `51232098117`, SHA `27d5859`; `expense_history_radar_shortcut`, referencia tocable en `ShoppingListScreen`, `PriceRadarHighlightsCard` en `AnalysisScreen`, `docs/DOC_RADAR_PRECIOS_03.md`).
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite desacoplada de `RET-01` (`v20`/`v21`).
 - **BACKUP-01 (respaldo y restauración `.zip`):** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, SHA `19519d9`, `v1.7.0+5`, `docs/DOC_RESPALDO_E_IMPORTACION.md`). Fix `firestore_id` ya integrado (`33c29df`). `BACKUP-02` (CSV/MyMoney Pro) sigue `Pendiente`.
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.
 
 ## Completadas
+- **Landing (`#donar`) bandera VE en SVG oficial:** ✅ CI verde (25/12/2026; Web build `66`, run `51729767267`, SHA `fb2a109`; `/icons/flag-ve.svg` HTTP 200 `image/svg+xml`, `version.json` intacto). Sustituye franjas CSS por `flag-icons` con 8 estrellas; regla en `.agents/rules/web.md` §6.
 - **Inicio en Día 0 (0 gastos históricos — App móvil + fix racha borrados App y Web):** ✅ Validada por César (23/12/2026; APK build `801` run `51237630402` SHA `a204baa`; Web build `61` run `51233794996` SHA `9efe39b`, 51/51 tests web OK; `docs/DOC_INICIO_DIA_CERO.md`). Reglas graduadas a `DESIGN.md` (§6.7) y `.agents/rules/dinero-datos.md` (§6).
 - **RADAR-01 (Radar de Precios 30–60d + normalización kg/L/ud):** ✅ Validada por César (22/12/2026; APK build `788` run `51134973465`, SHA `3c81df6`, impl `c41f348`; `docs/DOC_RADAR_PRECIOS.md`). Pantalla `PriceRadarScreen`, 0 migraciones SQLite, accesos en `MoreToolsGrid` y `_PriceComparisonLine`.
 - **Avisos de comprobantes locales (no sincronizados en nube):** ✅ CI verde (22/12/2026; APK build `793`, run `51168966570`, SHA `446dac4`). Aviso en `ReceiptGalleryScreen`, `MoreScreen` (`Preferencias y datos`) y `ReviewExpenseScreen` + pruebas de widgets.
