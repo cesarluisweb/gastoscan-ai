@@ -532,7 +532,11 @@ class BackupDocument {
         );
       }
 
-      final fecha = _requireNonEmptyString(raw['fecha'], 'gasto_fecha');
+      final rawFecha = _requireNonEmptyString(raw['fecha'], 'gasto_fecha');
+      final fecha = (rawFecha.length >= 10 &&
+              BackupLimits.isValidCalendarDate(rawFecha.substring(0, 10)))
+          ? rawFecha.substring(0, 10)
+          : rawFecha;
       if (!BackupLimits.isValidCalendarDate(fecha)) {
         throw BackupFormatException(
           'invalid_date',
@@ -540,7 +544,10 @@ class BackupDocument {
         );
       }
 
-      final comercio = _requireNonEmptyString(raw['comercio'], 'gasto_comercio');
+      final rawComercio = _optionalTrimmedString(raw['comercio']);
+      final comercio = (rawComercio == null || rawComercio.isEmpty)
+          ? 'Comercio sin nombre'
+          : rawComercio;
       if (comercio.length > BackupLimits.maxComercioLength) {
         warnings.add('Un gasto tiene un nombre de comercio más largo que el límite de la nube.');
       }
@@ -553,15 +560,27 @@ class BackupDocument {
         );
       }
 
-      final totalOriginal = _requireNonNegativeCents(raw['total_original'], 'total_original');
-      final totalUsd = _requireNonNegativeCents(raw['total_usd'], 'total_usd');
-      final totalUsdt = _optionalNonNegativeCents(raw['total_usdt'], 'total_usdt');
-      final totalEur = _optionalNonNegativeCents(raw['total_eur'], 'total_eur');
+      final totalOriginal = _requireSafeJsonCents(raw['total_original'], 'total_original');
+      final totalUsd = _requireSafeJsonCents(raw['total_usd'], 'total_usd');
+      final totalUsdt = _optionalSafeJsonCents(raw['total_usdt'], 'total_usdt');
+      final totalEur = _optionalSafeJsonCents(raw['total_eur'], 'total_eur');
 
-      // Acepta tasa_cambio >= 0.0 (incluyendo 1.0 heredada)
-      final tasaCambio = _requireNonNegativeFiniteDouble(raw['tasa_cambio'], 'tasa_cambio');
-      final tasaUsdt = _optionalNonNegativeFiniteDouble(raw['tasa_usdt'], 'tasa_usdt');
-      final tasaEur = _optionalNonNegativeFiniteDouble(raw['tasa_eur'], 'tasa_eur');
+      if (totalOriginal < 0 ||
+          totalOriginal > BackupLimits.maxCentsAmount ||
+          totalUsd < 0 ||
+          totalUsd > BackupLimits.maxCentsAmount) {
+        warnings.add(
+          'Uno o más gastos tienen montos fuera del rango de la nube; se ajustarán al sincronizar.',
+        );
+      }
+
+      // Acepta tasa_cambio >= 0.0 (incluyendo 1.0 heredada); si una fila heredada tenía < 0, sanea a 0.0
+      final rawTasaCambio = _requireFiniteDouble(raw['tasa_cambio'], 'tasa_cambio');
+      final tasaCambio = rawTasaCambio < 0 ? 0.0 : rawTasaCambio;
+      final rawTasaUsdt = _optionalFiniteDouble(raw['tasa_usdt'], 'tasa_usdt');
+      final tasaUsdt = (rawTasaUsdt != null && rawTasaUsdt < 0) ? 0.0 : rawTasaUsdt;
+      final rawTasaEur = _optionalFiniteDouble(raw['tasa_eur'], 'tasa_eur');
+      final tasaEur = (rawTasaEur != null && rawTasaEur < 0) ? 0.0 : rawTasaEur;
 
       final rawCat = raw['categoria']?.toString().trim() ?? '';
       final normCat = AppConstants.normalizarCategoria(rawCat);
@@ -569,16 +588,13 @@ class BackupDocument {
         remappedCategories++;
       }
 
-      final creadoEn = _requireNonEmptyString(raw['creado_en'], 'creado_en');
+      final rawCreadoEn = _optionalTrimmedString(raw['creado_en']);
+      final creadoEn = (rawCreadoEn == null || rawCreadoEn.isEmpty)
+          ? '${fecha}T00:00:00.000Z'
+          : rawCreadoEn;
       final actualizadoEn = _optionalTrimmedString(raw['actualizado_en']);
       final fuenteTasa = _optionalTrimmedString(raw['fuente_tasa_cambio']);
       final fechaTasa = _optionalTrimmedString(raw['fecha_tasa_cambio']);
-      if (fechaTasa != null && !BackupLimits.isValidCalendarDate(fechaTasa)) {
-        throw const BackupFormatException(
-          'invalid_rate_date',
-          'Fecha de tasa inválida en un registro del respaldo.',
-        );
-      }
 
       final ocrText = _optionalRawString(raw['ocr_text']);
       if (ocrText != null && ocrText.length > BackupLimits.maxOcrTextLength) {
@@ -627,10 +643,11 @@ class BackupDocument {
               'Un artículo dentro del respaldo tiene formato inválido.',
             );
           }
-          final desc = _requireNonEmptyString(rawItem['descripcion'], 'item_descripcion');
-          final cant = _requireNonNegativeFiniteDouble(rawItem['cantidad'], 'item_cantidad');
-          final pu = _requireBoundedCents(rawItem['precio_unitario'], 'item_precio_unitario');
-          final tot = _requireBoundedCents(rawItem['total'], 'item_total');
+          final rawDesc = _optionalTrimmedString(rawItem['descripcion']);
+          final desc = (rawDesc == null || rawDesc.isEmpty) ? 'Artículo' : rawDesc;
+          final cant = _requireFiniteDouble(rawItem['cantidad'], 'item_cantidad');
+          final pu = _requireSafeJsonCents(rawItem['precio_unitario'], 'item_precio_unitario');
+          final tot = _requireSafeJsonCents(rawItem['total'], 'item_total');
           final rawItemCat = rawItem['categoria']?.toString().trim() ?? '';
           final normItemCat = AppConstants.normalizarCategoria(rawItemCat);
           if (rawItemCat.isNotEmpty && rawItemCat != normItemCat) {
@@ -734,8 +751,10 @@ class BackupDocument {
         if (moneda == null) {
           throw const BackupFormatException('invalid_presupuesto_currency', 'Moneda de presupuesto inválida.');
         }
-        final general = _requireNonNegativeFiniteDouble(rawP['presupuesto_general'], 'presupuesto_general');
-        final meta = _optionalNonNegativeFiniteDouble(rawP['meta_ahorro'], 'meta_ahorro') ?? 0.0;
+        final generalRaw = _requireFiniteDouble(rawP['presupuesto_general'], 'presupuesto_general');
+        final general = generalRaw < 0 ? 0.0 : generalRaw;
+        final metaRaw = _optionalFiniteDouble(rawP['meta_ahorro'], 'meta_ahorro') ?? 0.0;
+        final meta = metaRaw < 0 ? 0.0 : metaRaw;
         final actualizadoEn = _optionalTrimmedString(rawP['actualizado_en']);
 
         final catBudgets = <String, double>{};
@@ -754,7 +773,8 @@ class BackupDocument {
             if (rawKey != normKey) {
               remappedCategories++;
             }
-            final val = _requireNonNegativeFiniteDouble(entry.value, 'presupuesto_categoria');
+            final valRaw = _requireFiniteDouble(entry.value, 'presupuesto_categoria');
+            final val = valRaw < 0 ? 0.0 : valRaw;
             // Determinista: si dos claves colisionan al normalizar, se suman
             catBudgets[normKey] = (catBudgets[normKey] ?? 0.0) + val;
           }
@@ -789,18 +809,17 @@ class BackupDocument {
         if (rawS is! Map) {
           throw const BackupFormatException('invalid_shopping_row', 'Ítem de compras con formato inválido.');
         }
-        final name = _requireNonEmptyString(rawS['name'], 'shopping_name');
-        final isPurchased = _asInt(rawS['is_purchased']) ?? 0;
-        if (isPurchased != 0 && isPurchased != 1) {
-          throw const BackupFormatException('invalid_shopping_flag', 'Estado de compra inválido.');
-        }
-        final gastoUuid = _optionalTrimmedString(rawS['gasto_uuid']);
-        if (gastoUuid != null && !BackupLimits.isValidUuid(gastoUuid)) {
-          throw const BackupFormatException('invalid_shopping_uuid', 'Referencia de gasto inválida en lista de compras.');
-        }
-        final createdAt = _requireNonEmptyString(rawS['created_at'], 'shopping_created_at');
+        final rawName = _optionalTrimmedString(rawS['name']);
+        if (rawName == null || rawName.isEmpty) continue;
+        final rawFlag = _asInt(rawS['is_purchased']) ?? 0;
+        final isPurchased = rawFlag != 0 ? 1 : 0;
+        final rawGastoUuid = _optionalTrimmedString(rawS['gasto_uuid']);
+        final gastoUuid = (rawGastoUuid != null && BackupLimits.isValidUuid(rawGastoUuid))
+            ? rawGastoUuid
+            : null;
+        final createdAt = _optionalTrimmedString(rawS['created_at']) ?? '1970-01-01T00:00:00.000Z';
         shoppingItems.add(BackupShoppingItem(
-          name: name,
+          name: rawName,
           isPurchased: isPurchased,
           gastoUuid: gastoUuid,
           createdAt: createdAt,
@@ -833,16 +852,14 @@ class BackupDocument {
         if (!seenHabitoFechas.add(fecha)) {
           throw const BackupFormatException('duplicate_habito_date', 'El respaldo contiene fechas de hábito duplicadas.');
         }
-        final sinGasto = _asInt(rawH['sin_gasto']) ?? 0;
-        if (sinGasto != 0 && sinGasto != 1) {
-          throw const BackupFormatException('invalid_habito_flag', 'Estado de hábito inválido.');
-        }
-        final gastoUuid = _optionalTrimmedString(rawH['gasto_uuid']);
-        if (gastoUuid != null && !BackupLimits.isValidUuid(gastoUuid)) {
-          throw const BackupFormatException('invalid_habito_uuid', 'Referencia de gasto inválida en hábitos.');
-        }
-        final creadoEn = _requireNonEmptyString(rawH['creado_en'], 'habito_creado_en');
-        final actualizadoEn = _requireNonEmptyString(rawH['actualizado_en'], 'habito_actualizado_en');
+        final rawSinGasto = _asInt(rawH['sin_gasto']) ?? 0;
+        final sinGasto = rawSinGasto != 0 ? 1 : 0;
+        final rawHabUuid = _optionalTrimmedString(rawH['gasto_uuid']);
+        final gastoUuid = (rawHabUuid != null && BackupLimits.isValidUuid(rawHabUuid))
+            ? rawHabUuid
+            : null;
+        final creadoEn = _optionalTrimmedString(rawH['creado_en']) ?? '${fecha}T00:00:00.000Z';
+        final actualizadoEn = _optionalTrimmedString(rawH['actualizado_en']) ?? creadoEn;
         habitoDias.add(BackupHabitoDia(
           fecha: fecha,
           sinGasto: sinGasto,
@@ -946,9 +963,12 @@ String? _optionalRawString(dynamic value) {
   return value.isEmpty ? null : value;
 }
 
-int _requireNonNegativeCents(dynamic value, String field) {
+/// Valida que el campo sea un entero válido de 64 bits (sin decimales ni tipos ajenos),
+/// permitiendo que filas heredadas propias (`< 0` o `> 10^11`) se restauren localmente
+/// sin abortar el respaldo completo.
+int _requireSafeJsonCents(dynamic value, String field) {
   final parsed = _asInt(value);
-  if (parsed == null || parsed < 0 || parsed > BackupLimits.maxCentsAmount) {
+  if (parsed == null) {
     throw BackupFormatException(
       'invalid_$field',
       'Monto inválido en el respaldo ($field).',
@@ -957,23 +977,24 @@ int _requireNonNegativeCents(dynamic value, String field) {
   return parsed;
 }
 
-/// Permite centavos negativos acotados (ej. líneas de descuento en `items_gasto`).
-int _requireBoundedCents(dynamic value, String field) {
-  final parsed = _asInt(value);
-  if (parsed == null ||
-      parsed < -BackupLimits.maxCentsAmount ||
-      parsed > BackupLimits.maxCentsAmount) {
-    throw BackupFormatException(
-      'invalid_$field',
-      'Monto inválido en el respaldo ($field).',
-    );
-  }
-  return parsed;
-}
-
-int? _optionalNonNegativeCents(dynamic value, String field) {
+int? _optionalSafeJsonCents(dynamic value, String field) {
   if (value == null) return null;
-  return _requireNonNegativeCents(value, field);
+  return _requireSafeJsonCents(value, field);
+}
+
+double _requireFiniteDouble(dynamic value, String field) {
+  if (value is! num || !value.isFinite) {
+    throw BackupFormatException(
+      'invalid_$field',
+      'Valor numérico inválido en el respaldo ($field).',
+    );
+  }
+  return value.toDouble();
+}
+
+double? _optionalFiniteDouble(dynamic value, String field) {
+  if (value == null) return null;
+  return _requireFiniteDouble(value, field);
 }
 
 double _requireNonNegativeFiniteDouble(dynamic value, String field) {

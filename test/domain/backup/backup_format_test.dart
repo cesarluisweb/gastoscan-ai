@@ -217,5 +217,69 @@ void main() {
       expect(doc.gastos.single.items.last.precioUnitario, equals(-200));
       expect(doc.gastos.single.items.last.total, equals(-200));
     });
+
+    test('tolera gastos heredados propios con total_original fuera de rango de nube, comercio vacío o fecha_tasa_cambio ISO y rechaza tipos corruptos', () {
+      final doc = BackupDocument.fromJson({
+        'esquema_sqlite': 20,
+        'gastos': [
+          {
+            'uuid': 'legacy-high-1',
+            'fecha': '2026-10-15T14:30:00.000Z',
+            'comercio': '',
+            'moneda': 'VES',
+            'total_original': 312456789000,
+            'total_usd': 5000,
+            'tasa_cambio': 40.0,
+            'fecha_tasa_cambio': '2026-10-15T14:30:00.000Z',
+            'categoria': 'Otros',
+            'creado_en': '',
+            'items': [
+              {
+                'descripcion': '',
+                'cantidad': -1.0,
+                'precio_unitario': -500,
+                'total': -500,
+                'categoria': 'Otros',
+              },
+            ],
+          },
+          {
+            'uuid': 'legacy-neg-1',
+            'fecha': '2026-10-16',
+            'comercio': 'Ajuste',
+            'moneda': 'USD',
+            'total_original': -150,
+            'total_usd': -150,
+            'tasa_cambio': -1.0,
+            'categoria': 'Otros',
+            'creado_en': '2026-10-16T10:00:00Z',
+            'items': const [],
+          },
+        ],
+      });
+
+      expect(doc.gastos, hasLength(2));
+      expect(doc.gastos.first.fecha, equals('2026-10-15'));
+      expect(doc.gastos.first.comercio, equals('Comercio sin nombre'));
+      expect(doc.gastos.first.totalOriginal, equals(312456789000));
+      expect(doc.gastos.first.items.single.descripcion, equals('Artículo'));
+      expect(doc.gastos.last.totalOriginal, equals(-150));
+      expect(doc.gastos.last.tasaCambio, equals(0.0));
+      expect(doc.warnings, isNotEmpty);
+
+      // Tipos realmente corruptos (string o decimal en centavos) sí se rechazan
+      expect(
+        () => BackupDocument.fromJson({
+          'esquema_sqlite': 20,
+          'gastos': [
+            {
+              ...validGasto(uuid: 'corrupt-cents'),
+              'total_original': 'no-es-numero',
+            },
+          ],
+        }),
+        throwsA(isA<BackupFormatException>().having((e) => e.code, 'code', equals('invalid_total_original'))),
+      );
+    });
   });
 }

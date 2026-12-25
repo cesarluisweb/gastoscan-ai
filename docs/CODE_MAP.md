@@ -10,12 +10,12 @@
 |---|---|---|
 | `core/` | 8 | 1005 |
 | `data/` | 17 | 7259 |
-| `domain/` | 21 | 6910 |
+| `domain/` | 21 | 6931 |
 | `providers/` | 6 | 3164 |
 | `services/` | 28 | 12360 |
 | `ui/` | 41 | 32790 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **123** | **63608** |
+| **Total** | **123** | **63629** |
 
 ## core/
 
@@ -56,7 +56,7 @@
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/domain/backup/backup_format.dart` | 993 | `BackupLimits`, `BackupFormatException`, `BackupManifest`, `BackupItemGasto`, +7 | `backup_sqlite_roundtrip_test.dart`, `backup_format_test.dart`, `backup_restore_screen_test.dart`, +1 |
+| `lib/domain/backup/backup_format.dart` | 1014 | `BackupLimits`, `BackupFormatException`, `BackupManifest`, `BackupItemGasto`, +7 | `backup_sqlite_roundtrip_test.dart`, `backup_format_test.dart`, `backup_restore_screen_test.dart`, +1 |
 | `lib/domain/backup/backup_restore_plan.dart` | 233 | `BackupLocalState`, `BackupRestorePlan`, `BackupRestoreResult` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
 | `lib/domain/backup/csv_import_models.dart` | 270 | `CsvImportSourceType`, `CsvDateOrder`, `CsvRowStatus`, `CsvColumnMapping`, +6 | `csv_import_parser_and_rates_test.dart`, `csv_import_screen_test.dart` |
 | `lib/domain/backup/csv_import_parser.dart` | 763 | `CsvImportParser` | `csv_import_parser_and_rates_test.dart`, `csv_import_service_test.dart` |
