@@ -19,7 +19,7 @@ Evolución de `insight_inicio` desde una plantilla rígida con etiqueta única (
 - `ROADMAP.md`: registro de `AI-13`.
 
 ## 3. Guía de Pruebas en Dispositivo (Tras CI en Verde)
-> **Build / SHA (completo Fases 1 + 2 + 3):** APK **build `806`** · CI run `51635549367` (`success`) · SHA `224901c` (sobre Fase 1 `ac19af2` / build `805`) · Worker `044662d3-693f-4bbe-a812-680d59c89825` (50/50 tests OK).
+> **Build / SHA (completo Fases 1 + 2 + 3 + fix voz 2.ª persona):** APK **build `807`** · CI run `51646322625` (`success`) · SHA `f5a9269` (sobre `224901c` / build `806` y `ac19af2` / build `805`) · Worker `4e9901f3-9e18-4abf-bf90-123a2a05d29d` (50/50 tests OK).
 
 1. **Verificación de `Salud` no celebrada (`Inicio` → [dashboard_screen.dart](file:///c:/Development/Control%20de%20gastos%20VE/lib/ui/screens/dashboard_screen.dart#L1035)):**
    - Con un gasto alto en `Salud` el mes pasado y gasto bajo o nulo en `Salud` este mes, abrir la pestaña **Inicio**.

@@ -8,7 +8,6 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **AI-13 + AI-11 Etapa 1 (Asistente Inteligente en Inicio — Fases 1, 2 y 3 + fix 2.ª persona):** `Pendiente de validación 🧪` (CI verde el 24/12/2026: APK build `807`, run `51646322625`, SHA `f5a9269`; Worker `4e9901f3`, 50/50 tests OK; `docs/DOC_ASISTENTE_INTELIGENTE_INICIO.md`). Menú de candidatos + `candidato_id` + guarda de Salud + caché `v4` + descubrimiento 3 funciones + calendario VE + regla 2.ª persona y contexto VE aterrizado a datos reales.
 - **RADAR-02 (Ajuste manual `Medida ▾` en Radar + fix pesados `/kg`):** `Pendiente de validación 🧪` (CI verde: build `802`, run `51494448214`, SHA `be4a0fd` sobre `99adf47`; incluye fix `_unitPriceUsd` para cantidades `< 0.5` en USD y centrado de chips rápidos; `docs/DOC_RADAR_PRECIOS_02.md`).
 - **RADAR-03 (Integraciones Radar en `Gastos`, `Lista de Compras` y `Análisis`):** `Pendiente de validación 🧪` (CI verde: build `800`, run `51232098117`, SHA `27d5859`; `expense_history_radar_shortcut`, referencia tocable en `ShoppingListScreen`, `PriceRadarHighlightsCard` en `AnalysisScreen`, `docs/DOC_RADAR_PRECIOS_03.md`).
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite desacoplada de `RET-01` (`v20`/`v21`).
@@ -16,6 +15,8 @@
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.
 
 ## Completadas
+- **AI-13 + AI-11 Etapa 1 (Asistente Inteligente en Inicio — Fases 1, 2 y 3 + fix 2.ª persona):** ✅ Validada por César (25/12/2026; CI verde: APK build `807`, run `51646322625`, SHA `f5a9269`; Worker `4e9901f3`, 50/50 tests OK; `docs/DOC_ASISTENTE_INTELIGENTE_INICIO.md`). Reglas graduadas a `.agents/rules/ia-ocr-voz.md`.
+- **Limpieza de `ROADMAP.md` (25/12/2026):** ✅ 16 hitos completados (`REL-03/04/05`, QR, Bienvenida, `UX-15/17/21/22`, `AI-07/11 E0/12`, `RADAR-01`, `RET-01 E1/02`, limpieza P3) movidos a `docs/archive/2026-Q4/ROADMAP_HISTORICO.md`; tabla de validación activa sincronizada.
 - **Landing (`#donar`) bandera VE en SVG oficial:** ✅ CI verde (25/12/2026; Web build `66`, run `51729767267`, SHA `fb2a109`; `/icons/flag-ve.svg` HTTP 200 `image/svg+xml`, `version.json` intacto). Sustituye franjas CSS por `flag-icons` con 8 estrellas; regla en `.agents/rules/web.md` §6.
 - **Inicio en Día 0 (0 gastos históricos — App móvil + fix racha borrados App y Web):** ✅ Validada por César (23/12/2026; APK build `801` run `51237630402` SHA `a204baa`; Web build `61` run `51233794996` SHA `9efe39b`, 51/51 tests web OK; `docs/DOC_INICIO_DIA_CERO.md`). Reglas graduadas a `DESIGN.md` (§6.7) y `.agents/rules/dinero-datos.md` (§6).
 - **RADAR-01 (Radar de Precios 30–60d + normalización kg/L/ud):** ✅ Validada por César (22/12/2026; APK build `788` run `51134973465`, SHA `3c81df6`, impl `c41f348`; `docs/DOC_RADAR_PRECIOS.md`). Pantalla `PriceRadarScreen`, 0 migraciones SQLite, accesos en `MoreToolsGrid` y `_PriceComparisonLine`.
