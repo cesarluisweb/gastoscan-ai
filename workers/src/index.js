@@ -1091,7 +1091,7 @@ REGLAS DE EXTRACCIÓN DE PRODUCTOS (ESTRICTO):
    - Si menciona "euros" o "€", moneda = "EUR".
    - Si menciona "USDT", moneda = "USDT".
    - Si NO menciona ninguna moneda, usa por defecto "${defaultMoneda}".
-   - Si la moneda es USD o EUR: si pagó a paralelo/USDT/p2p usa metodo_liquidacion = "BS_USDT"; si pagó en efectivo/Zelle/divisa directa usa "DIVISA"; en cualquier otro caso (pago móvil, punto, BCV o sin especificar) usa "BS_BCV".
+   - Si la moneda es USD o EUR: si pagó en efectivo/billetes/Zelle/Wally/Zinli/Binance Pay/divisa directa usa metodo_liquidacion = "DIVISA"; si es USD y pagó en bolívares a paralelo/USDT/Binance/P2P usa "BS_USDT" (EUR NUNCA usa "BS_USDT"); en cualquier otro caso (pago móvil, punto, BCV o sin especificar) usa "BS_BCV".
 6. Comercio:
    - Extrae el nombre del establecimiento (ej. "New Market", "Farmatodo"). Si no mencionó comercio, usa "Varios".
 7. Múltiples Comercios:
@@ -1157,7 +1157,7 @@ Regla para registrar gastos por voz:
 - Si no menciona ninguna moneda, usa por defecto "${defaultMoneda}".
 - Si la compra es en "USD" (o "EUR"), identifica cómo liquidó o pagó el usuario e incluye "metodo_liquidacion":
   * "BS_BCV": Si pagó en bolívares a tasa oficial BCV, banco central, tasa oficial, pago móvil, tarjeta de débito, biopago, punto de venta, o si menciona un gasto en dólares en Venezuela sin especificar efectivo ni tasa paralela (por defecto "BS_BCV").
-  * "BS_USDT": Si cobraron en bolívares calculados a tasa paralelo, USDT, Binance o P2P.
+  * "BS_USDT": Solo para USD si cobraron en bolívares calculados a tasa paralelo, USDT, Binance (sin Pay) o P2P. NUNCA uses "BS_USDT" con moneda "EUR" (para EUR usa solo "BS_BCV" o "DIVISA").
   * "DIVISA": Si pagó directamente en dólares/divisas (efectivo, billetes, Zelle, Wally, Zinli, Binance Pay, suscripción digital).
 - Si el usuario dicta directamente en bolívares (ej. "4000 bolívares"), mantén "moneda": "VES".
 - En "monto_original" envía el monto numérico exacto en la moneda indicada (ej. si dice "1500 bolívares", monto_original: 1500, moneda: "VES").

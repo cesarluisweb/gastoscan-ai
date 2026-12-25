@@ -9,13 +9,13 @@
 | Capa | Archivos | Líneas |
 |---|---|---|
 | `core/` | 8 | 1005 |
-| `data/` | 17 | 7251 |
+| `data/` | 17 | 7259 |
 | `domain/` | 21 | 6910 |
-| `providers/` | 6 | 3149 |
+| `providers/` | 6 | 3164 |
 | `services/` | 28 | 12360 |
-| `ui/` | 41 | 32783 |
+| `ui/` | 41 | 32790 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **123** | **63578** |
+| **Total** | **123** | **63608** |
 
 ## core/
 
@@ -38,7 +38,7 @@
 | `lib/data/datasources/remote/firestore_gastos_remote_data_source.dart` | 74 | `FirestoreGastosRemoteDataSource` | - |
 | `lib/data/datasources/remote/firestore_habitos_remote_data_source.dart` | 50 | `FirestoreHabitosRemoteDataSource` | - |
 | `lib/data/datasources/remote/gastos_remote_data_source.dart` | 26 | `RemoteGasto`, `RemotePresupuesto`, `GastosRemoteDataSource` | `reparar_tasas_dry_run_test.dart`, `sync_habitos_test.dart`, `sync_marcar_synced_sqlite_test.dart`, +1 |
-| `lib/data/datasources/remote/gemini_service.dart` | 746 | `VoiceOfflineException`, `VoiceServiceException`, `GeminiService` | `database_helper_batch_and_async_test.dart`, `chat_screen_test.dart`, `dashboard_screen_test.dart`, +4 |
+| `lib/data/datasources/remote/gemini_service.dart` | 754 | `VoiceOfflineException`, `VoiceServiceException`, `GeminiService` | `database_helper_batch_and_async_test.dart`, `chat_screen_test.dart`, `dashboard_screen_test.dart`, +4 |
 | `lib/data/datasources/remote/habitos_remote_data_source.dart` | 22 | `RemoteHabitoDoc`, `HabitosRemoteDataSource` | `sync_habitos_test.dart` |
 | `lib/data/models/categoria_model.dart` | 69 | `CategoriaModel`, `CategoryModel` | `database_helper_category_test.dart`, `categoria_model_test.dart` |
 | `lib/data/models/firestore_parse_utils.dart` | 150 | `FirestoreParseUtils` | - |
@@ -83,7 +83,7 @@
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/providers/chat_provider.dart` | 175 | `ChatProvider` | `chat_provider_test.dart`, `chat_screen_test.dart`, `more_screen_test.dart`, +2 |
-| `lib/providers/gasto_provider.dart` | 1162 | `PresupuestoPropuesto`, `GastoProvider` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +34 |
+| `lib/providers/gasto_provider.dart` | 1177 | `PresupuestoPropuesto`, `GastoProvider` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +34 |
 | `lib/providers/habitos_provider.dart` | 290 | `HabitosProvider` | `habitos_provider_test.dart`, `dashboard_day_zero_ux_test.dart`, `habit_streak_card_test.dart` |
 | `lib/providers/scan_queue_provider.dart` | 620 | `ScanQueueProvider` | `scan_queue_provider_test.dart`, `analysis_screen_redesign_test.dart`, `currency_calculator_screen_test.dart`, +23 |
 | `lib/providers/settings_provider.dart` | 669 | `SettingsProvider` | `settings_provider_notifications_test.dart`, `settings_provider_rate_cache_test.dart`, `settings_provider_security_test.dart`, +29 |
@@ -128,7 +128,7 @@
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 938 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/backup_restore_screen.dart` | 1338 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
-| `lib/ui/screens/chat_screen.dart` | 2289 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
+| `lib/ui/screens/chat_screen.dart` | 2296 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/csv_import_screen.dart` | 1291 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
 | `lib/ui/screens/dashboard_screen.dart` | 1638 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |

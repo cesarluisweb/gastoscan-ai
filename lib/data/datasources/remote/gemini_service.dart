@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/constants/app_constants.dart';
 import '../../../services/category_classifier_service.dart';
+import '../../../services/chat_context_builder.dart';
 import '../../models/gemini_extraction_result.dart';
 import '../../models/item_gasto_model.dart';
 import '../../models/shopping_item_model.dart';
@@ -517,7 +518,15 @@ class GeminiService {
 
     if (metodoLiquidacion == null && (moneda == 'USD' || moneda == 'EUR')) {
       final textLower = spokenText.toLowerCase();
-      if (textLower.contains('bcv') ||
+      if (textLower.contains('binance pay') ||
+          textLower.contains('efectivo') ||
+          textLower.contains('billete') ||
+          textLower.contains('zelle') ||
+          textLower.contains('wally') ||
+          textLower.contains('zinli') ||
+          textLower.contains('divisa')) {
+        metodoLiquidacion = 'DIVISA';
+      } else if (textLower.contains('bcv') ||
           textLower.contains('banco central') ||
           textLower.contains('oficial') ||
           textLower.contains('pago movil') ||
@@ -535,17 +544,14 @@ class GeminiService {
           textLower.contains('binance') ||
           textLower.contains('p2p')) {
         metodoLiquidacion = 'BS_USDT';
-      } else if (textLower.contains('efectivo') ||
-          textLower.contains('billete') ||
-          textLower.contains('zelle') ||
-          textLower.contains('wally') ||
-          textLower.contains('zinli') ||
-          textLower.contains('divisa')) {
-        metodoLiquidacion = 'DIVISA';
       } else {
-        // Por defecto en Venezuela los precios referenciados en USD sin especificar efectivo/divisa liquidan en Bs a BCV
+        // Por defecto en Venezuela los precios referenciados en USD/EUR sin especificar efectivo/divisa liquidan en Bs a BCV
         metodoLiquidacion = 'BS_BCV';
       }
+    }
+
+    if (moneda == 'EUR' && metodoLiquidacion == 'BS_USDT') {
+      metodoLiquidacion = 'BS_BCV';
     }
 
     return GeminiExtractionResult(
@@ -574,7 +580,9 @@ class GeminiService {
           }
         ],
         contextData: {
-          'fecha_hoy': DateTime.now().toIso8601String().substring(0, 10),
+          'fecha_hoy': ChatContextBuilder.formatIsoDate(
+            ChatContextBuilder.resolveVenezuelaDate(),
+          ),
           'moneda_principal': monedaPrincipal,
         },
         modo: 'dictado_gasto',

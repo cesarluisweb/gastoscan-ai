@@ -1491,6 +1491,16 @@ function inferMetodoLiquidacion(monedaGasto, rawMethod, rawUserText) {
     if (!metodo && (monedaGasto === 'USD' || monedaGasto === 'EUR')) {
         const textLower = String(rawUserText || '').toLowerCase();
         if (
+            textLower.includes('binance pay') ||
+            textLower.includes('efectivo') ||
+            textLower.includes('billete') ||
+            textLower.includes('zelle') ||
+            textLower.includes('wally') ||
+            textLower.includes('zinli') ||
+            textLower.includes('divisa')
+        ) {
+            metodo = 'DIVISA';
+        } else if (
             textLower.includes('bcv') ||
             textLower.includes('banco central') ||
             textLower.includes('oficial') ||
@@ -1513,7 +1523,7 @@ function inferMetodoLiquidacion(monedaGasto, rawMethod, rawUserText) {
         ) {
             metodo = 'BS_USDT';
         } else {
-            metodo = 'DIVISA';
+            metodo = 'BS_BCV';
         }
     }
 

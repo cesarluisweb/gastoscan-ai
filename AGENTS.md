@@ -94,7 +94,8 @@
 - **Diagnosticar CI:** [`.agents/skills/diagnosticar-ci/SKILL.md`](./.agents/skills/diagnosticar-ci/SKILL.md).
 - **Cloudflare Worker, JWT y endpoints de IA:** [`.agents/rules/gateway-cloudflare.md`](./.agents/rules/gateway-cloudflare.md).
 - **Montos, monedas, tasas y presupuestos:** [`.agents/rules/dinero-datos.md`](./.agents/rules/dinero-datos.md).
-- **OCR, prompts y voz:** [`.agents/rules/ia-ocr-voz.md`](./.agents/rules/ia-ocr-voz.md).
+- **OCR, cola de escaneo y dictado por voz:** [`.agents/rules/ia-ocr-voz.md`](./.agents/rules/ia-ocr-voz.md).
+- **Asistente IA, chat, consejos de Inicio (`AI-13`/`AI-11`/`AI-12`):** [`.agents/rules/ia-asistente-chat.md`](./.agents/rules/ia-asistente-chat.md).
 - **Auth, Firestore, SQLite y privacidad:** [`.agents/rules/privacidad-seguridad.md`](./.agents/rules/privacidad-seguridad.md).
 - **Resiliencia offline, caché de avatar y clientes HTTP:** [`.agents/rules/resiliencia-offline.md`](./.agents/rules/resiliencia-offline.md).
 - **Textos de interfaz y microcopy:** [`.agents/rules/marca-terminologia.md`](./.agents/rules/marca-terminologia.md).

@@ -596,7 +596,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
     if (metodoLiquidacion == null && (monedaGasto == 'USD' || monedaGasto == 'EUR')) {
       final textLower = rawUserText.toLowerCase();
-      if (textLower.contains('bcv') ||
+      if (textLower.contains('binance pay') ||
+          textLower.contains('efectivo') ||
+          textLower.contains('billete') ||
+          textLower.contains('zelle') ||
+          textLower.contains('wally') ||
+          textLower.contains('zinli') ||
+          textLower.contains('divisa')) {
+        metodoLiquidacion = 'DIVISA';
+      } else if (textLower.contains('bcv') ||
           textLower.contains('banco central') ||
           textLower.contains('oficial') ||
           textLower.contains('pago movil') ||
@@ -614,14 +622,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           textLower.contains('binance') ||
           textLower.contains('p2p')) {
         metodoLiquidacion = 'BS_USDT';
-      } else if (textLower.contains('efectivo') ||
-          textLower.contains('billete') ||
-          textLower.contains('zelle') ||
-          textLower.contains('wally') ||
-          textLower.contains('zinli') ||
-          textLower.contains('divisa')) {
-        metodoLiquidacion = 'DIVISA';
+      } else {
+        metodoLiquidacion = 'BS_BCV';
       }
+    }
+
+    if (monedaGasto == 'EUR' && metodoLiquidacion == 'BS_USDT') {
+      metodoLiquidacion = 'BS_BCV';
     }
 
     return GeminiExtractionResult(
