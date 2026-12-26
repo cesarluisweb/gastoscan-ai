@@ -511,42 +511,58 @@ class GeminiService {
       ];
     }
 
+    final textLower = spokenText.toLowerCase();
+    final bool isBinancePay = textLower.contains('binance pay');
+    final bool hasExplicitDivisa = textLower.contains('efectivo') ||
+        textLower.contains('billete') ||
+        textLower.contains('cash') ||
+        textLower.contains('zelle') ||
+        textLower.contains('wally') ||
+        textLower.contains('zinli') ||
+        textLower.contains('paypal') ||
+        textLower.contains('divisa');
+
+    if (isBinancePay) {
+      moneda = 'USDT';
+    }
+
     final String? metodoArg = args['metodo_liquidacion']?.toString() ?? args['metodoLiquidacion']?.toString();
     String? metodoLiquidacion = (metodoArg != null && ['BS_BCV', 'BS_USDT', 'DIVISA'].contains(metodoArg.toUpperCase()))
         ? metodoArg.toUpperCase()
         : null;
 
-    if (metodoLiquidacion == null && (moneda == 'USD' || moneda == 'EUR')) {
-      final textLower = spokenText.toLowerCase();
-      if (textLower.contains('binance pay') ||
-          textLower.contains('efectivo') ||
-          textLower.contains('billete') ||
-          textLower.contains('zelle') ||
-          textLower.contains('wally') ||
-          textLower.contains('zinli') ||
-          textLower.contains('divisa')) {
-        metodoLiquidacion = 'DIVISA';
-      } else if (textLower.contains('bcv') ||
-          textLower.contains('banco central') ||
-          textLower.contains('oficial') ||
-          textLower.contains('pago movil') ||
-          textLower.contains('pago móvil') ||
-          textLower.contains('punto') ||
-          textLower.contains('debito') ||
-          textLower.contains('débito') ||
-          textLower.contains('biopago') ||
-          textLower.contains('en bolivares') ||
-          textLower.contains('en bolívares') ||
-          textLower.contains('en bs')) {
+    if (moneda == 'USDT' || moneda == 'VES') {
+      metodoLiquidacion = null;
+    } else if (moneda == 'USD' || moneda == 'EUR') {
+      // Si Gemini devolvió DIVISA solo por escuchar "dólares" sin indicador real de efectivo/Zelle, corregir a BS_BCV
+      if (metodoLiquidacion == 'DIVISA' && !hasExplicitDivisa) {
         metodoLiquidacion = 'BS_BCV';
-      } else if (textLower.contains('paralelo') ||
-          textLower.contains('usdt') ||
-          textLower.contains('binance') ||
-          textLower.contains('p2p')) {
-        metodoLiquidacion = 'BS_USDT';
-      } else {
-        // Por defecto en Venezuela los precios referenciados en USD/EUR sin especificar efectivo/divisa liquidan en Bs a BCV
-        metodoLiquidacion = 'BS_BCV';
+      }
+      if (metodoLiquidacion == null) {
+        if (hasExplicitDivisa) {
+          metodoLiquidacion = 'DIVISA';
+        } else if (textLower.contains('bcv') ||
+            textLower.contains('banco central') ||
+            textLower.contains('oficial') ||
+            textLower.contains('pago movil') ||
+            textLower.contains('pago móvil') ||
+            textLower.contains('punto') ||
+            textLower.contains('debito') ||
+            textLower.contains('débito') ||
+            textLower.contains('biopago') ||
+            textLower.contains('en bolivares') ||
+            textLower.contains('en bolívares') ||
+            textLower.contains('en bs')) {
+          metodoLiquidacion = 'BS_BCV';
+        } else if (textLower.contains('paralelo') ||
+            textLower.contains('usdt') ||
+            textLower.contains('binance') ||
+            textLower.contains('p2p')) {
+          metodoLiquidacion = 'BS_USDT';
+        } else {
+          // Por defecto en Venezuela los precios referenciados en USD/EUR sin especificar efectivo/divisa liquidan en Bs a BCV
+          metodoLiquidacion = 'BS_BCV';
+        }
       }
     }
 

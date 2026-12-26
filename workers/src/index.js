@@ -1089,9 +1089,9 @@ REGLAS DE EXTRACCIÓN DE PRODUCTOS (ESTRICTO):
    - Si el usuario menciona explícitamente "bolívares" o "Bs", moneda = "VES".
    - Si menciona "dólares", "$", "USD", moneda = "USD".
    - Si menciona "euros" o "€", moneda = "EUR".
-   - Si menciona "USDT", moneda = "USDT".
+   - Si menciona "USDT" o "Binance Pay", moneda = "USDT" (sin metodo_liquidacion).
    - Si NO menciona ninguna moneda, usa por defecto "${defaultMoneda}".
-   - Si la moneda es USD o EUR: si pagó en efectivo/billetes/Zelle/Wally/Zinli/Binance Pay/divisa directa usa metodo_liquidacion = "DIVISA"; si es USD y pagó en bolívares a paralelo/USDT/Binance/P2P usa "BS_USDT" (EUR NUNCA usa "BS_USDT"); en cualquier otro caso (pago móvil, punto, BCV o sin especificar) usa "BS_BCV".
+   - Si la moneda es USD o EUR: si pagó en efectivo/billetes/Zelle/Wally/Zinli/PayPal/divisa directa usa metodo_liquidacion = "DIVISA"; si es USD y pagó en bolívares a paralelo/USDT/Binance/P2P usa "BS_USDT" (EUR NUNCA usa "BS_USDT"); en cualquier otro caso (pago móvil, punto, BCV o sin especificar) usa "BS_BCV".
 6. Comercio:
    - Extrae el nombre del establecimiento (ej. "New Market", "Farmatodo"). Si no mencionó comercio, usa "Varios".
 7. Múltiples Comercios:
@@ -1158,7 +1158,7 @@ Regla para registrar gastos por voz:
 - Si la compra es en "USD" (o "EUR"), identifica cómo liquidó o pagó el usuario e incluye "metodo_liquidacion":
   * "BS_BCV": Si pagó en bolívares a tasa oficial BCV, banco central, tasa oficial, pago móvil, tarjeta de débito, biopago, punto de venta, o si menciona un gasto en dólares en Venezuela sin especificar efectivo ni tasa paralela (por defecto "BS_BCV").
   * "BS_USDT": Solo para USD si cobraron en bolívares calculados a tasa paralelo, USDT, Binance (sin Pay) o P2P. NUNCA uses "BS_USDT" con moneda "EUR" (para EUR usa solo "BS_BCV" o "DIVISA").
-  * "DIVISA": Si pagó directamente en dólares/divisas (efectivo, billetes, Zelle, Wally, Zinli, Binance Pay, suscripción digital).
+  * "DIVISA": Si pagó directamente en dólares/divisas (efectivo, billetes, Zelle, Wally, Zinli, PayPal). Si pagó con Binance Pay, usa moneda = "USDT" en lugar de "USD" + "DIVISA".
 - Si el usuario dicta directamente en bolívares (ej. "4000 bolívares"), mantén "moneda": "VES".
 - En "monto_original" envía el monto numérico exacto en la moneda indicada (ej. si dice "1500 bolívares", monto_original: 1500, moneda: "VES").
 - Cantidades y Subtotales: Si el usuario dice "3 harinas en 4 dólares", el total de esa compra es 4 dólares y el precio_unitario es 4 / 3 = 1.33 (el monto mencionado por el usuario es el subtotal del renglón, no el precio unitario). Si dice "medio kilo de jamón en 4$", cantidad = 0.5 y precio_unitario = 8.00 (4 / 0.5).

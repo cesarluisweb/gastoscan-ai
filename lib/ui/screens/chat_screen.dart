@@ -589,41 +589,56 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ));
     }
 
+    final textLower = rawUserText.toLowerCase();
+    final bool isBinancePay = textLower.contains('binance pay');
+    final bool hasExplicitDivisa = textLower.contains('efectivo') ||
+        textLower.contains('billete') ||
+        textLower.contains('cash') ||
+        textLower.contains('zelle') ||
+        textLower.contains('wally') ||
+        textLower.contains('zinli') ||
+        textLower.contains('paypal') ||
+        textLower.contains('divisa');
+
+    if (isBinancePay) {
+      monedaGasto = 'USDT';
+    }
+
     final String? metodoArg = gastoData['metodo_liquidacion']?.toString() ?? gastoData['metodoLiquidacion']?.toString();
     String? metodoLiquidacion = (metodoArg != null && ['BS_BCV', 'BS_USDT', 'DIVISA'].contains(metodoArg.toUpperCase()))
         ? metodoArg.toUpperCase()
         : null;
 
-    if (metodoLiquidacion == null && (monedaGasto == 'USD' || monedaGasto == 'EUR')) {
-      final textLower = rawUserText.toLowerCase();
-      if (textLower.contains('binance pay') ||
-          textLower.contains('efectivo') ||
-          textLower.contains('billete') ||
-          textLower.contains('zelle') ||
-          textLower.contains('wally') ||
-          textLower.contains('zinli') ||
-          textLower.contains('divisa')) {
-        metodoLiquidacion = 'DIVISA';
-      } else if (textLower.contains('bcv') ||
-          textLower.contains('banco central') ||
-          textLower.contains('oficial') ||
-          textLower.contains('pago movil') ||
-          textLower.contains('pago móvil') ||
-          textLower.contains('punto') ||
-          textLower.contains('debito') ||
-          textLower.contains('débito') ||
-          textLower.contains('biopago') ||
-          textLower.contains('en bolivares') ||
-          textLower.contains('en bolívares') ||
-          textLower.contains('en bs')) {
+    if (monedaGasto == 'USDT' || monedaGasto == 'VES') {
+      metodoLiquidacion = null;
+    } else if (monedaGasto == 'USD' || monedaGasto == 'EUR') {
+      if (metodoLiquidacion == 'DIVISA' && !hasExplicitDivisa) {
         metodoLiquidacion = 'BS_BCV';
-      } else if (textLower.contains('paralelo') ||
-          textLower.contains('usdt') ||
-          textLower.contains('binance') ||
-          textLower.contains('p2p')) {
-        metodoLiquidacion = 'BS_USDT';
-      } else {
-        metodoLiquidacion = 'BS_BCV';
+      }
+      if (metodoLiquidacion == null) {
+        if (hasExplicitDivisa) {
+          metodoLiquidacion = 'DIVISA';
+        } else if (textLower.contains('bcv') ||
+            textLower.contains('banco central') ||
+            textLower.contains('oficial') ||
+            textLower.contains('pago movil') ||
+            textLower.contains('pago móvil') ||
+            textLower.contains('punto') ||
+            textLower.contains('debito') ||
+            textLower.contains('débito') ||
+            textLower.contains('biopago') ||
+            textLower.contains('en bolivares') ||
+            textLower.contains('en bolívares') ||
+            textLower.contains('en bs')) {
+          metodoLiquidacion = 'BS_BCV';
+        } else if (textLower.contains('paralelo') ||
+            textLower.contains('usdt') ||
+            textLower.contains('binance') ||
+            textLower.contains('p2p')) {
+          metodoLiquidacion = 'BS_USDT';
+        } else {
+          metodoLiquidacion = 'BS_BCV';
+        }
       }
     }
 

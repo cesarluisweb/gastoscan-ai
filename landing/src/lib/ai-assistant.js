@@ -1485,45 +1485,52 @@ export function isShoppingListQuery(userText = '', functionCallName = '') {
 }
 
 function inferMetodoLiquidacion(monedaGasto, rawMethod, rawUserText) {
+    const textLower = String(rawUserText || '').toLowerCase();
+    const hasExplicitDivisa =
+        textLower.includes('efectivo') ||
+        textLower.includes('billete') ||
+        textLower.includes('cash') ||
+        textLower.includes('zelle') ||
+        textLower.includes('wally') ||
+        textLower.includes('zinli') ||
+        textLower.includes('paypal') ||
+        textLower.includes('divisa');
+
     const upperArg = rawMethod ? String(rawMethod).trim().toUpperCase() : '';
     let metodo = ['BS_BCV', 'BS_USDT', 'DIVISA'].includes(upperArg) ? upperArg : null;
 
-    if (!metodo && (monedaGasto === 'USD' || monedaGasto === 'EUR')) {
-        const textLower = String(rawUserText || '').toLowerCase();
-        if (
-            textLower.includes('binance pay') ||
-            textLower.includes('efectivo') ||
-            textLower.includes('billete') ||
-            textLower.includes('zelle') ||
-            textLower.includes('wally') ||
-            textLower.includes('zinli') ||
-            textLower.includes('divisa')
-        ) {
-            metodo = 'DIVISA';
-        } else if (
-            textLower.includes('bcv') ||
-            textLower.includes('banco central') ||
-            textLower.includes('oficial') ||
-            textLower.includes('pago movil') ||
-            textLower.includes('pago móvil') ||
-            textLower.includes('punto') ||
-            textLower.includes('debito') ||
-            textLower.includes('débito') ||
-            textLower.includes('biopago') ||
-            textLower.includes('en bolivares') ||
-            textLower.includes('en bolívares') ||
-            textLower.includes('en bs')
-        ) {
+    if (monedaGasto === 'USD' || monedaGasto === 'EUR') {
+        if (metodo === 'DIVISA' && !hasExplicitDivisa) {
             metodo = 'BS_BCV';
-        } else if (
-            textLower.includes('paralelo') ||
-            textLower.includes('usdt') ||
-            textLower.includes('binance') ||
-            textLower.includes('p2p')
-        ) {
-            metodo = 'BS_USDT';
-        } else {
-            metodo = 'BS_BCV';
+        }
+        if (!metodo) {
+            if (hasExplicitDivisa) {
+                metodo = 'DIVISA';
+            } else if (
+                textLower.includes('bcv') ||
+                textLower.includes('banco central') ||
+                textLower.includes('oficial') ||
+                textLower.includes('pago movil') ||
+                textLower.includes('pago móvil') ||
+                textLower.includes('punto') ||
+                textLower.includes('debito') ||
+                textLower.includes('débito') ||
+                textLower.includes('biopago') ||
+                textLower.includes('en bolivares') ||
+                textLower.includes('en bolívares') ||
+                textLower.includes('en bs')
+            ) {
+                metodo = 'BS_BCV';
+            } else if (
+                textLower.includes('paralelo') ||
+                textLower.includes('usdt') ||
+                textLower.includes('binance') ||
+                textLower.includes('p2p')
+            ) {
+                metodo = 'BS_USDT';
+            } else {
+                metodo = 'BS_BCV';
+            }
         }
     }
 
@@ -1547,10 +1554,13 @@ function mapSingleGastoToPrefill({ gastoData, rawUserText, liveRates, todayCarac
     const categoriaGasto = normalizarCategoriaCanonica(gastoData?.categoria || 'Otros');
 
     const monedaArg = String(gastoData?.moneda || '').trim();
-    const monedaGasto = normalizarMoneda(
-        monedaArg || null,
-        detectarMonedaDeTexto(rawUserText, 'USD')
-    );
+    const isBinancePay = String(rawUserText || '').toLowerCase().includes('binance pay');
+    const monedaGasto = isBinancePay
+        ? 'USDT'
+        : normalizarMoneda(
+            monedaArg || null,
+            detectarMonedaDeTexto(rawUserText, 'USD')
+        );
 
     const rateUsd = Number(liveRates?.usd || 0);
     const rateEur = Number(liveRates?.eur || 0);
