@@ -749,42 +749,6 @@ class _BudgetBottomSheetState extends State<BudgetBottomSheet> {
                             ),
                           ),
                         ],
-                        if (gen > 0) ...[
-                          const SizedBox(height: 10),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: (limite > 0 ? (suma / limite) : 1.0).clamp(0.0, 1.0),
-                              backgroundColor: AppColors.border,
-                              color: categoriesExceeded ? AppColors.error : AppColors.primaryDark,
-                              minHeight: 6,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  'Asignado: ${fmt(suma)}',
-                                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                categoriesExceeded
-                                    ? 'Exceso: ${fmt(suma - limite)}'
-                                    : 'Disponible: ${fmt(disponible)}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: categoriesExceeded ? AppColors.error : AppColors.textPrimary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
                         if (metaExceeded) ...[
                           const SizedBox(height: 10),
                           Container(
@@ -802,31 +766,6 @@ class _BudgetBottomSheetState extends State<BudgetBottomSheet> {
                                 Expanded(
                                   child: Text(
                                     'La meta de ahorro (${fmt(meta)}) no puede superar el presupuesto general (${fmt(gen)}).',
-                                    style: const TextStyle(color: AppColors.error, fontSize: 11, fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ] else if (categoriesExceeded) ...[
-                          const SizedBox(height: 10),
-                          Container(
-                            key: const Key('alert_presupuesto_excedido'),
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.error.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.error),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.error),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    meta > 0
-                                        ? 'La suma de categorías (${fmt(suma)}) supera el límite para gastar (${fmt(limite)}). Ajusta los montos.'
-                                        : 'La suma de categorías (${fmt(suma)}) supera el presupuesto general (${fmt(gen)}). Ajusta los montos.',
                                     style: const TextStyle(color: AppColors.error, fontSize: 11, fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -851,9 +790,72 @@ class _BudgetBottomSheetState extends State<BudgetBottomSheet> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    'Opcional: define un límite mensual para las categorías que quieras controlar.',
+                    'Define un límite mensual para las categorías que quieras controlar.',
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
+                  if (gen > 0) ...[
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        key: const Key('budget_categories_progress_bar'),
+                        value: (limite > 0 ? (suma / limite) : 1.0).clamp(0.0, 1.0),
+                        backgroundColor: AppColors.border,
+                        color: categoriesExceeded ? AppColors.error : AppColors.primaryDark,
+                        minHeight: 6,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'Asignado: ${fmt(suma)}',
+                            style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          categoriesExceeded
+                              ? 'Exceso: ${fmt(suma - limite)}'
+                              : 'Disponible: ${fmt(disponible)}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: categoriesExceeded ? AppColors.error : AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (!metaExceeded && categoriesExceeded) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      key: const Key('alert_presupuesto_excedido'),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.error.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.error),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.error),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              meta > 0
+                                  ? 'La suma de categorías (${fmt(suma)}) supera el límite para gastar (${fmt(limite)}). Ajusta los montos.'
+                                  : 'La suma de categorías (${fmt(suma)}) supera el presupuesto general (${fmt(gen)}). Ajusta los montos.',
+                              style: const TextStyle(color: AppColors.error, fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
 
                   ...AppConstants.categorias.map((cat) {

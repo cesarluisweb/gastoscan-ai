@@ -13,9 +13,9 @@
 | `domain/` | 21 | 6931 |
 | `providers/` | 6 | 3149 |
 | `services/` | 28 | 12360 |
-| `ui/` | 41 | 32805 |
+| `ui/` | 41 | 32807 |
 | `(raiz)/` | 2 | 120 |
-| **Total** | **123** | **63645** |
+| **Total** | **123** | **63647** |
 
 ## core/
 
@@ -145,7 +145,7 @@
 | `lib/ui/widgets/app_bar_privacy_button.dart` | 72 | `AppBarPrivacyButton` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/auth_modal_sheet.dart` | 331 | `AuthEmailDialog` | `auth_dialog_test.dart` |
 | `lib/ui/widgets/bcv_legal_disclaimer_card.dart` | 87 | `BcvLegalDisclaimerCard` | - |
-| `lib/ui/widgets/budget_bottom_sheet.dart` | 970 | `BudgetBottomSheet` | `budget_bottom_sheet_test.dart`, `sheet_geometry_test.dart` |
+| `lib/ui/widgets/budget_bottom_sheet.dart` | 972 | `BudgetBottomSheet` | `budget_bottom_sheet_test.dart`, `sheet_geometry_test.dart` |
 | `lib/ui/widgets/category_chart.dart` | 747 | `CategoryChart` | `dashboard_screen_test.dart`, `category_chart_test.dart`, `currency_display_test.dart`, +2 |
 | `lib/ui/widgets/chat_expense_action_card.dart` | 844 | `ChatExpenseActionCard` | `chat_expense_action_card_test.dart` |
 | `lib/ui/widgets/currency_lens_dropdown.dart` | 132 | `CurrencyLensDropdown` | `analysis_screen_redesign_test.dart` |

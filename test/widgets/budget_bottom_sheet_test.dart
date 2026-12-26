@@ -127,4 +127,47 @@ void main() {
 
     expect(find.text('125.50'), findsOneWidget);
   });
+
+  testWidgets('Barra de asignado/disponible y alerta de exceso se muestran bajo el subtítulo de categorías', (tester) async {
+    final gastoProvider = TestGastoProvider();
+    final settingsProvider = TestSettingsProvider();
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<GastoProvider>.value(value: gastoProvider),
+          ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: BudgetBottomSheet(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final subtitleFinder = find.text('Define un límite mensual para las categorías que quieras controlar.');
+    expect(subtitleFinder, findsOneWidget);
+    expect(find.textContaining('Opcional: define'), findsNothing);
+
+    final barFinder = find.byKey(const Key('budget_categories_progress_bar'));
+    final firstCategoryFinder = find.byKey(const Key('input_presupuesto_categoria_Alimentación'));
+    expect(barFinder, findsOneWidget);
+    expect(find.textContaining('Asignado:'), findsOneWidget);
+    expect(find.textContaining('Disponible:'), findsOneWidget);
+
+    expect(tester.getTopLeft(barFinder).dy, greaterThan(tester.getBottomLeft(subtitleFinder).dy));
+    expect(tester.getBottomLeft(barFinder).dy, lessThan(tester.getTopLeft(firstCategoryFinder).dy));
+
+    // Sobrepasar el límite para gastar (general 100 - meta 20 = 80; ponemos 100 en Alimentación)
+    await tester.enterText(firstCategoryFinder, '100');
+    await tester.pumpAndSettle();
+
+    final alertFinder = find.byKey(const Key('alert_presupuesto_excedido'));
+    expect(find.textContaining('Exceso:'), findsOneWidget);
+    expect(alertFinder, findsOneWidget);
+    expect(tester.getTopLeft(alertFinder).dy, greaterThan(tester.getBottomLeft(barFinder).dy));
+    expect(tester.getBottomLeft(alertFinder).dy, lessThan(tester.getTopLeft(firstCategoryFinder).dy));
+  });
 }
