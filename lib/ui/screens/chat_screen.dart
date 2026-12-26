@@ -546,7 +546,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
     final String categoria = AppConstants.normalizarCategoria(gastoData['categoria']?.toString().trim() ?? 'Otros');
     final String monedaArg = gastoData['moneda']?.toString() ?? '';
-    final String monedaGasto = AppConstants.normalizarMoneda(
+    String monedaGasto = AppConstants.normalizarMoneda(
       monedaArg.isNotEmpty ? monedaArg : null,
       fallback: AppConstants.detectarMonedaDeTexto(rawUserText, fallback: 'USD'),
     );
