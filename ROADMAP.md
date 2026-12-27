@@ -27,7 +27,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 | Código | Iniciativa | Build / SHA en CI verde | Guía de pruebas |
 | :--- | :--- | :--- | :--- |
-| `FIN-16` | Gastos Fijos y Compromisos — Corte 1 (`SQLite v21`, Modelo B, Firestore, `.zip`, notificaciones) | APK `818` (`eab2f77`), Reglas `33` (`25a9b0e`) | [`DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md#7-guía-de-pruebas-en-dispositivo-físico-corte-1) |
+| `FIN-16` | Gastos Fijos y Compromisos — Corte 1 + 1.1 (`SQLite v21`, Modelo B, Firestore, `.zip`, notificaciones, pulido UX) | APK `820` (`1ff7d32`), Reglas `33` (`25a9b0e`) | [`DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md#7-guía-de-pruebas-en-dispositivo-físico-corte-1) |
 | `BACKUP-01` | Exportación e importación completa con comprobantes (`.zip`) | APK `784` (`19519d9` + fixes `33c29df`, `38a5763`) | [`DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md) |
 
 ---
@@ -74,7 +74,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 ### Bloque D: Nuevas Herramientas Financieras
 - `FIN-14` **Flexibilidad y Opciones de Liquidación en Gastos Registrados en USDT:** `Pendiente` Habilitar `BS_BCV`, `BS_USDT` y `DIVISA` al registrar en `USDT`, almacenando contravalor con `tasaUsdt` de la fecha.
 - `FIN-15` **Soporte Nativo para Cashea y Compras en Cuotas:** `Pendiente` Selector `[ Contado | ⚡ Cashea / Cuotas ]`, cuotas cada 14 días como compromisos `'PENDIENTE'`, liquidación en 1 toque, notificaciones, bloque `Próximos pagos` (`Hoy / Mañana`), suma de `Compromisos por venir` en la tarjeta principal y paridad IA/Web. Ver [`docs/DOC_PLAN_CASHEA.md`](docs/DOC_PLAN_CASHEA.md).
-- `FIN-16` **Gastos Fijos / Recurrentes (`Mensual` y `Semanal`):** `Pendiente de validación 🧪` *(Corte 1 en CI verde: APK build `818`, run `52101794495`, SHA `eab2f77`; Reglas Firestore build `33`, run `52100371373`, SHA `25a9b0e`)*. Plantillas y recordatorios de pagos fijos en tablas separadas (`SQLite v21` + Firestore + `.zip`), motor común `CompromisosMes` listo para Cashea, Modelo B en `SummaryCard`/`Análisis` (leyenda plana + banner urgente superior estilo cola de facturas), acción `Registrar` reutilizando `ReviewExpenseScreen` prellenada y acción `Omitir`. Corte 2 pendiente (Panel Web + Chat IA/Worker). Ver [`docs/DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md).
+- `FIN-16` **Gastos Fijos / Recurrentes (`Mensual` y `Semanal`):** `Pendiente de validación 🧪` *(Corte 1 + 1.1 en CI verde: APK build `820`, run `52167167210`, SHA `1ff7d32`; Reglas Firestore build `33`, run `52100371373`, SHA `25a9b0e`)*. Plantillas y recordatorios de pagos fijos en tablas separadas (`SQLite v21` + Firestore + `.zip`), motor común `CompromisosMes` listo para Cashea, Modelo B en `SummaryCard`/`Análisis` (banda amarilla sólida + leyenda plana + banner urgente superior), acción `Registrar` reutilizando `ReviewExpenseScreen` sin artículos, insignia `Fijo` y filtro en `Gastos`, `ExpenseCard` en `Registrados y omitidos` y acción `Omitir`. Corte 2 pendiente (Panel Web + Chat IA/Worker). Ver [`docs/DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md).
 
 ### Bloque E: Inteligencia de Precios y Antiinflación
 - *`RADAR-01`, `RADAR-02` y `RADAR-03` completadas y movidas a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md).*

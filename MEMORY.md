@@ -8,7 +8,7 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **FIN-16 (Gastos Fijos y Compromisos — Corte 1):** `Pendiente de validación 🧪` (27/12/2026; CI verde: APK build `818`, run `52101794495`, SHA `eab2f77`; Reglas Firestore build `33`, run `52100371373`, SHA `25a9b0e`; 1084/1084 tests OK). Publicar `deploy_rules.yml` antes de probar sync en nube. Corte 2 (Panel Web + Chat IA) pendiente. Ver `docs/DOC_PLAN_GASTOS_FIJOS.md`.
+- **FIN-16 (Gastos Fijos y Compromisos — Corte 1 + 1.1):** `Pendiente de validación 🧪` (27/12/2026; CI verde: APK build `820`, run `52167167210`, SHA `1ff7d32`; Reglas Firestore build `33`, run `52100371373`, SHA `25a9b0e`). Pulido 1.1 aplicado (banda sólida `#FACC15`, insignia `Fijo`, filtro y franja en `Gastos`, `ExpenseCard` en `Gastos fijos`, registro sin artículos). Publicar `deploy_rules.yml` antes de probar sync en nube. Corte 2 (Panel Web + Chat IA) pendiente. Ver `docs/DOC_PLAN_GASTOS_FIJOS.md`.
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-01 (respaldo y restauración `.zip`):** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, SHA `19519d9`, `v1.7.0+5`, `docs/DOC_RESPALDO_E_IMPORTACION.md`). Fix `firestore_id` ya integrado (`33c29df`). `BACKUP-02` (CSV/MyMoney Pro) sigue `Pendiente`.
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.

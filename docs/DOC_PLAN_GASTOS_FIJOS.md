@@ -119,7 +119,7 @@ flowchart TD
 ## 5. UX, Estados de `SummaryCard` y Notificaciones
 
 1. **Estados de `SummaryCard` (Modelo B):**
-   - **Normal / Precaución:** la barra conserva a la izquierda la reserva de ahorro (`AppColors.savingsReserve` `#065F46`) con su muesca, el saldo libre en verde (`#16A34A`) o ámbar (`#D97706` cuando `>= 85 %`), la **banda de compromisos diferenciada** (amarillo de marca `#FEF08A` con rayado diagonal suave en `#FACC15` para nunca fundirse con `#D97706` ni usar tonos marrones) y el hueco gris del gasto ejecutado a la derecha.
+   - **Normal / Precaución:** la barra conserva a la izquierda la reserva de ahorro (`AppColors.savingsReserve` `#065F46`) con su muesca, el saldo libre en verde (`#16A34A`) o ámbar (`#D97706` cuando `>= 85 %`), la **banda de compromisos en amarillo sólido de marca** (`#FACC15` con separador blanco de `2 dp` para nunca fundirse con el verde ni el ámbar ni usar tonos marrones) y el hueco gris del gasto ejecutado a la derecha.
    - **Compromisos exceden el límite sin sobregiro real (`Gastado <= Límite < Gastado + Por pagar`):** muestra `$0,00` disponible con aviso preventivo (*"Faltan \$X para cubrir compromisos"* o *"Compromisos tocan tu ahorro"*). El rojo negativo `Excedido del límite: -$X` queda reservado exclusivamente para gasto real ya ejecutado.
    - **Sin presupuesto:** muestra la leyenda plana `📅 Por pagar este mes · $X (N) ›` igualmente.
    - **Sin compromisos:** tarjeta idéntica a la actual (cero regresión).
@@ -149,7 +149,7 @@ flowchart TD
 
 ## 7. Guía de Pruebas en Dispositivo Físico (Corte 1)
 
-- **Artefacto en CI verde:** APK `build 818` (`run 52101794495`, SHA `eab2f77`, 1084/1084 tests OK).
+- **Artefacto en CI verde:** APK `build 820` (`run 52167167210`, SHA `1ff7d32`, incluye Corte 1 + pulido Corte 1.1).
 - **Reglas de Firestore en CI verde:** `build 33` (`run 52100371373`, SHA `25a9b0e`).
 - **Prerrequisito para probar sincronización en nube:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` antes de sincronizar con cuenta Google.
 
@@ -161,17 +161,21 @@ flowchart TD
    - Crea un gasto **Mensual** (ej. *Internet Fibex*, `$35`, `USD`, `En Bs. a tasa BCV`, día de hoy) y un gasto **Semanal** (ej. *Lavandería*, `$15`, `USD`, `En Bs. a tasa BCV`, sábado). Verifica que en `USDT` solo aparecen `En divisa` y `En Bs. a tasa USDT P2P` (nunca `BS_BCV`), y en `EUR` solo `En divisa` y `En Bs. a tasa BCV`.
 2. **Anatomía en `Inicio` y coherencia en `Análisis` (Modelo B):**
    - Regresa a `Inicio`. Verifica el **banner superior** (`lib/ui/screens/dashboard_screen.dart:963`, `CommitmentUrgentBanner`) solo cuando hay vencidos o pagos de hoy/mañana.
-   - En `SummaryCard`, verifica: (a) el `Disponible para gastar` resta el total pendiente (`Presupuesto − Ahorro − Gastado − Por pagar`), (b) la **banda rayada amarilla** (`lib/ui/widgets/summary_card.dart:696`) se distingue claramente del verde, del ahorro esmeralda y del ámbar de precaución, y (c) debajo de la barra aparece la línea plana tocable **`Por pagar este mes · $X (N) ›`** (`lib/ui/widgets/summary_card.dart:780`).
+   - En `SummaryCard`, verifica: (a) el `Disponible para gastar` resta el total pendiente (`Presupuesto − Ahorro − Gastado − Por pagar`), (b) la **banda sólida amarilla** (`#FACC15` con separador blanco de `2 dp`, `lib/ui/widgets/summary_card.dart:696`) se distingue limpiamente del verde y del ahorro esmeralda, y (c) debajo de la barra aparece la línea plana tocable **`Por pagar este mes · $X (N) ›`** (`lib/ui/widgets/summary_card.dart:788`).
    - Cambia a la pestaña **`Análisis`** y verifica que el tanque general refleja el mismo Modelo B y muestra la línea `Por pagar este mes` (`lib/ui/screens/analysis_screen.dart:804`).
    - Cambia el lente en `SummaryCard` a **`USDT P2P`** y anota el `Disponible`.
 3. **Flujo `Registrar` (reutilizando `ReviewExpenseScreen` prellenada) y continuidad sin salto:**
    - Toca la línea `Por pagar este mes` (o el banner superior) para abrir `CommitmentsScreen`.
    - Expande el grupo semanal y toca **`Registrar`** (`lib/ui/screens/commitments_screen.dart:715` / `857`).
-   - Verifica que se abre `ReviewExpenseScreen` con título **`Registrar pago`**, prellenada con comercio, categoría, monto, moneda, liquidación y tasas de hoy, permitiendo cambiar entre las 4 monedas (`USD | VES | USDT | EUR`), editar Bs. o adjuntar comprobante.
-   - Toca **`Guardar Gasto`**. Regresa a `Inicio` y verifica que en `USDT P2P` el **`Disponible` se mantuvo estable** (sin salto por brecha cambiaria).
-4. **Acción `Omitir` con `Deshacer` y reversión al borrar gasto:**
-   - En `CommitmentsScreen`, toca **`Omitir`** (`lib/ui/screens/commitments_screen.dart:697` / `839`) y verifica el `SnackBar` amarillo con `Deshacer` y el aumento del `Disponible`.
-   - Ve a la pestaña **`Gastos`**, abre el menú `⋮` del gasto que acabas de registrar y elimínalo; confirma en `CommitmentsScreen` que la ocurrencia volvió automáticamente a `PENDIENTE`.
-5. **Atajo `Hacer fijo` en gasto indexado y switch global de recordatorios:**
-   - En **`Gastos`**, abre el menú `⋮` de un gasto liquidado en `Bs. a tasa BCV` y toca **`Hacer fijo`** (`lib/ui/widgets/expense_card.dart:455`): verifica que prellena `USD` + `En Bs. a tasa BCV` (no `VES` fijos).
+   - Verifica que se abre `ReviewExpenseScreen` con título **`Registrar pago`**, prellenada con comercio, categoría, monto, moneda, liquidación y tasas de hoy, **sin la tarjeta de artículos** (`hideItemsSection: true`), permitiendo cambiar entre las 4 monedas (`USD | VES | USDT | EUR`), editar Bs. o adjuntar comprobante.
+   - Toca **`Guardar Gasto`**. Verifica el aviso **`Pago registrado con éxito`** (no `"Gasto duplicado con éxito"`). Regresa a `Inicio` y verifica que en `USDT P2P` el **`Disponible` se mantuvo estable** (sin salto por brecha cambiaria).
+4. **Insignia `Fijo`, filtro en `Gastos` y `ExpenseCard` en `Gastos fijos`:**
+   - En **`Inicio`** y **`Gastos`**, verifica que el gasto recién registrado muestra la insignia compacta **`Fijo`** (`lib/ui/widgets/expense_card.dart:362`) y no muestra `Hacer fijo` en su menú `⋮`.
+   - En **`Gastos`**, verifica el chip de filtro **`Fijos`** (`lib/ui/screens/expense_history_screen.dart:761`, recalcula el total superior) y la franja compacta **`Por pagar en <Mes>`** (`lib/ui/screens/expense_history_screen.dart:495`) tocable hacia `CommitmentsScreen`.
+   - En **`Gastos fijos`**, expande **`Registrados y omitidos este mes`** (`lib/ui/screens/commitments_screen.dart:515`): verifica que el pago usa la misma `ExpenseCard` oficial con menú `⋮` (`Editar`, `Duplicar`, `Eliminar`).
+5. **Acción `Omitir` con `Deshacer` y reversión al borrar gasto:**
+   - En `CommitmentsScreen`, toca **`Omitir`** y verifica el `SnackBar` amarillo con `Deshacer` y el aumento del `Disponible`.
+   - Elimina el gasto registrado (desde `Gastos` o desde `Registrados y omitidos este mes` en `CommitmentsScreen`) y confirma que la ocurrencia vuelve automáticamente a **`PENDIENTE`**.
+6. **Atajo `Hacer fijo` en gasto indexado y switch global de recordatorios:**
+   - En **`Gastos`**, abre el menú `⋮` de un gasto normal liquidado en `Bs. a tasa BCV` y toca **`Hacer fijo`** (`lib/ui/widgets/expense_card.dart:486`): verifica que prellena `USD` + `En Bs. a tasa BCV` (no `VES` fijos).
    - En **`Más → Notificaciones`**, verifica el interruptor **`Recordatorios de pagos`** (`lib/ui/screens/more_screen.dart:2190`).
