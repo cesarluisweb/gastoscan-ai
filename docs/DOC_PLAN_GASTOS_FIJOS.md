@@ -143,4 +143,35 @@ flowchart TD
 
 - **Fase 0:** Alineación documental (`DOC_PLAN_CASHEA.md`, `DOC_PLAN_DETECCION_DUPLICADOS.md`, `DOC_PLAN_GASTOS_FIJOS.md`) y validación de maqueta HTML interactiva (`360/390 dp`).
 - **Corte 1 (App + SQLite v21 + Firestore + `.zip` + Notificaciones):** Dominio `lib/domain/commitments/`, migración SQLite v21, `SyncService` + `firestore.rules` + `BACKUP-01`, `CommitmentsProvider` + `NotificationService`, UI completa (`SummaryCard`, `AnalysisScreen`, `SavingsHealthCalculator`, `AiInsightCard`, `CommitmentsScreen`, integración transaccional en `ReviewExpenseScreen`, `MoreToolsGrid`, `ExpenseCard`), pruebas unitarias/widgets, auditoría `revisor-adversarial`, CI verde y validación física (`Pendiente de validación 🧪`).
-- **Corte 2 (Panel Web + Chat IA / Worker):** Motor simétrico `landing/src/lib/commitments-engine.js`, integración en `landing/src/pages/panel.astro` (Modelo B + `Pagar`/`Omitir`), inyección de `compromisos_por_venir_mes` en `ChatContextBuilder` y `insight_inicio` (`workers/src/index.js`).
+- **Corte 2 (Panel Web + Chat IA / Worker):** Motor simétrico `landing/src/lib/commitments-engine.js`, integración en `landing/src/pages/panel.astro` (Modelo B + `Registrar`/`Omitir`), inyección de `compromisos_por_venir_mes` en `ChatContextBuilder` y `insight_inicio` (`workers/src/index.js`).
+
+---
+
+## 7. Guía de Pruebas en Dispositivo Físico (Corte 1)
+
+- **Artefacto en CI verde:** APK `build 818` (`run 52101794495`, SHA `eab2f77`, 1084/1084 tests OK).
+- **Reglas de Firestore en CI verde:** `build 33` (`run 52100371373`, SHA `25a9b0e`).
+- **Prerrequisito para probar sincronización en nube:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` antes de sincronizar con cuenta Google.
+
+### Recorrido de validación paso a paso
+
+1. **Acceso desde `Más → Herramientas` (`3×2`) y creación de gastos fijos:**
+   - Abre la pestaña `Más` y toca la tarjeta **`Gastos Fijos`** (`lib/ui/widgets/more/more_tools_grid.dart:126`).
+   - En `Gastos fijos y compromisos`, toca **`+ Nuevo`** (`lib/ui/screens/commitments_screen.dart:204`).
+   - Crea un gasto **Mensual** (ej. *Internet Fibex*, `$35`, `USD`, `En Bs. a tasa BCV`, día de hoy) y un gasto **Semanal** (ej. *Lavandería*, `$15`, `USD`, `En Bs. a tasa BCV`, sábado). Verifica que en `USDT` solo aparecen `En divisa` y `En Bs. a tasa USDT P2P` (nunca `BS_BCV`), y en `EUR` solo `En divisa` y `En Bs. a tasa BCV`.
+2. **Anatomía en `Inicio` y coherencia en `Análisis` (Modelo B):**
+   - Regresa a `Inicio`. Verifica el **banner superior** (`lib/ui/screens/dashboard_screen.dart:963`, `CommitmentUrgentBanner`) solo cuando hay vencidos o pagos de hoy/mañana.
+   - En `SummaryCard`, verifica: (a) el `Disponible para gastar` resta el total pendiente (`Presupuesto − Ahorro − Gastado − Por pagar`), (b) la **banda rayada amarilla** (`lib/ui/widgets/summary_card.dart:696`) se distingue claramente del verde, del ahorro esmeralda y del ámbar de precaución, y (c) debajo de la barra aparece la línea plana tocable **`Por pagar este mes · $X (N) ›`** (`lib/ui/widgets/summary_card.dart:780`).
+   - Cambia a la pestaña **`Análisis`** y verifica que el tanque general refleja el mismo Modelo B y muestra la línea `Por pagar este mes` (`lib/ui/screens/analysis_screen.dart:804`).
+   - Cambia el lente en `SummaryCard` a **`USDT P2P`** y anota el `Disponible`.
+3. **Flujo `Registrar` (reutilizando `ReviewExpenseScreen` prellenada) y continuidad sin salto:**
+   - Toca la línea `Por pagar este mes` (o el banner superior) para abrir `CommitmentsScreen`.
+   - Expande el grupo semanal y toca **`Registrar`** (`lib/ui/screens/commitments_screen.dart:715` / `857`).
+   - Verifica que se abre `ReviewExpenseScreen` con título **`Registrar pago`**, prellenada con comercio, categoría, monto, moneda, liquidación y tasas de hoy, permitiendo cambiar entre las 4 monedas (`USD | VES | USDT | EUR`), editar Bs. o adjuntar comprobante.
+   - Toca **`Guardar Gasto`**. Regresa a `Inicio` y verifica que en `USDT P2P` el **`Disponible` se mantuvo estable** (sin salto por brecha cambiaria).
+4. **Acción `Omitir` con `Deshacer` y reversión al borrar gasto:**
+   - En `CommitmentsScreen`, toca **`Omitir`** (`lib/ui/screens/commitments_screen.dart:697` / `839`) y verifica el `SnackBar` amarillo con `Deshacer` y el aumento del `Disponible`.
+   - Ve a la pestaña **`Gastos`**, abre el menú `⋮` del gasto que acabas de registrar y elimínalo; confirma en `CommitmentsScreen` que la ocurrencia volvió automáticamente a `PENDIENTE`.
+5. **Atajo `Hacer fijo` en gasto indexado y switch global de recordatorios:**
+   - En **`Gastos`**, abre el menú `⋮` de un gasto liquidado en `Bs. a tasa BCV` y toca **`Hacer fijo`** (`lib/ui/widgets/expense_card.dart:455`): verifica que prellena `USD` + `En Bs. a tasa BCV` (no `VES` fijos).
+   - En **`Más → Notificaciones`**, verifica el interruptor **`Recordatorios de pagos`** (`lib/ui/screens/more_screen.dart:2190`).
