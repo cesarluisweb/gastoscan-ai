@@ -3491,17 +3491,19 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
             ),
       appBar: AppBar(
         title: Text(
-          widget.existingGasto != null
-              ? 'Editar gasto'
-              : (widget.templateGasto != null
-                  ? 'Duplicar gasto'
-                  : (isQueueItem && readyCount > 1
-                      ? (widget.imageFile != null
-                          ? 'Revisar Factura ($readyCount en cola)'
-                          : 'Revisar Gasto ($readyCount en cola)')
-                      : (widget.queueItemId != null || widget.imageFile != null
-                          ? (widget.imageFile != null ? 'Revisar Factura' : 'Revisar Gasto')
-                          : (widget.customTitle ?? 'Registrar gasto'))),
+          widget.customTitle != null
+              ? widget.customTitle!
+              : (widget.existingGasto != null
+                  ? 'Editar gasto'
+                  : (widget.templateGasto != null
+                      ? 'Duplicar gasto'
+                      : (isQueueItem && readyCount > 1
+                          ? (widget.imageFile != null
+                              ? 'Revisar Factura ($readyCount en cola)'
+                              : 'Revisar Gasto ($readyCount en cola)')
+                          : (widget.queueItemId != null || widget.imageFile != null
+                              ? (widget.imageFile != null ? 'Revisar Factura' : 'Revisar Gasto')
+                              : 'Registrar gasto')))),
         ),
         actions: [
           if (widget.existingGasto == null)

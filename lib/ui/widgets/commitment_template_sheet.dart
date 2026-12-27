@@ -184,7 +184,7 @@ class _CommitmentTemplateSheetState extends State<CommitmentTemplateSheet> {
   Future<void> _guardar() async {
     if (_isSaving) return;
     final comercio = _comercioCtrl.text.trim();
-    final parsedMonto = parseFlexibleAmount(_montoCtrl.text);
+    final parsedMonto = tryParseAmount(_montoCtrl.text, isPrice: false);
 
     if (comercio.isEmpty) {
       setState(() => _errorMsg = 'Escribe un nombre o comercio.');

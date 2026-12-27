@@ -228,7 +228,7 @@ class CommitmentsProvider with ChangeNotifier {
   }
 
   void _solicitarSync() {
-    unawaited(_syncCoordinator.requestSync(SyncTrigger.mutation));
+    _syncCoordinator.requestDebounced(SyncTrigger.escritura);
   }
 
   @override
