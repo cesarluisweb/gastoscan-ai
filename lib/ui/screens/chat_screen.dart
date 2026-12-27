@@ -354,6 +354,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  void _clearDraftText() {
+    _textCtrl.clear();
+    _boundChatProvider?.setDraftText('');
+    _committedSpeechText = '';
+    _currentSpeechSegment = '';
+    _speechSegmentFinalized = false;
+    _lastSpeechResultAt = null;
+  }
+
   Future<void> _stopListening({bool cancel = false}) async {
     _manualStopRequested = true;
     _isListening = false;
@@ -376,14 +385,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       } else {
         await _speech.stop();
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('ChatScreen: Error deteniendo reconocimiento de voz: $e');
+    }
   }
 
   Future<void> _initSpeech() async {
     try {
       _speechAvailable = await _speech.initialize(
         onError: (val) {
-          if (mounted) setState(() => _isListening = false);
+          if (!mounted) return;
+          if (_currentSpeechSegment.isNotEmpty) {
+            _committedSpeechText = VoiceExpenseSheet.joinSpeechParts(
+              _committedSpeechText,
+              _currentSpeechSegment,
+            );
+            _currentSpeechSegment = '';
+            _speechSegmentFinalized = false;
+          }
+          setState(() => _isListening = false);
         },
         onStatus: (status) {
           if (!mounted) return;
@@ -435,57 +455,62 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _speechSegmentFinalized = false;
         _lastSpeechResultAt = null;
         if (mounted) setState(() => _isListening = true);
-        await _speech.listen(
-          localeId: _spanishLocaleId,
-          onResult: (val) {
-            if (!mounted || _manualStopRequested) return;
-            final incoming = val.recognizedWords.trim();
-            final now = DateTime.now();
+        try {
+          await _speech.listen(
+            localeId: _spanishLocaleId,
+            onResult: (val) {
+              if (!mounted || !_isListening || _manualStopRequested) return;
+              final incoming = val.recognizedWords.trim();
+              final now = DateTime.now();
 
-            if (incoming.isEmpty) {
-              if (val.finalResult && _currentSpeechSegment.isNotEmpty) {
-                _speechSegmentFinalized = true;
+              if (incoming.isEmpty) {
+                if (val.finalResult && _currentSpeechSegment.isNotEmpty) {
+                  _speechSegmentFinalized = true;
+                }
+                return;
               }
-              return;
-            }
 
-            final gap = _lastSpeechResultAt != null ? now.difference(_lastSpeechResultAt!) : null;
-            if (_currentSpeechSegment.isNotEmpty &&
-                VoiceExpenseSheet.shouldCommitPreviousSpeechSegment(
+              final gap = _lastSpeechResultAt != null ? now.difference(_lastSpeechResultAt!) : null;
+              if (_currentSpeechSegment.isNotEmpty &&
+                  VoiceExpenseSheet.shouldCommitPreviousSpeechSegment(
+                    _currentSpeechSegment,
+                    incoming,
+                    wasFinalized: _speechSegmentFinalized,
+                    gap: gap,
+                  )) {
+                _committedSpeechText = VoiceExpenseSheet.joinSpeechParts(
+                  _committedSpeechText,
                   _currentSpeechSegment,
-                  incoming,
-                  wasFinalized: _speechSegmentFinalized,
-                  gap: gap,
-                )) {
-              _committedSpeechText = VoiceExpenseSheet.joinSpeechParts(
+                );
+                _currentSpeechSegment = incoming;
+                _speechSegmentFinalized = val.finalResult;
+              } else {
+                _currentSpeechSegment = incoming;
+                if (val.finalResult) {
+                  _speechSegmentFinalized = true;
+                }
+              }
+
+              _lastSpeechResultAt = now;
+              final combined = VoiceExpenseSheet.joinSpeechParts(
                 _committedSpeechText,
                 _currentSpeechSegment,
               );
-              _currentSpeechSegment = incoming;
-              _speechSegmentFinalized = val.finalResult;
-            } else {
-              _currentSpeechSegment = incoming;
-              if (val.finalResult) {
-                _speechSegmentFinalized = true;
-              }
-            }
 
-            _lastSpeechResultAt = now;
-            final combined = VoiceExpenseSheet.joinSpeechParts(
-              _committedSpeechText,
-              _currentSpeechSegment,
-            );
-
-            setState(() {
-              _textCtrl.text = combined;
-              _textCtrl.selection = TextSelection.fromPosition(
-                TextPosition(offset: _textCtrl.text.length),
-              );
-            });
-          },
-          listenFor: const Duration(seconds: 60),
-          pauseFor: const Duration(seconds: 10),
-        );
+              setState(() {
+                _textCtrl.text = combined;
+                _textCtrl.selection = TextSelection.fromPosition(
+                  TextPosition(offset: _textCtrl.text.length),
+                );
+              });
+            },
+            listenFor: const Duration(seconds: 60),
+            pauseFor: const Duration(seconds: 10),
+          );
+        } catch (e) {
+          debugPrint('ChatScreen: Error iniciando reconocimiento de voz: $e');
+          if (mounted) setState(() => _isListening = false);
+        }
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -2113,42 +2138,64 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     required bool isKeyboardOpen,
   }) {
     final bool hasText = _hasDraftText || _textCtrl.text.trim().isNotEmpty;
-    final String actionMode;
-    final IconData actionIcon;
-    final String actionTooltip;
-    final Color actionBg;
-    final Color actionFg;
-    final VoidCallback? actionOnTap;
+    final bool showDualActions = _isListening || hasText;
+    final bool showInlineClear = hasText && !_isListening && !isLoading;
 
-    if (isLoading) {
-      actionMode = 'disabled';
-      actionIcon = hasText ? Icons.send : Icons.mic_none;
-      actionTooltip = 'Cargando...';
-      actionBg = AppColors.cardLighter;
-      actionFg = AppColors.textMuted;
-      actionOnTap = null;
-    } else if (_isListening) {
-      actionMode = 'stop';
-      actionIcon = Icons.stop_rounded;
-      actionTooltip = 'Detener micrófono';
-      actionBg = AppColors.error;
-      actionFg = Colors.white;
-      actionOnTap = () => _stopListening();
+    final String primaryMode;
+    final IconData primaryIcon;
+    final String primaryTooltip;
+    final Color primaryBg;
+    final Color primaryFg;
+    final VoidCallback? primaryOnTap;
+
+    if (!showDualActions) {
+      if (isLoading) {
+        primaryMode = 'disabled_mic';
+        primaryIcon = Icons.mic_none;
+        primaryTooltip = 'Cargando...';
+        primaryBg = AppColors.cardLighter;
+        primaryFg = AppColors.textMuted;
+        primaryOnTap = null;
+      } else {
+        primaryMode = 'mic';
+        primaryIcon = Icons.mic_none;
+        primaryTooltip = 'Hablar por micrófono';
+        primaryBg = AppColors.primaryDark;
+        primaryFg = AppColors.textPrimary;
+        primaryOnTap = _toggleListening;
+      }
+    } else if (isLoading) {
+      primaryMode = 'disabled_send';
+      primaryIcon = Icons.send;
+      primaryTooltip = 'Cargando...';
+      primaryBg = AppColors.cardLighter;
+      primaryFg = AppColors.textMuted;
+      primaryOnTap = null;
     } else if (hasText) {
-      actionMode = 'send';
-      actionIcon = Icons.send;
-      actionTooltip = 'Enviar mensaje';
-      actionBg = AppColors.primaryDark;
-      actionFg = AppColors.textPrimary;
-      actionOnTap = _sendMessage;
+      primaryMode = 'send';
+      primaryIcon = Icons.send;
+      primaryTooltip = 'Enviar mensaje';
+      primaryBg = AppColors.primaryDark;
+      primaryFg = AppColors.textPrimary;
+      primaryOnTap = _sendMessage;
     } else {
-      actionMode = 'mic';
-      actionIcon = Icons.mic_none;
-      actionTooltip = 'Hablar por micrófono';
-      actionBg = AppColors.primaryDark;
-      actionFg = AppColors.textPrimary;
-      actionOnTap = _toggleListening;
+      primaryMode = 'send_disabled';
+      primaryIcon = Icons.send;
+      primaryTooltip = 'Enviar mensaje';
+      primaryBg = AppColors.cardLighter;
+      primaryFg = AppColors.textMuted;
+      primaryOnTap = null;
     }
+
+    final String voiceToggleMode = _isListening ? 'pause' : 'resume_mic';
+    final IconData voiceToggleIcon = _isListening ? Icons.pause_rounded : Icons.mic_none;
+    final String voiceToggleTooltip = _isListening ? 'Pausar micrófono' : 'Seguir dictando';
+    final Color voiceToggleBg = _isListening ? AppColors.errorTint : AppColors.cardLighter;
+    final Color voiceToggleBorder = _isListening ? AppColors.errorBorder : AppColors.border;
+    final Color voiceToggleFg = _isListening
+        ? AppColors.errorStrong
+        : (isLoading ? AppColors.textMuted : AppColors.textPrimary);
+    final VoidCallback? voiceToggleOnTap = isLoading ? null : _toggleListening;
 
     return Container(
       key: const Key('chat_input_bar_container'),
@@ -2162,145 +2209,183 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (_isListening)
-            Container(
-              key: const Key('chat_listening_banner'),
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.errorTint,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.errorBorder),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Escuchando... habla ahora',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.errorStrong,
-                      ),
-                    ),
-                  ),
-                  InkWell(
-                    key: const Key('chat_cancel_voice_button'),
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () async {
-                      await _stopListening(cancel: true);
-                      if (mounted) {
-                        _textCtrl.clear();
-                      }
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      child: Text(
-                        'Cancelar',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary,
+          Expanded(
+            key: const Key('chat_input_textfield_expanded'),
+            child: TextField(
+              key: const Key('chat_input_textfield'),
+              controller: _textCtrl,
+              focusNode: _focusNode,
+              minLines: 1,
+              maxLines: 5,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              onTap: () {
+                if (_isListening) {
+                  _stopListening();
+                }
+                final currentInset = _effectiveBottomInset(context);
+                if (currentInset == 0) {
+                  _wasNearBottomBeforeKeyboard = _isNearBottom();
+                } else if (_isNearBottom()) {
+                  _scrollToBottomAnimated(durationMs: 250);
+                }
+              },
+              onChanged: (_) {
+                if (_isListening) {
+                  _stopListening();
+                }
+              },
+              decoration: InputDecoration(
+                hintText: _isListening ? 'Escuchando... habla ahora' : 'Pregunta o pídeme algo...',
+                hintStyle: TextStyle(
+                  color: _isListening ? AppColors.errorStrong : AppColors.textMuted,
+                  fontSize: 14,
+                ),
+                filled: true,
+                fillColor: _isListening ? AppColors.errorTint : AppColors.cardLighter,
+                isDense: true,
+                contentPadding: EdgeInsets.only(
+                  left: _isListening ? 4 : 14,
+                  right: showInlineClear ? 4 : 14,
+                  top: 10,
+                  bottom: 10,
+                ),
+                prefixIcon: _isListening
+                    ? Padding(
+                        key: const Key('chat_listening_indicator'),
+                        padding: const EdgeInsets.only(left: 12, right: 6),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.error,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                      )
+                    : null,
+                prefixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 24),
+                suffixIcon: showInlineClear
+                    ? Tooltip(
+                        message: 'Limpiar texto',
+                        child: Material(
+                          color: Colors.transparent,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            key: const Key('chat_clear_draft_button'),
+                            onTap: _clearDraftText,
+                            child: const SizedBox(
+                              width: 32,
+                              height: 32,
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : null,
+                suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide(
+                    color: _isListening ? AppColors.errorBorder : AppColors.border,
                   ),
-                ],
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide(
+                    color: _isListening ? AppColors.errorBorder : AppColors.border,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: BorderSide(
+                    color: _isListening ? AppColors.error : AppColors.primaryDark,
+                    width: 1.5,
+                  ),
+                ),
               ),
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('chat_input_textfield'),
-                  controller: _textCtrl,
-                  focusNode: _focusNode,
-                  minLines: 1,
-                  maxLines: 5,
-                  keyboardType: TextInputType.multiline,
-                  textCapitalization: TextCapitalization.sentences,
-                  onTap: () {
-                    if (_isListening) {
-                      _stopListening();
-                    }
-                    final currentInset = _effectiveBottomInset(context);
-                    if (currentInset == 0) {
-                      _wasNearBottomBeforeKeyboard = _isNearBottom();
-                    } else if (_isNearBottom()) {
-                      _scrollToBottomAnimated(durationMs: 250);
-                    }
-                  },
-                  onChanged: (_) {
-                    if (_isListening) {
-                      _stopListening();
-                    }
-                  },
-                  decoration: InputDecoration(
-                    hintText: _isListening ? 'Escuchando... habla ahora' : 'Pregunta o pídeme algo...',
-                    hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-                    filled: true,
-                    fillColor: AppColors.cardLighter,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
-                    ),
-                  ),
+          ),
+          if (showDualActions) ...[
+            const SizedBox(key: Key('chat_voice_toggle_spacer'), width: 6),
+            Tooltip(
+              key: const Key('chat_voice_toggle_slot'),
+              message: voiceToggleTooltip,
+              child: Material(
+                color: voiceToggleBg,
+                shape: CircleBorder(
+                  side: BorderSide(color: voiceToggleBorder),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: actionTooltip,
-                child: Material(
-                  color: actionBg,
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: const Key('chat_dynamic_action_button'),
-                    onTap: actionOnTap,
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 160),
-                        transitionBuilder: (child, anim) => ScaleTransition(
-                          scale: anim,
-                          child: FadeTransition(opacity: anim, child: child),
-                        ),
-                        child: Icon(
-                          actionIcon,
-                          key: ValueKey<String>(actionMode),
-                          color: actionFg,
-                          size: 21,
-                        ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const Key('chat_voice_toggle_button'),
+                  onTap: voiceToggleOnTap,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 160),
+                      transitionBuilder: (child, anim) => ScaleTransition(
+                        scale: anim,
+                        child: FadeTransition(opacity: anim, child: child),
+                      ),
+                      child: Icon(
+                        voiceToggleIcon,
+                        key: ValueKey<String>(voiceToggleMode),
+                        color: voiceToggleFg,
+                        size: 21,
                       ),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
+          ],
+          SizedBox(
+            key: const Key('chat_primary_action_spacer'),
+            width: showDualActions ? 6 : 8,
+          ),
+          Tooltip(
+            key: const Key('chat_primary_action_slot'),
+            message: primaryTooltip,
+            child: Material(
+              color: primaryBg,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const Key('chat_dynamic_action_button'),
+                onTap: primaryOnTap,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 160),
+                    transitionBuilder: (child, anim) => ScaleTransition(
+                      scale: anim,
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: Icon(
+                      primaryIcon,
+                      key: ValueKey<String>(primaryMode),
+                      color: primaryFg,
+                      size: 21,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

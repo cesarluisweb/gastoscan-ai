@@ -12,12 +12,38 @@ import 'package:gastoscan_ai/providers/settings_provider.dart';
 import 'package:gastoscan_ai/providers/chat_provider.dart';
 import 'package:gastoscan_ai/services/ai_report_service.dart';
 import 'package:gastoscan_ai/services/chat_context_builder.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:gastoscan_ai/ui/screens/chat_screen.dart';
 
+class FakeSpeechRecognitionResult extends Fake implements SpeechRecognitionResult {
+  @override
+  final String recognizedWords;
+
+  @override
+  final bool finalResult;
+
+  FakeSpeechRecognitionResult(this.recognizedWords, {this.finalResult = false});
+}
+
+class FakeSpeechRecognitionError extends Fake implements SpeechRecognitionError {
+  @override
+  final String errorMsg;
+
+  @override
+  final bool permanent;
+
+  FakeSpeechRecognitionError(this.errorMsg, {this.permanent = false});
+}
+
 class FakeSpeechToText extends Fake implements stt.SpeechToText {
+  void Function(SpeechRecognitionResult)? onResultCallback;
+  void Function(String)? onStatusCallback;
+  void Function(SpeechRecognitionError)? onErrorCallback;
   bool isListeningValue = false;
   int stopCallCount = 0;
+  int cancelCallCount = 0;
   int listenCallCount = 0;
 
   @override
@@ -32,12 +58,27 @@ class FakeSpeechToText extends Fake implements stt.SpeechToText {
   @override
   Future<void> cancel() async {
     stopCallCount++;
+    cancelCallCount++;
     isListeningValue = false;
+  }
+
+  void emitResult(String words, {bool finalResult = false}) {
+    onResultCallback?.call(FakeSpeechRecognitionResult(words, finalResult: finalResult));
+  }
+
+  void emitStatus(String status) {
+    onStatusCallback?.call(status);
+  }
+
+  void emitError(String errorMsg, {bool permanent = false}) {
+    onErrorCallback?.call(FakeSpeechRecognitionError(errorMsg, permanent: permanent));
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #initialize) {
+      onStatusCallback = invocation.namedArguments[#onStatus] as void Function(String)?;
+      onErrorCallback = invocation.namedArguments[#onError] as void Function(SpeechRecognitionError)?;
       return Future.value(true);
     }
     if (invocation.memberName == #locales) {
@@ -46,6 +87,7 @@ class FakeSpeechToText extends Fake implements stt.SpeechToText {
     if (invocation.memberName == #listen) {
       listenCallCount++;
       isListeningValue = true;
+      onResultCallback = invocation.namedArguments[#onResult] as void Function(SpeechRecognitionResult)?;
       return Future.value(true);
     }
     return super.noSuchMethod(invocation);
@@ -264,48 +306,175 @@ void main() {
       expect(find.text('Respuesta simulada para: ¿Qué gastos pequeños están sumando más de lo que parece?', skipOffstage: false), findsOneWidget);
     });
 
-    testWidgets('AI-07: dynamic action button switches between mic, stop and send states', (tester) async {
+    testWidgets('AI-07: dual right buttons keep mic available while drafting and recording', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      // Estado inicial vacío: muestra micrófono y oculta enviar
+      // Estado inicial vacio: muestra solo el boton de microfono y oculta enviar y limpiar
       expect(find.byTooltip('Hablar por micrófono'), findsOneWidget);
       expect(find.byIcon(Icons.mic_none), findsOneWidget);
       expect(find.byIcon(Icons.send), findsNothing);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
+      expect(find.byKey(const Key('chat_clear_draft_button')), findsNothing);
 
-      // Al escribir texto: cambia dinámicamente a Enviar
+      // Al enfocar y escribir texto: aparece Seguir dictando + Enviar + limpiar sin cerrar teclado
       final inputFinder = find.byKey(const Key('chat_input_textfield'));
+      await tester.tap(inputFinder);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+
+      final editableBefore = tester.state<EditableTextState>(find.byType(EditableText));
       await tester.enterText(inputFinder, 'Hola asistente');
       await tester.pumpAndSettle();
+      final editableAfter = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(identical(editableBefore, editableAfter), isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
 
       expect(find.byTooltip('Enviar mensaje'), findsOneWidget);
+      expect(find.byTooltip('Seguir dictando'), findsOneWidget);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsOneWidget);
+      expect(find.byKey(const Key('chat_clear_draft_button')), findsOneWidget);
       expect(find.byIcon(Icons.send), findsOneWidget);
-      expect(find.byIcon(Icons.mic_none), findsNothing);
+      expect(find.byIcon(Icons.mic_none), findsOneWidget);
 
-      // Al borrar texto: vuelve a Micrófono
-      await tester.enterText(inputFinder, '   ');
+      // Al tocar limpiar (X): borra el texto, mantiene el teclado y vuelve al boton unico de microfono
+      await tester.tap(find.byKey(const Key('chat_clear_draft_button')));
       await tester.pumpAndSettle();
 
+      final editableAfterClear = tester.state<EditableTextState>(find.byType(EditableText));
+      expect(identical(editableBefore, editableAfterClear), isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect((tester.widget<TextField>(inputFinder)).controller!.text, isEmpty);
       expect(find.byTooltip('Hablar por micrófono'), findsOneWidget);
       expect(find.byIcon(Icons.mic_none), findsOneWidget);
       expect(find.byIcon(Icons.send), findsNothing);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
 
-      // Al iniciar dictado: muestra botón rojo Detener y banner con Cancelar
+      // Al iniciar dictado: muestra indicador inline rojo + boton Pausar + boton Enviar deshabilitado sin texto
       await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Detener micrófono'), findsOneWidget);
-      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
-      expect(find.byKey(const Key('chat_listening_banner')), findsOneWidget);
-      expect(find.byKey(const Key('chat_cancel_voice_button')), findsOneWidget);
+      expect(find.byTooltip('Pausar micrófono'), findsOneWidget);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsOneWidget);
 
-      // Al tocar Detener: detiene el micrófono y vuelve a estado en reposo
+      final disabledSendInkWell = tester.widget<InkWell>(
+        find.byKey(const Key('chat_dynamic_action_button')),
+      );
+      expect(disabledSendInkWell.onTap, isNull);
       await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
       await tester.pumpAndSettle();
+      expect(fakeGeminiService.lastUserMessage, isNull);
+      expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
 
-      expect(find.byKey(const Key('chat_listening_banner')), findsNothing);
+      // Al tocar Pausar sin texto: detiene el microfono y vuelve al boton unico de microfono
+      await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('chat_listening_indicator')), findsNothing);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
       expect(find.byIcon(Icons.mic_none), findsOneWidget);
       expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
+    });
+
+    testWidgets('dictation can pause automatically, manually or on error and resume appending text in 360dp', (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      // 1. Iniciar dictado y emitir primera frase
+      await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
+      await tester.pumpAndSettle();
+      fakeSpeech.emitResult('Gaste 15 dolares en Farmatodo', finalResult: true);
+      await tester.pumpAndSettle();
+
+      final inputFinder = find.byKey(const Key('chat_input_textfield'));
+      expect(tester.widget<TextField>(inputFinder).controller!.text, 'Gaste 15 dolares en Farmatodo');
+
+      // 2. Pausa automatica por silencio (status done)
+      fakeSpeech.emitStatus('done');
+      await tester.pumpAndSettle();
+
+      // El boton de microfono sigue disponible junto a Enviar para continuar dictando
+      expect(find.byKey(const Key('chat_listening_indicator')), findsNothing);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsOneWidget);
+      expect(find.byTooltip('Seguir dictando'), findsOneWidget);
+      expect(find.byIcon(Icons.send), findsOneWidget);
+      expect(find.byKey(const Key('chat_clear_draft_button')), findsOneWidget);
+
+      // 3. Reanudar dictado, emitir segunda frase y pausar manualmente con texto
+      await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
+      await tester.pumpAndSettle();
+      expect(fakeSpeech.listenCallCount, 2);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+
+      fakeSpeech.emitResult('y 8 dolares en panaderia', finalResult: false);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(inputFinder).controller!.text,
+        'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia',
+      );
+
+      final stopCountBeforeManualPause = fakeSpeech.stopCallCount;
+      await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
+      await tester.pumpAndSettle();
+      expect(fakeSpeech.stopCallCount, greaterThan(stopCountBeforeManualPause));
+      expect(find.byKey(const Key('chat_listening_indicator')), findsNothing);
+      expect(find.byTooltip('Seguir dictando'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(inputFinder).controller!.text,
+        'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia',
+      );
+
+      // 4. Reanudar de nuevo, recibir error de timeout y verificar que conserva el segmento parcial
+      await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
+      await tester.pumpAndSettle();
+      expect(fakeSpeech.listenCallCount, 3);
+
+      fakeSpeech.emitResult('con pago movil', finalResult: false);
+      await tester.pumpAndSettle();
+      fakeSpeech.emitError('error_speech_timeout');
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('chat_listening_indicator')), findsNothing);
+      expect(find.byTooltip('Seguir dictando'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(inputFinder).controller!.text,
+        'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia con pago movil',
+      );
+
+      // 5. Reanudar una vez mas, agregar cierre y enviar directamente mientras sigue escuchando
+      await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
+      await tester.pumpAndSettle();
+      expect(fakeSpeech.listenCallCount, 4);
+
+      fakeSpeech.emitResult('ayer', finalResult: true);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(inputFinder).controller!.text,
+        'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia con pago movil ayer',
+      );
+
+      await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(fakeSpeech.cancelCallCount, greaterThanOrEqualTo(1));
+      expect(
+        fakeGeminiService.lastUserMessage,
+        'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia con pago movil ayer',
+      );
+      expect(tester.widget<TextField>(inputFinder).controller!.text, isEmpty);
+      expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
+      expect(find.byTooltip('Hablar por micrófono'), findsOneWidget);
     });
 
     testWidgets('renders review expense button when assistant extracts an expense', (tester) async {
@@ -355,8 +524,8 @@ void main() {
       await tester.tap(micButtonFinder);
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
-      expect(find.byKey(const Key('chat_listening_banner')), findsOneWidget);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
       expect(fakeSpeech.listenCallCount, 1);
 
       final inputFinder = find.byType(TextField);
@@ -364,7 +533,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byIcon(Icons.mic_none), findsOneWidget);
-      expect(find.byKey(const Key('chat_listening_banner')), findsNothing);
+      expect(find.byKey(const Key('chat_listening_indicator')), findsNothing);
       expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
     });
 
@@ -376,7 +545,7 @@ void main() {
       await tester.tap(micButtonFinder);
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
       final inputFinder = find.byType(TextField);
       await tester.enterText(inputFinder, 'Mensaje nuevo');
