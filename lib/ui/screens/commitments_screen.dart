@@ -574,7 +574,7 @@ class _CommitmentsScreenState extends State<CommitmentsScreen> {
                     final commitmentsProvider =
                         Provider.of<CommitmentsProvider>(context, listen: false);
                     await gastoProvider.eliminarGasto(linkedGasto.id!);
-                    await commitmentsProvider.cargarDatos();
+                    await commitmentsProvider.cargarCompromisos();
                   }
                 },
               ),
