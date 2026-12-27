@@ -11,11 +11,11 @@
 | `core/` | 8 | 1013 |
 | `data/` | 20 | 7960 |
 | `domain/` | 23 | 8239 |
-| `providers/` | 7 | 3404 |
+| `providers/` | 7 | 3418 |
 | `services/` | 28 | 12711 |
-| `ui/` | 44 | 35284 |
+| `ui/` | 44 | 35502 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **68748** |
+| **Total** | **132** | **68980** |
 
 ## core/
 
@@ -88,7 +88,7 @@
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/providers/chat_provider.dart` | 175 | `ChatProvider` | `chat_provider_test.dart`, `chat_screen_test.dart`, `more_screen_test.dart`, +2 |
-| `lib/providers/commitments_provider.dart` | 240 | `CommitmentsProvider` | - |
+| `lib/providers/commitments_provider.dart` | 254 | `CommitmentsProvider` | - |
 | `lib/providers/gasto_provider.dart` | 1162 | `PresupuestoPropuesto`, `GastoProvider` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +34 |
 | `lib/providers/habitos_provider.dart` | 290 | `HabitosProvider` | `habitos_provider_test.dart`, `dashboard_day_zero_ux_test.dart`, `habit_streak_card_test.dart` |
 | `lib/providers/scan_queue_provider.dart` | 620 | `ScanQueueProvider` | `scan_queue_provider_test.dart`, `analysis_screen_redesign_test.dart`, `currency_calculator_screen_test.dart`, +23 |
@@ -132,19 +132,19 @@
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/ui/screens/analysis_screen.dart` | 1048 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
+| `lib/ui/screens/analysis_screen.dart` | 1056 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/backup_restore_screen.dart` | 1338 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
 | `lib/ui/screens/chat_screen.dart` | 2396 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
-| `lib/ui/screens/commitments_screen.dart` | 1052 | `CommitmentsScreen` | - |
+| `lib/ui/screens/commitments_screen.dart` | 1134 | `CommitmentsScreen` | - |
 | `lib/ui/screens/csv_import_screen.dart` | 1291 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
-| `lib/ui/screens/dashboard_screen.dart` | 1672 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
-| `lib/ui/screens/expense_history_screen.dart` | 945 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
+| `lib/ui/screens/dashboard_screen.dart` | 1674 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
+| `lib/ui/screens/expense_history_screen.dart` | 1041 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 1152 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +2 |
 | `lib/ui/screens/more_screen.dart` | 2286 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
 | `lib/ui/screens/price_radar_screen.dart` | 1538 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen` | `price_radar_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
-| `lib/ui/screens/review_expense_screen.dart` | 5361 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
+| `lib/ui/screens/review_expense_screen.dart` | 5374 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/scan_screen.dart` | 294 | `ScanScreen` | `scan_screen_test.dart` |
 | `lib/ui/screens/shopping_list_screen.dart` | 422 | `ShoppingListScreen` | `shopping_list_screen_test.dart`, `radar_integrations_test.dart` |
 | `lib/ui/widgets/ai_insight_card.dart` | 356 | `AiInsightCard` | `ai_insight_card_test.dart`, `dashboard_day_zero_ux_test.dart`, `privacy_mode_ux22_test.dart` |
@@ -160,7 +160,7 @@
 | `lib/ui/widgets/currency_lens_dropdown.dart` | 132 | `CurrencyLensDropdown` | `analysis_screen_redesign_test.dart` |
 | `lib/ui/widgets/currency_radiography_card.dart` | 223 | `CurrencyRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/daily_evolution_card.dart` | 425 | `DailyEvolutionCard` | `daily_evolution_card_test.dart`, `periodo_observado_ui_test.dart`, `privacy_mode_ux22_test.dart` |
-| `lib/ui/widgets/expense_card.dart` | 830 | `ExpenseCard` | `duplicate_expense_flow_test.dart`, `currency_display_test.dart`, `expense_card_test.dart`, +1 |
+| `lib/ui/widgets/expense_card.dart` | 863 | `ExpenseCard` | `duplicate_expense_flow_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +2 |
 | `lib/ui/widgets/frequent_commerce_chips.dart` | 209 | `FrequentCommerceChips` | `review_expense_frequent_commerces_test.dart` |
 | `lib/ui/widgets/global_scan_queue_banner.dart` | 645 | `GlobalScanQueueBanner` | `global_scan_queue_banner_test.dart` |
 | `lib/ui/widgets/habit_streak_card.dart` | 623 | `HabitStreakCard` | `habit_streak_card_test.dart` |
@@ -173,7 +173,7 @@
 | `lib/ui/widgets/price_radar_measure_sheet.dart` | 527 | `RadarMeasureSheetResult`, `PriceRadarMeasureSheet` | - |
 | `lib/ui/widgets/purchase_radiography_card.dart` | 307 | `PurchaseRadiographyCard` | `privacy_mode_ux22_test.dart` |
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
-| `lib/ui/widgets/summary_card.dart` | 874 | `SummaryCard` | `dashboard_category_budget_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +4 |
+| `lib/ui/widgets/summary_card.dart` | 858 | `SummaryCard` | `dashboard_category_budget_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +4 |
 | `lib/ui/widgets/update_dialog.dart` | 150 | `UpdateDialog` | - |
 | `lib/ui/widgets/voice_expense_sheet.dart` | 961 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
 

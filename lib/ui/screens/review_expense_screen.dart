@@ -48,6 +48,7 @@ class ReviewExpenseScreen extends StatefulWidget {
   final Future<void> Function(GastoModel savedGasto)? onExpenseSaved;
   final Future<int> Function(GastoModel gasto, List<ItemGastoModel> items)? onCustomSave;
   final String? customTitle;
+  final bool hideItemsSection;
 
   const ReviewExpenseScreen({
     Key? key,
@@ -61,6 +62,7 @@ class ReviewExpenseScreen extends StatefulWidget {
     this.onExpenseSaved,
     this.onCustomSave,
     this.customTitle,
+    this.hideItemsSection = false,
   }) : super(key: key);
 
   static void showImagePickerOptions(
@@ -2127,7 +2129,9 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
         }
       } else {
         final isEdit = widget.existingGasto != null;
-        final isDuplicateSave = widget.existingGasto == null && widget.templateGasto != null;
+        final isCustomCommitmentSave = widget.onCustomSave != null;
+        final isDuplicateSave =
+            widget.existingGasto == null && widget.templateGasto != null && !isCustomCommitmentSave;
         int? duplicatedId;
         if (isDuplicateSave) {
           for (final g in gastoProvider.gastos) {
@@ -2139,7 +2143,14 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
         }
 
         final rootMessenger = ScaffoldMessenger.of(context);
-        if (isDuplicateSave && matchedIds.isEmpty) {
+        if (isCustomCommitmentSave) {
+          rootMessenger.showSnackBar(
+            const SnackBar(
+              content: Text('Pago registrado con éxito', style: TextStyle(color: Colors.black)),
+              backgroundColor: AppColors.primaryDark,
+            ),
+          );
+        } else if (isDuplicateSave && matchedIds.isEmpty) {
           final int? undoGastoId = duplicatedId;
           bool undoHandled = false;
           rootMessenger.showSnackBar(
@@ -3766,16 +3777,17 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
             ),
             const SizedBox(height: 16),
             // TARJETA 4: DETALLE DE ARTÍCULOS
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+            if (!widget.hideItemsSection) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -4308,7 +4320,8 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ],
             // TARJETA 5: MONTO TOTAL DE LA COMPRA
             Container(
               padding: const EdgeInsets.all(16),

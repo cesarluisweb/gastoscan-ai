@@ -713,8 +713,16 @@ class AnalysisScreen extends StatelessWidget {
                                   width: commitBandWidth,
                                   child: Container(
                                     key: const Key('analysis_commitments_band'),
-                                    color: AppColors.primaryLight,
+                                    color: AppColors.primaryDark,
                                   ),
+                                ),
+                              if (commitBandWidth > 0 && commitBandStart > 2.0)
+                                Positioned(
+                                  left: commitBandStart - 1.0,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: 2.0,
+                                  child: ColoredBox(color: cardSurface),
                                 ),
                             ],
                           ),

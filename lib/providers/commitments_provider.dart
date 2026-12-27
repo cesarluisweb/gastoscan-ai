@@ -72,6 +72,20 @@ class CommitmentsProvider with ChangeNotifier {
   int get selectedYear => _selectedYear;
   int get selectedMonth => _selectedMonth;
 
+  /// Conjunto de `gasto_uuid` activos que nacieron de un gasto fijo registrado.
+  Set<String> get fixedExpenseUuids {
+    final result = <String>{};
+    for (final occ in _ocurrencias) {
+      if (!occ.esEliminado &&
+          occ.estado == EstadoOcurrencia.pagado &&
+          occ.gastoUuid != null &&
+          occ.gastoUuid!.trim().isNotEmpty) {
+        result.add(occ.gastoUuid!.trim());
+      }
+    }
+    return result;
+  }
+
   /// Sincroniza cambios desde `GastoProvider` y `SettingsProvider` sin llamar a
   /// `notifyListeners()` síncronamente durante `build()`.
   void syncFromDependencies({

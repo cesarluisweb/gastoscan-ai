@@ -5,6 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../providers/commitments_provider.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/scan_queue_provider.dart';
@@ -16,6 +17,7 @@ import '../widgets/expense_card.dart';
 import '../widgets/commitment_template_sheet.dart';
 import '../widgets/pending_expense_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
+import 'commitments_screen.dart';
 import 'price_radar_screen.dart';
 import 'review_expense_screen.dart';
 
@@ -55,6 +57,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     }
   }
   bool _onlyWithReceipt = false;
+  bool _onlyFixed = false;
   String? _selectedCategory;
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
@@ -121,8 +124,16 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final gastoProvider = Provider.of<GastoProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final scanQueue = Provider.of<ScanQueueProvider>(context);
+    CommitmentsProvider? commitmentsProvider;
+    try {
+      commitmentsProvider = Provider.of<CommitmentsProvider>(context);
+    } on ProviderNotFoundException {
+      commitmentsProvider = null;
+    }
+    final Set<String> fixedUuids =
+        commitmentsProvider?.fixedExpenseUuids ?? const <String>{};
 
-    // Filtrar gastos por búsqueda, comprobante y categoría seleccionada
+    // Filtrar gastos por búsqueda, comprobante, fijos y categoría seleccionada
     final query = _normalizeText(_searchQuery.trim());
     final isSearchingGlobal = _isSearching && query.isNotEmpty;
     final baseGastos = (isSearchingGlobal && _allGastos != null)
@@ -131,6 +142,9 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
 
     final filteredGastos = baseGastos.where((gasto) {
       if (_onlyWithReceipt && (gasto.rutaFotoLocal == null || gasto.rutaFotoLocal!.isEmpty)) {
+        return false;
+      }
+      if (_onlyFixed && !fixedUuids.contains(gasto.uuid)) {
         return false;
       }
       if (_selectedCategory != null && gasto.categoria != _selectedCategory) {
@@ -404,6 +418,74 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
               key: const Key('expense_history_filter_chips_box'),
               child: _buildFilterChipsRow(),
             ),
+            if (commitmentsProvider != null &&
+                commitmentsProvider.resumen.tienePendientes) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Material(
+                  key: const Key('expense_history_commitments_strip'),
+                  color: AppColors.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primaryDark,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Por pagar en ${DateFormatter.getMonthName(gastoProvider.selectedMonth)}: '
+                              '${CurrencyFormatter.formatAmountMaybeMasked(commitmentsProvider.resumen.totalEnLente(settings.monedaPrincipal), settings.monedaPrincipal, hideAmounts: settings.modoPrivacidad)} '
+                              '(${commitmentsProvider.resumen.cantidadPendientes})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'Ver',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
           ],
 
@@ -414,7 +496,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                     child: CircularProgressIndicator(color: AppColors.primary),
                   )
                 : sortedGastos.isEmpty
-                    ? _buildEmptyState(query.isNotEmpty || _onlyWithReceipt || _selectedCategory != null)
+                    ? _buildEmptyState(query.isNotEmpty || _onlyWithReceipt || _onlyFixed || _selectedCategory != null)
                     : ListView.builder(
                         padding: const EdgeInsets.only(left: 16, right: 16, top: 4, bottom: 80),
                         itemCount: flatHistoryItems.length,
@@ -476,6 +558,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                             initiallyExpanded: query.isNotEmpty && gasto.items.any((item) => _normalizeText(item.descripcion).contains(query)),
                             searchQuery: query,
                             hideAmounts: settings.modoPrivacidad,
+                            isFixedExpense: fixedUuids.contains(gasto.uuid),
                             onEdit: () {
                               Navigator.push(
                                 context,
@@ -575,7 +658,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     final double sumUsd;
     final double sumVes;
     final double sumUsdt;
-    if (_selectedCategory == null && !_onlyWithReceipt) {
+    if (_selectedCategory == null && !_onlyWithReceipt && !_onlyFixed) {
       sumUsd = gastoProvider.totalMesUsd;
       sumVes = gastoProvider.totalMesVes;
       sumUsdt = gastoProvider.totalMesUsdt;
@@ -653,11 +736,12 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
           _buildChipItem(
             key: const Key('expense_filter_chip_all'),
             label: 'Todos',
-            isSelected: _selectedCategory == null && !_onlyWithReceipt,
+            isSelected: _selectedCategory == null && !_onlyWithReceipt && !_onlyFixed,
             onTap: () {
               setState(() {
                 _selectedCategory = null;
                 _onlyWithReceipt = false;
+                _onlyFixed = false;
               });
             },
           ),
@@ -669,6 +753,18 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
             onTap: () {
               setState(() {
                 _onlyWithReceipt = !_onlyWithReceipt;
+              });
+            },
+          ),
+          const SizedBox(width: 8),
+          _buildChipItem(
+            key: const Key('expense_filter_chip_fixed'),
+            label: 'Fijos',
+            icon: Icons.event_repeat_rounded,
+            isSelected: _onlyFixed,
+            onTap: () {
+              setState(() {
+                _onlyFixed = !_onlyFixed;
               });
             },
           ),

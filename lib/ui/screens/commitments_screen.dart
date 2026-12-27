@@ -3,12 +3,14 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../data/models/gasto_model.dart';
 import '../../domain/commitments/commitment_models.dart';
 import '../../domain/commitments/recurrence_engine.dart';
 import '../../providers/commitments_provider.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../widgets/commitment_template_sheet.dart';
+import '../widgets/expense_card.dart';
 import 'review_expense_screen.dart';
 
 /// Pantalla de Gastos Fijos y Compromisos (`FIN-16` / puente `FIN-15`).
@@ -92,6 +94,7 @@ class _CommitmentsScreenState extends State<CommitmentsScreen> {
           templateGasto: templateGasto,
           currentDate: widget.currentDate,
           customTitle: 'Registrar pago',
+          hideItemsSection: true,
           onCustomSave: (gasto, items) async {
             final id = await commitmentsProvider.registrarPagoCompromiso(
               gasto: gasto,
@@ -496,10 +499,89 @@ class _CommitmentsScreenState extends State<CommitmentsScreen> {
         ),
       );
       if (_showResolved) {
+        final gastoProvider = Provider.of<GastoProvider>(context);
+        final settings = Provider.of<SettingsProvider>(context);
+        final Map<String, GastoModel> gastosByUuid = {
+          for (final g in gastoProvider.gastos) g.uuid: g,
+        };
         widgets.add(const SizedBox(height: 8));
         for (final occ in resumen.resueltosMes) {
           final tpl = byId[occ.plantillaUuid];
           final isPaid = occ.estado == EstadoOcurrencia.pagado;
+          final linkedGasto =
+              (isPaid && occ.gastoUuid != null) ? gastosByUuid[occ.gastoUuid!] : null;
+
+          if (linkedGasto != null) {
+            widgets.add(
+              ExpenseCard(
+                key: ValueKey('commitment_resolved_${linkedGasto.uuid}'),
+                gasto: linkedGasto,
+                monedaPrincipal: settings.monedaPrincipal,
+                tasaCambio: settings.tasaCambioVesUsd,
+                tasaEur: settings.tasaCambioVesEur,
+                tasaUsdt: settings.tasaCambioVesUsdt,
+                hideAmounts: hideAmounts,
+                isFixedExpense: true,
+                onEdit: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReviewExpenseScreen(existingGasto: linkedGasto),
+                    ),
+                  );
+                },
+                onDuplicate: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ReviewExpenseScreen(templateGasto: linkedGasto),
+                    ),
+                  );
+                },
+                onDelete: () async {
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      backgroundColor: AppColors.card,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      title: const Text(
+                        'Eliminar Factura',
+                        style: TextStyle(color: AppColors.textPrimary),
+                      ),
+                      content: Text(
+                        '¿Eliminar el gasto de "${linkedGasto.comercio}"? El compromiso volverá a quedar pendiente.',
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text(
+                            'Cancelar',
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text(
+                            'Eliminar',
+                            style: TextStyle(color: AppColors.error),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirm == true && linkedGasto.id != null) {
+                    final commitmentsProvider =
+                        Provider.of<CommitmentsProvider>(context, listen: false);
+                    await gastoProvider.eliminarGasto(linkedGasto.id!);
+                    await commitmentsProvider.cargarDatos();
+                  }
+                },
+              ),
+            );
+            continue;
+          }
+
           widgets.add(
             Container(
               margin: const EdgeInsets.only(bottom: 8),

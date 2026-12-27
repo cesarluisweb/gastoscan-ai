@@ -43,6 +43,7 @@ class ExpenseCard extends StatefulWidget {
   final double tasaUsdt;
   final String? searchQuery;
   final bool hideAmounts;
+  final bool isFixedExpense;
 
   const ExpenseCard({
     Key? key,
@@ -59,6 +60,7 @@ class ExpenseCard extends StatefulWidget {
     this.tasaUsdt = 0.0,
     this.searchQuery,
     this.hideAmounts = false,
+    this.isFixedExpense = false,
   }) : super(key: key);
 
   @override
@@ -354,6 +356,37 @@ class _ExpenseCardState extends State<ExpenseCard> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
+                            if (widget.isFixedExpense) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                key: const Key('expense_card_fixed_badge'),
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight,
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(color: AppColors.primaryDark, width: 0.8),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.event_repeat_rounded,
+                                      size: 11,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                    SizedBox(width: 2),
+                                    Text(
+                                      'Fijo',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             if (widget.gasto.rutaFotoLocal != null && widget.gasto.rutaFotoLocal!.isNotEmpty) ...[
                               const SizedBox(width: 5),
                               const Icon(
@@ -450,7 +483,7 @@ class _ExpenseCardState extends State<ExpenseCard> {
                             ],
                           ),
                         ),
-                      if (widget.onMakeFixed != null)
+                      if (widget.onMakeFixed != null && !widget.isFixedExpense)
                         const PopupMenuItem(
                           key: Key('expense_card_menu_make_fixed'),
                           value: 'make_fixed',

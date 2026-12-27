@@ -1251,6 +1251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               final displayedGastos = gastoProvider.gastos.take(5).toList();
 
+              final fixedUuids = commitmentsProvider?.fixedExpenseUuids ?? const <String>{};
               cards.addAll(displayedGastos.map<Widget>((gasto) {
                 return ExpenseCard(
                   key: ValueKey(gasto.id ?? gasto.comercio),
@@ -1260,6 +1261,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   tasaEur: settings.tasaCambioVesEur,
                   tasaUsdt: settings.tasaCambioVesUsdt,
                   hideAmounts: settings.modoPrivacidad,
+                  isFixedExpense: fixedUuids.contains(gasto.uuid),
                   onEdit: () {
                     Navigator.push(
                       context,

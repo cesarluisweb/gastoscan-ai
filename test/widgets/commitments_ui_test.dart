@@ -5,6 +5,7 @@ import 'package:gastoscan_ai/domain/commitments/commitment_models.dart';
 import 'package:gastoscan_ai/domain/monetary/metodo_liquidacion.dart';
 import 'package:gastoscan_ai/ui/widgets/commitment_template_sheet.dart';
 import 'package:gastoscan_ai/ui/widgets/commitment_urgent_banner.dart';
+import 'package:gastoscan_ai/ui/widgets/expense_card.dart';
 import 'package:gastoscan_ai/ui/widgets/summary_card.dart';
 
 void main() {
@@ -187,6 +188,43 @@ void main() {
       expect(rEur.moneda, 'EUR');
       expect(rEur.metodo, MetodoLiquidacion.bsBcv);
       expect(rEur.montoCentavos, 10000);
+    });
+  });
+
+  group('ExpenseCard insignia Fijo (Corte 1.1)', () {
+    testWidgets('muestra insignia Fijo y oculta Hacer fijo cuando isFixedExpense es true', (tester) async {
+      final gasto = GastoModel(
+        uuid: 'u-fixed-1',
+        fecha: '2027-01-05',
+        comercio: 'Internet Fibex',
+        moneda: 'USD',
+        totalOriginal: 3500,
+        totalUsd: 3500,
+        tasaCambio: 51.80,
+        categoria: 'Servicios',
+        creadoEn: '2027-01-05T10:00:00.000Z',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ExpenseCard(
+              gasto: gasto,
+              onEdit: () {},
+              onDelete: () {},
+              onMakeFixed: () {},
+              isFixedExpense: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('expense_card_fixed_badge')), findsOneWidget);
+      expect(find.text('Fijo'), findsOneWidget);
+
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('expense_card_menu_make_fixed')), findsNothing);
     });
   });
 }

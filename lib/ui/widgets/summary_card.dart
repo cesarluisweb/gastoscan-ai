@@ -685,17 +685,25 @@ class SummaryCard extends StatelessWidget {
                                     color: reserveColor,
                                   ),
                                 ),
-                              // Banda de compromisos diferenciada (amarillo marca rayado; nunca marrón ni fundida con ámbar)
+                              // Banda de compromisos sólida (amarillo de marca #FACC15 + separador blanco 2dp)
                               if (commitBandWidth > 0)
                                 Positioned(
                                   left: commitBandStart,
                                   top: 0,
                                   bottom: 0,
                                   width: commitBandWidth,
-                                  child: CustomPaint(
+                                  child: Container(
                                     key: const Key('summary_card_commitments_band'),
-                                    painter: const _CommitmentStripePainter(),
+                                    color: AppColors.primaryDark,
                                   ),
+                                ),
+                              if (commitBandWidth > 0 && commitBandStart > 2.0)
+                                Positioned(
+                                  left: commitBandStart - 1.0,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: 2.0,
+                                  child: const ColoredBox(color: AppColors.card),
                                 ),
                             ],
                           ),
@@ -846,28 +854,4 @@ class SummaryCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _CommitmentStripePainter extends CustomPainter {
-  const _CommitmentStripePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bgPaint = Paint()..color = AppColors.primaryLight;
-    canvas.drawRect(Offset.zero & size, bgPaint);
-
-    final stripePaint = Paint()
-      ..color = AppColors.primaryDark
-      ..strokeWidth = 2.5;
-    for (double x = -size.height; x < size.width + size.height; x += 6.5) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        stripePaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
