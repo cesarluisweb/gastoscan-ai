@@ -399,7 +399,7 @@ void main() {
       expect(inputWidget.cursorColor, AppColors.textPrimary);
 
       // Copy limpio y conciso
-      expect(find.text('Opcional: define un límite mensual para las categorías que quieras controlar.'), findsOneWidget);
+      expect(find.text('Define un límite mensual para las categorías que quieras controlar.'), findsOneWidget);
 
       // Borde del contenedor neutral (sin recuadro amarillo)
       final containerFinder = find.ancestor(
