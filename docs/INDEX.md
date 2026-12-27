@@ -18,7 +18,8 @@
 
 | Archivo | Activación | Tema |
 |---|---|---|
-| `flutter-desarrollo.md` | glob | Dart, widgets, imports, modelos |
+| `flutter-desarrollo.md` | glob | Dart, imports, modelos, servicios, providers |
+| `flutter-ui.md` | glob | Widgets, 360dp, modales, diálogos, teclado, privacidad |
 | `flutter-testing.md` | glob | Pruebas unitarias y de widgets |
 | `ci-distribucion.md` | glob | Pipeline, inyección Android, artefactos |
 | `web.md` | glob | Astro, panel, cabeceras, paleta web |
@@ -50,7 +51,7 @@
 
 | Área | Documento |
 |---|---|
-| Dinero y tasas | `docs/DOC_TASAS_EQUIVALENCIAS_MULTIMONEDA.md`, `docs/DOC_PRECIOS_ANAQUEL_IVA.md`, `docs/DOC_NOTIFICACION_TASA_DIARIA.md`, `docs/DOC_PERIODO_OBSERVADO.md` |
+| Dinero y tasas | `docs/DOC_TASAS_EQUIVALENCIAS_MULTIMONEDA.md`, `docs/DOC_PRECIOS_ANAQUEL_IVA.md`, `docs/DOC_NOTIFICACION_TASA_DIARIA.md`, `docs/DOC_PERIODO_OBSERVADO.md`, `docs/DOC_PLAN_GASTOS_FIJOS.md`, `docs/DOC_PLAN_CASHEA.md` |
 | Sincronización | `docs/DOC_E0_04_SYNC_CAS_TOMBSTONES.md`, `docs/DOC_SINCRONIZACION_OFFLINE.md`, `docs/DOC_SINCRONIZACION_PRESUPUESTO.md`, `docs/DOC_RESILIENCIA_OFFLINE.md` |
 | Arranque y auth | `docs/DOC_ARRANQUE_LOCAL_FIRST.md`, `docs/DOC_AUTENTICACION_MODAL.md`, `docs/DOC_CONFIGURACION_GOOGLE_SIGNIN.md`, `docs/DOC_CORREO_BIENVENIDA.md` |
 | IA y OCR | `docs/DOC_BYOK_GEMINI.md`, `docs/GATEWAY.md`, `docs/DOC_GUIA_PRUEBAS_SEGURIDAD_IA.md`, `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`, `docs/DOC_CONSEJOS_DINAMICOS_INICIO.md`, `docs/DOC_PLAN_ASISTENTE_CONTEXTUAL_E0.md` |

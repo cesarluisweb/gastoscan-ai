@@ -80,11 +80,13 @@
 - **Documento técnico:** toda tarea crítica deja un `DOC_*.md` en `docs/` con guía de pruebas.
 - **Guía de pruebas válida:** cita archivo:línea real de `lib/ui/`, ruta alcanzable, SHA y número de build. Prohibido inventar controles a partir de servicios o modelos.
 - **No críticas:** el agente puede marcarlas ✅ si CI está en verde.
+- **Cierre y archivo:** al marcar una tarea `Completada ✅`, actualiza en el mismo turno `ROADMAP.md` (tabla de validación y sección), `docs/archive/2026-Q4/ROADMAP_HISTORICO.md` (con enlaces relativos válidos, ej. `../../../ROADMAP.md`), `MEMORY.md` y el estado de su `docs/DOC_*.md`.
 
 ## 5. Índice de Consulta Directa
 - **Documentación y rutas:** [`docs/INDEX.md`](./docs/INDEX.md).
 - **Mapa de código (antes de buscar en `lib/`):** [`docs/CODE_MAP.md`](./docs/CODE_MAP.md).
-- **Código Dart, widgets, importaciones:** [`.agents/rules/flutter-desarrollo.md`](./.agents/rules/flutter-desarrollo.md).
+- **Código Dart, imports, modelos y servicios:** [`.agents/rules/flutter-desarrollo.md`](./.agents/rules/flutter-desarrollo.md).
+- **UI Flutter, widgets, 360dp, modales y teclado:** [`.agents/rules/flutter-ui.md`](./.agents/rules/flutter-ui.md).
 - **Pruebas, fakes y mocks:** [`.agents/rules/flutter-testing.md`](./.agents/rules/flutter-testing.md).
 - **Auditoría adversarial pre-push:** [`.agents/skills/revisor-adversarial/SKILL.md`](./.agents/skills/revisor-adversarial/SKILL.md).
 - **Vista previa UI en HTML (pre-CI):** [`.agents/skills/preview-ui-html/SKILL.md`](./.agents/skills/preview-ui-html/SKILL.md).

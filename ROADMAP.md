@@ -27,10 +27,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 | Código | Iniciativa | Build / SHA en CI verde | Guía de pruebas |
 | :--- | :--- | :--- | :--- |
-| `RADAR-02` | Ajuste manual `Medida ▾` en Radar + fix pesados `/kg` | APK `802` (`be4a0fd`) | [`DOC_RADAR_PRECIOS_02.md`](docs/DOC_RADAR_PRECIOS_02.md) |
-| `RADAR-03` | Integraciones del Radar en `Gastos`, `Lista de Compras` y `Análisis` | APK `800` (`27d5859`) | [`DOC_RADAR_PRECIOS_03.md`](docs/DOC_RADAR_PRECIOS_03.md) |
 | `BACKUP-01` | Exportación e importación completa con comprobantes (`.zip`) | APK `784` (`19519d9` + fixes `33c29df`, `38a5763`) | [`DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md) |
-| `Fase 7 · P2` | Desacoplamiento `ShoppingListProvider` / `ShoppingListRepository` | APK `791`/`792` (`6e64239`) | Regresión en Lista de Compras, Más y Chat |
 
 ---
 
@@ -76,11 +73,10 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 ### Bloque D: Nuevas Herramientas Financieras
 - `FIN-14` **Flexibilidad y Opciones de Liquidación en Gastos Registrados en USDT:** `Pendiente` Habilitar `BS_BCV`, `BS_USDT` y `DIVISA` al registrar en `USDT`, almacenando contravalor con `tasaUsdt` de la fecha.
 - `FIN-15` **Soporte Nativo para Cashea y Compras en Cuotas:** `Pendiente` Selector `[ Contado | ⚡ Cashea / Cuotas ]`, cuotas cada 14 días como compromisos `'PENDIENTE'`, liquidación en 1 toque, notificaciones, bloque `Próximos pagos` (`Hoy / Mañana`), suma de `Compromisos por venir` en la tarjeta principal y paridad IA/Web. Ver [`docs/DOC_PLAN_CASHEA.md`](docs/DOC_PLAN_CASHEA.md).
-- `FIN-16` **Gastos Fijos / Recurrentes Mensuales:** `Pendiente` Plantillas y recordatorios de pagos fijos mensuales (alquiler, internet, servicios) con registro en un toque, suma de `Compromisos por venir` del mes y acción rápida `Omitir` cuando un gasto habitual no ocurra ese período.
+- `FIN-16` **Gastos Fijos / Recurrentes (`Mensual` y `Semanal`):** `Pendiente` Plantillas y recordatorios de pagos fijos en tablas separadas (`SQLite v21` + Firestore + `.zip`), motor común `CompromisosMes` listo para Cashea, Modelo B en `SummaryCard`/`Análisis`, bloque `Próximos pagos`, hoja rápida `Confirmar pago` en 1 toque y acción `Omitir`. Ver [`docs/DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md).
 
 ### Bloque E: Inteligencia de Precios y Antiinflación
-- `RADAR-02` **Ajuste Manual de Unidad/Envase en el Radar (`Medida ▾` + Fix Pesados `/kg`):** `Pendiente de validación 🧪` *(CI verde: build `802`, run `51494448214`, SHA `be4a0fd` sobre `99adf47`)*. Diccionario personal ligero persistido en `SharedPreferences` (`radar_measure_overrides_v1`, sin migración SQLite/Firestore y fuera de `.zip`/Panel Web en v1) accesible desde el detalle de un producto en `PriceRadarScreen` mediante hoja `Medida ▾` (`Pesado (/kg)`, `Envase con contenido` en `g/kg/ml/L` y `Automático`), más corrección visual para productos 100% pesados (`/kg` y orden `Por kg`) y fix `_unitPriceUsd` para cantidades `< 0.5`. Ver [`docs/DOC_RADAR_PRECIOS_02.md`](docs/DOC_RADAR_PRECIOS_02.md).
-- `RADAR-03` **Integraciones Cotidianas del Radar (`Gastos`, `Lista de Compras` y `Análisis`):** `Pendiente de validación 🧪` *(CI verde: build `800`, run `51232098117`, SHA `27d5859`)*. Atajo `Comparar "<término>" en Radar de Precios` en búsqueda de `ExpenseHistoryScreen`, referencia de mejor precio tocable (`Radar ›`) en ítems pendientes de `ShoppingListScreen` (`PriceRadarEngine.findBestMatchForShoppingItem`), y tarjeta `PriceRadarHighlightsCard` en `AnalysisScreen` con soporte para Modo Privacidad (`UX-22`). Ver [`docs/DOC_RADAR_PRECIOS_03.md`](docs/DOC_RADAR_PRECIOS_03.md).
+- *`RADAR-01`, `RADAR-02` y `RADAR-03` completadas y movidas a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md).*
 
 ### Bloque F: Respaldo y Soberanía de Datos (Local-First Backup)
 - `BACKUP-01` **Exportación e Importación Completa con Comprobantes (.zip):** `Pendiente de validación 🧪` *(CI verde: `build 784 · run #779`, run `50976098020`, SHA `19519d9`, `v1.7.0+5`, SQLite `v20` + fixes `33c29df` y `38a5763`)*. Empaquetado JSON versionado con streaming en Isolate, SHA-256, fotos `recibo_*.jpg`, pausa de `SyncCoordinator` y fusión idempotente con hábitos; panel web fuera de alcance en v1. Ver [`docs/DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md).
@@ -100,7 +96,6 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 | Ítem / Área | Prioridad | Estado | Detalle |
 | :--- | :---: | :---: | :--- |
 | **Búsqueda histórica eficiente (tabla normalizada)** | P2 | `Pendiente` | Condicionado a métricas en dispositivo > 300 ms. |
-| **Crear `ShoppingListProvider` / Repository** | P2 | `Pendiente de validación 🧪` | Implementado en `6e64239` (build `791`/`792`): `ShoppingListRepository` + `ShoppingListProvider` registrados en `main.dart`; `ShoppingListScreen`, `MoreScreen` y `ChatScreen` desacoplados de llamadas directas de lista a `DatabaseHelper`. |
 
 ### Bloque B: Infraestructura y Capacidades de Producción (Bank-Grade)
 - **Evaluación de Firebase AI Logic (`firebase_vertexai`):** `Pendiente` Evaluar migración e integración con App Check y Remote Config.

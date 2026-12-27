@@ -32,7 +32,7 @@
 ---
 
 ## 3. Guía de Pruebas en Dispositivo Físico (*Rinde Más Dev*)
-* **Artefacto a instalar:** `rindemas-dev-apk` del **build 797** (run `51223762232`, SHA `99adf47`).
+* **Artefacto a instalar:** `rindemas-dev-apk` del **build 802** (run `51494448214`, SHA `be4a0fd`, incluye `RADAR-02` + `RADAR-03` + fix `_unitPriceUsd` para cantidades `< 0.5` en USD y centrado vertical de chips rápidos).
 
 ### Caso 1: Producto pesado sin `KG` en el nombre (`Queso blanco`)
 1. Registrar un gasto con `Queso blanco`, Cant `0.45`, Precio `$7.50` (total `$3.38`).
@@ -55,6 +55,6 @@
 ---
 
 ## 4. Estado de Validación CI
-- **Commit SHA:** `99adf47`
-- **Build CI:** `797` (run `51223762232`, workflow `Compilar APK Android`)
-- **Estado:** `Pendiente de validación 🧪` *(esperando visto bueno de César en dispositivo físico)*
+- **Commit SHA:** `be4a0fd` (base `RADAR-02`: `99adf47`)
+- **Build CI:** `802` (run `51494448214`, workflow `Compilar APK Android`)
+- **Estado:** `Completada ✅` *(Validada por César el 26/12/2026 en dispositivo físico)*

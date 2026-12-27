@@ -8,13 +8,13 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **RADAR-02 (Ajuste manual `Medida ▾` en Radar + fix pesados `/kg`):** `Pendiente de validación 🧪` (CI verde: build `802`, run `51494448214`, SHA `be4a0fd` sobre `99adf47`; incluye fix `_unitPriceUsd` para cantidades `< 0.5` en USD y centrado de chips rápidos; `docs/DOC_RADAR_PRECIOS_02.md`).
-- **RADAR-03 (Integraciones Radar en `Gastos`, `Lista de Compras` y `Análisis`):** `Pendiente de validación 🧪` (CI verde: build `800`, run `51232098117`, SHA `27d5859`; `expense_history_radar_shortcut`, referencia tocable en `ShoppingListScreen`, `PriceRadarHighlightsCard` en `AnalysisScreen`, `docs/DOC_RADAR_PRECIOS_03.md`).
-- **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite desacoplada de `RET-01` (`v20`/`v21`).
+- **FIN-16 (Gastos Fijos y Compromisos — puente Cashea):** En Fase 0 (26/12/2026); plan blindado en `docs/DOC_PLAN_GASTOS_FIJOS.md` (`SQLite v21`, Modelo B, tablas separadas, `DOC_PLAN_CASHEA.md` alineado); pendiente aprobación visual de maqueta HTML pre-CI.
+- **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-01 (respaldo y restauración `.zip`):** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, SHA `19519d9`, `v1.7.0+5`, `docs/DOC_RESPALDO_E_IMPORTACION.md`). Fix `firestore_id` ya integrado (`33c29df`). `BACKUP-02` (CSV/MyMoney Pro) sigue `Pendiente`.
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.
 
 ## Completadas
+- **Validadas por César y archivadas en `ROADMAP_HISTORICO.md` (26/12/2026):** ✅ `RADAR-02` (build `802`, `be4a0fd`; `docs/DOC_RADAR_PRECIOS_02.md`), `RADAR-03` (build `800`, `27d5859`; `docs/DOC_RADAR_PRECIOS_03.md`) y `Fase 7 · P2` (`ShoppingListProvider`/`ShoppingListRepository`, build `791`/`792`, `6e64239`).
 - **AI-13 + AI-11 Etapa 1 (Asistente Inteligente en Inicio — Fases 1, 2 y 3 + fix 2.ª persona):** ✅ Validada por César (25/12/2026; CI verde: APK build `807`, run `51646322625`, SHA `f5a9269`; Worker `4e9901f3`, 50/50 tests OK; `docs/DOC_ASISTENTE_INTELIGENTE_INICIO.md`). Reglas graduadas a `.agents/rules/ia-ocr-voz.md`.
 - **Limpieza de `ROADMAP.md` (25/12/2026):** ✅ 16 hitos completados (`REL-03/04/05`, QR, Bienvenida, `UX-15/17/21/22`, `AI-07/11 E0/12`, `RADAR-01`, `RET-01 E1/02`, limpieza P3) movidos a `docs/archive/2026-Q4/ROADMAP_HISTORICO.md`; tabla de validación activa sincronizada.
 - **Landing (`#donar`) bandera VE en SVG oficial:** ✅ CI verde (25/12/2026; Web build `66`, run `51729767267`, SHA `fb2a109`; `/icons/flag-ve.svg` HTTP 200 `image/svg+xml`, `version.json` intacto). Sustituye franjas CSS por `flag-icons` con 8 estrellas; regla en `.agents/rules/web.md` §6.
