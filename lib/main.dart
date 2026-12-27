@@ -7,6 +7,7 @@ import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/gasto_provider.dart';
 import 'providers/habitos_provider.dart';
+import 'providers/commitments_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/scan_queue_provider.dart';
 import 'providers/chat_provider.dart';
@@ -66,6 +67,22 @@ class GastoScanApp extends StatelessWidget {
             provider.syncFromGastoProvider(
               gastoProvider.dataMutationCount,
               lastSavedActiveGastoFecha: gastoProvider.lastSavedActiveGastoFecha,
+            );
+            return provider;
+          },
+        ),
+        ChangeNotifierProxyProvider2<GastoProvider, SettingsProvider, CommitmentsProvider>(
+          create: (_) => CommitmentsProvider(),
+          update: (_, gastoProvider, settingsProvider, commitmentsProvider) {
+            final provider = commitmentsProvider ?? CommitmentsProvider();
+            provider.syncFromDependencies(
+              gastoMutationCount: gastoProvider.dataMutationCount,
+              selectedYear: gastoProvider.selectedYear,
+              selectedMonth: gastoProvider.selectedMonth,
+              tasaUsd: settingsProvider.tasaCambioVesUsd,
+              tasaEur: settingsProvider.tasaCambioVesEur,
+              tasaUsdt: settingsProvider.tasaCambioVesUsdt,
+              recordatoriosGlobalesActivos: settingsProvider.recordatoriosPagosActivos,
             );
             return provider;
           },

@@ -8,12 +8,13 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **FIN-16 (Gastos Fijos y Compromisos — puente Cashea):** En Fase 0 (26/12/2026); plan blindado en `docs/DOC_PLAN_GASTOS_FIJOS.md` (`SQLite v21`, Modelo B, tablas separadas, `DOC_PLAN_CASHEA.md` alineado); pendiente aprobación visual de maqueta HTML pre-CI.
+- **FIN-16 (Gastos Fijos y Compromisos — Corte 1):** `Implementada 🔧` (27/12/2026; CI en curso); motor `lib/domain/commitments/`, `SQLite v21`, Firestore + `firestore.rules`, `.zip`, `CommitmentsProvider`, `NotificationService` (fix TZ 9:00 AM), `SummaryCard`/`AnalysisScreen` Modelo B, `CommitmentUrgentBanner`, `CommitmentsScreen`, `ReviewExpenseScreen` prellenada y `Hacer fijo`; ver `docs/DOC_PLAN_GASTOS_FIJOS.md`.
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-01 (respaldo y restauración `.zip`):** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, SHA `19519d9`, `v1.7.0+5`, `docs/DOC_RESPALDO_E_IMPORTACION.md`). Fix `firestore_id` ya integrado (`33c29df`). `BACKUP-02` (CSV/MyMoney Pro) sigue `Pendiente`.
 - **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.
 
 ## Completadas
+- **Chat IA — Dictado continuo en 1 fila (doble botón `🎙️/⏸` + `➤` y `✕`):** ✅ CI verde (26/12/2026; APK build `815`, run `52047880751`, SHA `96a955c` en `700b86f`). En `ChatScreen`, el botón `Seguir dictando` / `Pausar micrófono` (`chat_voice_toggle_button`) permanece junto a `Enviar` (`chat_dynamic_action_button`) en 1 fila libre del `+` central, concatenando segmentos tras pausa manual, silencio o error y con botón `✕` (`chat_clear_draft_button`) para limpiar.
 - **Validadas por César y archivadas en `ROADMAP_HISTORICO.md` (26/12/2026):** ✅ `RADAR-02` (build `802`, `be4a0fd`; `docs/DOC_RADAR_PRECIOS_02.md`), `RADAR-03` (build `800`, `27d5859`; `docs/DOC_RADAR_PRECIOS_03.md`) y `Fase 7 · P2` (`ShoppingListProvider`/`ShoppingListRepository`, build `791`/`792`, `6e64239`).
 - **AI-13 + AI-11 Etapa 1 (Asistente Inteligente en Inicio — Fases 1, 2 y 3 + fix 2.ª persona):** ✅ Validada por César (25/12/2026; CI verde: APK build `807`, run `51646322625`, SHA `f5a9269`; Worker `4e9901f3`, 50/50 tests OK; `docs/DOC_ASISTENTE_INTELIGENTE_INICIO.md`). Reglas graduadas a `.agents/rules/ia-ocr-voz.md`.
 - **Limpieza de `ROADMAP.md` (25/12/2026):** ✅ 16 hitos completados (`REL-03/04/05`, QR, Bienvenida, `UX-15/17/21/22`, `AI-07/11 E0/12`, `RADAR-01`, `RET-01 E1/02`, limpieza P3) movidos a `docs/archive/2026-Q4/ROADMAP_HISTORICO.md`; tabla de validación activa sincronizada.

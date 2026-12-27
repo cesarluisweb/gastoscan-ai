@@ -54,10 +54,9 @@ $$\text{residuoCents} = \text{saldoFinanciadoCents} - (\text{cuotaBaseCents} \ti
 
 ### 3.2. Conservación del Desglose de Productos y Factura Original
 Para no perder la riqueza de datos ("Los Datos son el Producto") ni inflar los totales por categoría:
-- **Registro Padre (Inicial - Día 0):** Conserva la foto de la factura física (`ruta_foto_local`) y el listado de productos (`items`), escalando sus subtotales proporcionalmente al peso de la inicial o almacenando el precio de anaquel en la descripción para referencia histórica.
-- **Registros Hijos (Cuotas 1..N):** Se vinculan mediante un identificador compartido `plan_cuotas_id` (UUID de la operación original), heredan la categoría canónica de la compra y llevan como concepto normalizado:
-  - Inicial: `[Comercio] (Inicial Cashea)`
-  - Cuotas: `[Comercio] (Cuota 1/3 Cashea)`, `[Comercio] (Cuota 2/3 Cashea)`, etc.
+- **Registro Padre (Inicial - Día 0):** Nace como un gasto normal en `gastos`, conservando la foto de la factura física (`ruta_foto_local`) y el listado de productos (`items`) sin contaminar el historial con cuotas impagas.
+- **Registros Hijos (Cuotas 1..N):** **No se insertan en la tabla `gastos` mientras estén pendientes.** Viven en las tablas dedicadas `planes_cuotas` y `cuotas` (enlazadas al `gasto_inicial_uuid`), heredan la categoría canónica de la compra y alimentan el motor compartido `CompromisosMes` (`lib/domain/commitments/`, introducido en `FIN-16`) con `permiteOmitir: false` y `subtituloOrigen: 'Cuota i/N Cashea'`.
+- **Al confirmar el pago de una cuota:** En una sola transacción SQLite atómica se crea un `GastoModel` real en `gastos` (comercio `[Comercio] (Cuota i/N Cashea)`, `items: []`, fecha real de pago y tasa BCV/P2P del día) y se marca la cuota como `'PAGADO'` con `gasto_uuid`. Si el usuario borra luego ese gasto desde el historial, la cuota vuelve automáticamente a `'PENDIENTE'`.
 
 ---
 
@@ -75,19 +74,18 @@ Debajo del selector de método de liquidación, se incorpora un selector compact
      - **19 Nov (Cuota 2/3):** `$20,00` *(Pendiente)*
      - **03 Dic (Cuota 3/3):** `$20,00` *(Pendiente)*
 
-### 4.2. Visibilidad en Inicio (`DashboardScreen`) y Pestaña Gastos (`ExpensesScreen`)
-- **En Inicio (Píldora de Compromisos del Mes):** Si existen cuotas pendientes dentro del mes consultado (o en los próximos 14 días), se muestra bajo la tarjeta de resumen o sobre los gastos recientes un banner compacto:
-  > ⚡ **Cuotas por pagar este mes:** **$40,00** · Próxima: **$20,00** en 4 días (IVOO) `[Ver / Pagar]`
-- **En Pestaña Gastos:**
-  - Filtro rápido tipo chip: `[ ⚡ Cuotas pendientes (3) ]`.
-  - Las cuotas pendientes se muestran con borde punteado e insignia ámbar `Pendiente · Vence 05 Nov` y un botón directo **`[ ✓ Pagar cuota ]`**.
+### 4.2. Visibilidad en Inicio (`DashboardScreen`) y Pantalla de Compromisos (`CommitmentsScreen`)
+- **Motor y UI compartidos con `FIN-16` (`CompromisosMes`):** Las cuotas pendientes de Cashea se integran directamente en `CompromisosMes`, sumándose junto con los gastos fijos dentro de:
+  1. **Banner superior urgente en `Inicio` (estilo `GlobalScanQueueBanner`):** Aparece sobre `SummaryCard` únicamente cuando una cuota o gasto fijo está `Vencido` o vence `Hoy / Mañana`.
+  2. **`SummaryCard` (Modelo B + leyenda plana de 1 línea):** Resta automáticamente del `Disponible para gastar` (`Presupuesto − Ahorro − Gastado − Por pagar`), muestra la banda de compromisos y una línea plana `📅 Por pagar este mes · $X (N) ›` bajo la barra (sin sub-cajas dentro de `SummaryCard` ni tarjetas duplicadas abajo).
+  3. **Pantalla `Gastos fijos y compromisos` (`CommitmentsScreen`):** Consolida cuotas Cashea y gastos fijos del mes con filtro por origen y acción directa **`[ Registrar ]`** (sin botón `Omitir`, pues `permiteOmitir == false`).
 
-### 4.3. Modal Rápido de Confirmación de Cuota (Liquidación en 1 Toque)
-Al pulsar **`[ ✓ Pagar cuota ]`** sobre una cuota pendiente:
-1. Establece como fecha de pago **`Hoy`** (incluso si el usuario está **adelantando** una cuota que vencía la semana siguiente).
-2. Consulta automáticamente la **Tasa BCV y USDT de hoy**.
-3. Permite elegir cómo se pagó la cuota (`En Bs. a tasa BCV`, `En Bs. a tasa P2P` o `En divisa directa`), editar el monto en Bolívares si hubo redondeo y, opcionalmente, adjuntar el capture del Pago Móvil.
-4. Al confirmar, cambia `estado_pago` de `'PENDIENTE'` a `'PAGADO'`, recalcula e inmutabiliza `total_original`, `total_usd`, `total_usdt`, `tasa_cambio` y sincroniza con Firestore.
+### 4.3. Registro de Cuota Reutilizando `ReviewExpenseScreen` (Compartida con `FIN-16`)
+Al pulsar **`[ Registrar ]`** sobre una cuota pendiente se abre `ReviewExpenseScreen` prellenada:
+1. Establece como fecha de pago **`Hoy`** (incluso si el usuario está **adelantando** una cuota) y permite cambiarla a días pasados cargando tasas históricas (`ExchangeRateService.getRateForDate`).
+2. Consulta automáticamente la **Tasa BCV y USDT de hoy** (con soporte offline).
+3. Viene prellenada en `USD` (`BS_BCV`), manteniendo habilitadas las 4 monedas (`USD`, `VES`, `USDT`, `EUR`), métodos de liquidación, edición del monto en Bolívares por redondeo y **`Adjuntar comprobante`** (`ReceiptPhotoRegistry`).
+4. Al pulsar **`Guardar Gasto`**, ejecuta una transacción SQLite atómica que inserta el `GastoModel` real en `gastos` (con `gasto_uuid` determinista anti-duplicado offline) y marca la cuota en `cuotas` como `'PAGADO'` con `gasto_uuid`, sincronizando con Firestore.
 
 ### 4.4. Notificaciones Locales Preventivas (`NotificationService`)
 - Al programar las cuotas, la app agenda notificaciones locales offline:
@@ -105,34 +103,30 @@ Al pulsar **`[ ✓ Pagar cuota ]`** sobre una cuota pendiente:
 
 ---
 
-## 5. Arquitectura de Datos y Migración SQLite / Firestore
+## 5. Arquitectura de Datos y Migración SQLite / Firestore (Alineada con `FIN-16`)
 
-### 5.1. Nuevas Columnas en Tabla `gastos` (Migración SQLite v18)
-Se agregan 4 columnas opcionales retrocompatibles (todos los gastos históricos toman `'PAGADO'` por defecto):
+> **Decisión arquitectónica (26/12/2026):** Se descarta añadir columnas `estado_pago`, `plan_cuotas_id`, `numero_cuota` o `total_cuotas` a la tabla `gastos`. La tabla `gastos` permanece 100 % exclusiva para dinero **ya pagado**, evitando riesgo de contaminación en Radar de Precios, Hábitos (`RET-01`), IVA B-2, FTS5, CSV, `PeriodoObservado` y gráficas.
 
-| Columna | Tipo SQLite | Valor por Defecto | Descripción |
-|---|---|---|---|
-| `estado_pago` | `TEXT NOT NULL` | `'PAGADO'` | `'PAGADO'` (impacta presupuesto y gráficas) o `'PENDIENTE'` (cuota futura programada). |
-| `plan_cuotas_id` | `TEXT NULL` | `NULL` | UUID común que agrupa la Inicial y todas las cuotas de una misma compra. |
-| `numero_cuota` | `INTEGER NULL` | `NULL` | `0` para la Inicial, `1..N` para cada cuota. |
-| `total_cuotas` | `INTEGER NULL` | `NULL` | Cantidad total de cuotas financiadas (ej. `3`, `6`, `9`, `12`). |
+### 5.1. Tablas Dedicadas (`planes_cuotas` y `cuotas`)
+Cashea crea dos tablas propias (migración SQLite posterior a `FIN-16` v21 y `AI-09` v22) y sus colecciones homólogas en Firestore (`/users/{uid}/planes_cuotas/{uuid}` y `/users/{uid}/cuotas/{clave}`), incluidas en el respaldo `.zip` (`BACKUP-01`):
 
-### 5.2. Aislamiento en Consultas SQL y Panel Web
-- Todas las consultas de gasto acumulado mensual, gráficos por categoría y cálculo de presupuesto (`DatabaseHelper`, `GastoProvider`, `BudgetProvider` y `panel.astro`) filtran por `estado_pago = 'PAGADO'` (o `estado_pago IS NULL` por retrocompatibilidad con documentos antiguos en Firestore).
-- Se expone en `GastoProvider` la lista reactiva `cuotasPendientes` y el getter `totalCuotasPendientesMesUsd` para alimentar el banner preventivo y el filtro de la pestaña Gastos.
+- **`planes_cuotas`:** `uuid`, `comercio`, `categoria`, `moneda`, `total_factura_centavos`, `inicial_centavos`, `gasto_inicial_uuid`, `total_cuotas`, `frecuencia` (`'CADA_14_DIAS'`), `fecha_compra`, `creado_en`, `actualizado_en`, `eliminado_en`, `synced`.
+- **`cuotas`:** `clave` (`${plan_uuid}_${numero_cuota}`), `plan_uuid`, `numero_cuota` (`1..N`), `fecha_vencimiento`, `monto_centavos` (con ajuste del centavo residual en la cuota $N$), `estado` (`'PENDIENTE'` | `'PAGADO'`), `gasto_uuid` (`NULL` hasta pagarse), `creado_en`, `actualizado_en`, `eliminado_en`, `synced`.
+
+### 5.2. Aislamiento Cero-Fricción en Consultas Existentes
+- **Las consultas actuales de `gastos` no requieren filtros `estado_pago = 'PAGADO'`** porque ninguna cuota pendiente se guarda en `gastos`.
+- `CommitmentsProvider` y `CompromisosMes` combinan automáticamente las ocurrencias pendientes de `gastos_fijos` (`FIN-16`) y las filas `'PENDIENTE'` de `cuotas` (`FIN-15`), proyectando cada cuota a los 4 lentes con `buildNewExpenseTuple` y alimentando `SummaryCard`, `AnalysisScreen`, `SavingsHealthCalculator`, `AiInsightCard`, `NotificationService` (canal `Recordatorios de pagos`) y `panel.astro`.
 
 ---
 
-## 6. Fases de Ejecución Recomendadas
+## 6. Fases de Ejecución Recomendadas (Sobre la Base de `FIN-16`)
 
-1. **Etapa 1 — Motor de Datos y Fraccionamiento Local (Core):**
-   - Migración SQLite (`estado_pago`, `plan_cuotas_id`, `numero_cuota`, `total_cuotas`) y serialización en `GastoModel` + `SyncService` + `firestore.rules`.
-   - Algoritmo determinista de generación de Inicial + $N$ cuotas con ajuste del centavo residual.
-   - Filtrado de `estado_pago == 'PAGADO'` en totales mensuales y gráficas.
-2. **Etapa 2 — UI de Captura y Liquidación en 1 Toque:**
+1. **Etapa 1 — Tablas Dedicadas, Respaldo `.zip` y Adaptador a `CompromisosMes`:**
+   - Migración SQLite (`planes_cuotas` y `cuotas`), serialización Firestore + `firestore.rules`, purga en `eliminarCuentaYDatos` y soporte en `BACKUP-01` (`.zip`).
+   - Algoritmo determinista de fraccionamiento en centavos (`Inicial + N cuotas` con centavo residual) y adaptador de `cuotas` al contrato `CompromisoPendiente` (`permiteOmitir: false`) en `CompromisosMes`.
+2. **Etapa 2 — UI de Captura y Registro Reutilizando `ReviewExpenseScreen`:**
    - Selector `[ Contado | ⚡ Cashea / Cuotas ]` y vista previa de cronograma en `ReviewExpenseScreen`.
-   - Insignia de cuota pendiente, chip de filtro y modal de liquidación en 1 toque (con soporte de pago adelantado y tasa BCV del día) en `ExpensesScreen` y `DashboardScreen`.
-   - Paridad matemática y visual en el panel web (`landing/src/pages/panel.astro`).
-3. **Etapa 3 — Recordatorios Locales e Inteligencia Artificial:**
-   - Programación y cancelación automática de alertas en `NotificationService`.
-   - Soporte de extracción de compras en cuotas por voz/OCR en Cloudflare Worker (`workers/src/index.js`) e inyección de `cuotas_pendientes` en el contexto del Asistente IA.
+   - Conexión directa con el banner superior urgente, `SummaryCard` (leyenda plana), `CommitmentsScreen` y flujo `Registrar` en `ReviewExpenseScreen` (ya construidos en `FIN-16`) + paridad en el panel web (`landing/src/pages/panel.astro`).
+3. **Etapa 3 — Recordatorios Compartidos e Inteligencia Artificial:**
+   - Conexión al canal compartido `Recordatorios de pagos` de `NotificationService`.
+   - Soporte de extracción de compras en cuotas por voz/OCR en Cloudflare Worker (`workers/src/index.js`) y extensión de `compromisos_por_venir_mes` con desglose Cashea en `ChatContextBuilder`.

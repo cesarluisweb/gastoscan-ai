@@ -13,6 +13,7 @@ import '../../data/models/gemini_extraction_result.dart';
 import '../widgets/app_bar_month_selector.dart';
 import '../widgets/app_bar_privacy_button.dart';
 import '../widgets/expense_card.dart';
+import '../widgets/commitment_template_sheet.dart';
 import '../widgets/pending_expense_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
 import 'price_radar_screen.dart';
@@ -504,6 +505,27 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                                   _cargarTodosLosGastos();
                                 }
                               });
+                            },
+                            onMakeFixed: () async {
+                              final created = await CommitmentTemplateSheet.show(
+                                context,
+                                fromExpense: gasto,
+                              );
+                              if (created != null && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    backgroundColor: AppColors.primaryDark,
+                                    duration: const Duration(seconds: 2),
+                                    content: Text(
+                                      'Gasto fijo "${created.comercio}" guardado',
+                                      style: const TextStyle(
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
                             },
                             onDelete: () async {
                               final confirm = await showDialog<bool>(

@@ -7,6 +7,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import '../core/constants/app_constants.dart';
+import '../core/utils/currency_formatter.dart';
+import '../domain/commitments/commitment_models.dart';
+import '../domain/commitments/recurrence_engine.dart';
 
 /// Handler top-level para mensajes de Firebase Cloud Messaging en segundo plano.
 @pragma('vm:entry-point')
@@ -827,6 +830,155 @@ class NotificationService {
       );
     } catch (e) {
       debugPrint('NotificationService: Excepción al programar recordatorio de pendientes: $e');
+    }
+  }
+
+  // --- RECORDATORIOS DE GASTOS FIJOS Y COMPROMISOS (FIN-16 / FIN-15) ---
+
+  /// Construye un ID entero determinista en el rango `50000..999999` para una
+  /// notificación de compromiso sin colisionar con inactividad, fin de semana ni OCR.
+  static int buildCommitmentNotificationId(String plantillaUuid, {required bool isDayBefore}) {
+    int hash = 2166136261;
+    final seed = '${plantillaUuid}_${isDayBefore ? 'prev' : 'same'}';
+    for (int i = 0; i < seed.length; i++) {
+      hash ^= seed.codeUnitAt(i);
+      hash = (hash * 16777619) & 0x7fffffff;
+    }
+    return 50000 + (hash % 900000);
+  }
+
+  /// Cancela selectivamente todas las notificaciones locales de compromisos
+  /// registradas en `SharedPreferences` (nunca invoca `cancelAll()`).
+  Future<void> cancelCommitmentReminders() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedIds = prefs.getStringList(AppConstants.prefCommitmentNotifIds) ?? const [];
+      for (final raw in savedIds) {
+        final id = int.tryParse(raw);
+        if (id != null) {
+          try {
+            await _notificationsPlugin.cancel(id);
+          } catch (e) {
+            debugPrint('NotificationService: Error cancelando notif compromiso $id: $e');
+          }
+        }
+      }
+      await prefs.remove(AppConstants.prefCommitmentNotifIds);
+    } catch (e) {
+      debugPrint('NotificationService: Error limpiando IDs de recordatorios de pagos: $e');
+    }
+  }
+
+  /// Programa únicamente la **próxima ocurrencia** de cada gasto fijo activo con
+  /// recordatorio habilitado.
+  /// - Mensuales: 24 h antes a las 9:00 AM + mismo día a las 9:00 AM.
+  /// - Semanales: solo el mismo día a las 9:00 AM.
+  /// - Fix TZ obligatorio: construye `DateTime(y, m, d, 9, 0)` en hora local del
+  ///   sistema y lo convierte con `tz.TZDateTime.from(localDt, tz.local)` para
+  ///   respetar las 9:00 AM VET incluso cuando `tz.local` es UTC.
+  Future<void> syncCommitmentReminders({
+    required List<GastoFijoModel> plantillas,
+    required List<GastoFijoOcurrenciaModel> ocurrencias,
+    required bool enabledGlobal,
+    DateTime? currentDate,
+  }) async {
+    await cancelCommitmentReminders();
+    if (!enabledGlobal) return;
+
+    try {
+      tz.initializeTimeZones();
+    } catch (e) {
+      debugPrint('NotificationService: Timezones ya inicializadas o error: $e');
+    }
+
+    final now = currentDate ?? DateTime.now();
+    final List<String> scheduledIds = [];
+
+    const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+      AppConstants.channelCommitmentsId,
+      AppConstants.channelCommitmentsName,
+      channelDescription: AppConstants.channelCommitmentsDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+    );
+    const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidDetails,
+      iOS: darwinDetails,
+    );
+
+    for (final plantilla in plantillas) {
+      final nextDateIso = RecurrenceEngine.proximaOcurrenciaParaRecordatorio(
+        plantilla,
+        ocurrencias,
+        now,
+      );
+      if (nextDateIso == null) continue;
+      final dueDate = RecurrenceEngine.parseIsoDate(nextDateIso);
+      if (dueDate == null) continue;
+
+      final amountText = CurrencyFormatter.formatAmount(
+        plantilla.montoEstimadoDisplay,
+        plantilla.moneda,
+      );
+
+      final List<({DateTime when, bool isDayBefore, String title, String body})> alerts = [];
+
+      if (plantilla.frecuencia == FrecuenciaCompromiso.mensual) {
+        final dayBefore = dueDate.subtract(const Duration(days: 1));
+        alerts.add((
+          when: DateTime(dayBefore.year, dayBefore.month, dayBefore.day, 9, 0),
+          isDayBefore: true,
+          title: 'Mañana vence ${plantilla.comercio}',
+          body: 'Monto estimado: $amountText · Toca para revisar tus compromisos.',
+        ));
+      }
+
+      alerts.add((
+        when: DateTime(dueDate.year, dueDate.month, dueDate.day, 9, 0),
+        isDayBefore: false,
+        title: 'Hoy toca ${plantilla.comercio}',
+        body: 'Monto estimado: $amountText · Abre Rinde Más para registrarlo.',
+      ));
+
+      for (final alert in alerts) {
+        if (!alert.when.isAfter(now)) continue; // Nunca programar en el pasado
+        final id = buildCommitmentNotificationId(
+          plantilla.uuid,
+          isDayBefore: alert.isDayBefore,
+        );
+        try {
+          final scheduledTz = tz.TZDateTime.from(alert.when, tz.local);
+          await _notificationsPlugin.zonedSchedule(
+            id,
+            alert.title,
+            alert.body,
+            scheduledTz,
+            notificationDetails,
+            payload: AppConstants.payloadCommitments,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+          scheduledIds.add(id.toString());
+        } catch (e) {
+          debugPrint('NotificationService: Error programando recordatorio ${plantilla.uuid}: $e');
+        }
+      }
+    }
+
+    if (scheduledIds.isNotEmpty) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(AppConstants.prefCommitmentNotifIds, scheduledIds);
+      } catch (e) {
+        debugPrint('NotificationService: Error guardando IDs de recordatorios de pagos: $e');
+      }
     }
   }
 }

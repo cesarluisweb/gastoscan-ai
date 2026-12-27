@@ -9,6 +9,7 @@ import '../../models/categoria_model.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../domain/backup/backup_format.dart';
 import '../../../domain/backup/backup_restore_plan.dart';
+import '../../../domain/commitments/commitment_models.dart';
 import '../../../domain/monetary/rate_market.dart';
 import '../../../domain/monetary/resumen_lente_monetario.dart';
 import '../../../domain/radar/price_radar_engine.dart';
@@ -93,7 +94,7 @@ class DatabaseHelper {
   static Database? get testDatabase => _database;
 
   /// [E0-01] Abre una base de datos SQLite de prueba en memoria utilizando el esquema
-  /// y las migraciones oficiales de produccion de DatabaseHelper (v20).
+  /// y las migraciones oficiales de produccion de DatabaseHelper (v21).
   @visibleForTesting
   static Future<Database> openTestDatabase({
     required DatabaseFactory factory,
@@ -103,7 +104,7 @@ class DatabaseHelper {
     final db = await factory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 20,
+        version: 21,
         onCreate: instance._createDB,
         onUpgrade: instance._upgradeDB,
         onConfigure: instance._onConfigure,
@@ -127,7 +128,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 20,
+      version: 21,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onConfigure: _onConfigure,
@@ -473,6 +474,46 @@ class DatabaseHelper {
       ''');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_habito_dias_synced ON habito_dias (synced);');
     }
+    if (oldVersion < 21) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS gastos_fijos (
+          uuid TEXT PRIMARY KEY,
+          comercio TEXT NOT NULL,
+          categoria TEXT NOT NULL,
+          moneda TEXT NOT NULL,
+          metodo_liquidacion TEXT NOT NULL,
+          monto_estimado INTEGER NOT NULL,
+          frecuencia TEXT NOT NULL,
+          dia_mes INTEGER,
+          dia_semana INTEGER,
+          fecha_inicio TEXT NOT NULL,
+          vigente_desde TEXT NOT NULL,
+          recordatorio_activo INTEGER NOT NULL DEFAULT 1,
+          activo INTEGER NOT NULL DEFAULT 1,
+          creado_en TEXT NOT NULL,
+          actualizado_en TEXT NOT NULL,
+          eliminado_en TEXT,
+          synced INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS gastos_fijos_ocurrencias (
+          clave TEXT PRIMARY KEY,
+          plantilla_uuid TEXT NOT NULL,
+          fecha_programada TEXT NOT NULL,
+          estado TEXT NOT NULL,
+          gasto_uuid TEXT,
+          creado_en TEXT NOT NULL,
+          actualizado_en TEXT NOT NULL,
+          eliminado_en TEXT,
+          synced INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_gastos_fijos_synced ON gastos_fijos (synced);');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_synced ON gastos_fijos_ocurrencias (synced);');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_gasto_uuid ON gastos_fijos_ocurrencias (gasto_uuid);');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_plantilla_fecha ON gastos_fijos_ocurrencias (plantilla_uuid, fecha_programada);');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -615,6 +656,42 @@ class DatabaseHelper {
       )
     ''');
 
+    // Tablas de gastos fijos y compromisos recurrentes (FIN-16, v21)
+    await db.execute('''
+      CREATE TABLE gastos_fijos (
+        uuid TEXT PRIMARY KEY,
+        comercio TEXT NOT NULL,
+        categoria TEXT NOT NULL,
+        moneda TEXT NOT NULL,
+        metodo_liquidacion TEXT NOT NULL,
+        monto_estimado INTEGER NOT NULL,
+        frecuencia TEXT NOT NULL,
+        dia_mes INTEGER,
+        dia_semana INTEGER,
+        fecha_inicio TEXT NOT NULL,
+        vigente_desde TEXT NOT NULL,
+        recordatorio_activo INTEGER NOT NULL DEFAULT 1,
+        activo INTEGER NOT NULL DEFAULT 1,
+        creado_en TEXT NOT NULL,
+        actualizado_en TEXT NOT NULL,
+        eliminado_en TEXT,
+        synced INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE gastos_fijos_ocurrencias (
+        clave TEXT PRIMARY KEY,
+        plantilla_uuid TEXT NOT NULL,
+        fecha_programada TEXT NOT NULL,
+        estado TEXT NOT NULL,
+        gasto_uuid TEXT,
+        creado_en TEXT NOT NULL,
+        actualizado_en TEXT NOT NULL,
+        eliminado_en TEXT,
+        synced INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
     // Índices para búsquedas y filtros rápidos por fecha, categoría, ítems y sincronización
     await db.execute('CREATE INDEX idx_gastos_fecha ON gastos (fecha);');
     await db.execute('CREATE INDEX idx_gastos_categoria ON gastos (categoria);');
@@ -624,6 +701,10 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_scan_queue_image_hash ON scan_queue (image_hash);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_gastos_synced ON gastos (synced);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_habito_dias_synced ON habito_dias (synced);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_gastos_fijos_synced ON gastos_fijos (synced);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_synced ON gastos_fijos_ocurrencias (synced);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_gasto_uuid ON gastos_fijos_ocurrencias (gasto_uuid);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_plantilla_fecha ON gastos_fijos_ocurrencias (plantilla_uuid, fecha_programada);');
 
     // Tabla virtual FTS5 independiente para búsqueda profunda
     try {
@@ -694,20 +775,49 @@ class DatabaseHelper {
     }
   }
 
-  /// Marca un gasto como eliminado lógicamente y no sincronizado sin recargar toda la base de datos
+  /// Marca un gasto como eliminado lógicamente y no sincronizado sin recargar toda la base de datos.
+  /// Si el gasto estaba vinculado a una ocurrencia de gasto fijo (`FIN-16`), la revierte a
+  /// `PENDIENTE` en la misma transacción.
   Future<int> softDeleteGasto(int id) async {
     final db = await instance.database;
     final nowIso = DateTime.now().toIso8601String();
-    final count = await db.update(
-      'gastos',
-      {
-        'eliminado_en': nowIso,
-        'synced': 0,
-        'actualizado_en': nowIso,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final count = await db.transaction((txn) async {
+      final rows = await txn.query(
+        'gastos',
+        columns: ['uuid'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      final gastoUuid = rows.isNotEmpty ? (rows.first['uuid'] as String?) : null;
+
+      final updated = await txn.update(
+        'gastos',
+        {
+          'eliminado_en': nowIso,
+          'synced': 0,
+          'actualizado_en': nowIso,
+        },
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+
+      if (updated > 0 && gastoUuid != null && gastoUuid.trim().isNotEmpty) {
+        await txn.update(
+          'gastos_fijos_ocurrencias',
+          {
+            'eliminado_en': nowIso,
+            'gasto_uuid': null,
+            'actualizado_en': nowIso,
+            'synced': 0,
+          },
+          where: "gasto_uuid = ? AND eliminado_en IS NULL AND estado = 'PAGADO'",
+          whereArgs: [gastoUuid],
+        );
+      }
+
+      return updated;
+    });
     await deleteGastoFts(id);
     return count;
   }
@@ -785,10 +895,38 @@ class DatabaseHelper {
     });
   }
 
-  /// Elimina un gasto. Los ítems se eliminan automáticamente gracias a ON DELETE CASCADE
+  /// Elimina un gasto. Los ítems se eliminan automáticamente gracias a ON DELETE CASCADE.
+  /// Si el gasto estaba vinculado a una ocurrencia de gasto fijo (`FIN-16`), la revierte a
+  /// `PENDIENTE` en la misma transacción.
   Future<int> deleteGasto(int id) async {
     final db = await instance.database;
-    final count = await db.delete('gastos', where: 'id = ?', whereArgs: [id]);
+    final nowIso = DateTime.now().toIso8601String();
+    final count = await db.transaction((txn) async {
+      final rows = await txn.query(
+        'gastos',
+        columns: ['uuid'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      final gastoUuid = rows.isNotEmpty ? (rows.first['uuid'] as String?) : null;
+
+      final deleted = await txn.delete('gastos', where: 'id = ?', whereArgs: [id]);
+      if (deleted > 0 && gastoUuid != null && gastoUuid.trim().isNotEmpty) {
+        await txn.update(
+          'gastos_fijos_ocurrencias',
+          {
+            'eliminado_en': nowIso,
+            'gasto_uuid': null,
+            'actualizado_en': nowIso,
+            'synced': 0,
+          },
+          where: "gasto_uuid = ? AND eliminado_en IS NULL AND estado = 'PAGADO'",
+          whereArgs: [gastoUuid],
+        );
+      }
+      return deleted;
+    });
     await deleteGastoFts(id);
     return count;
   }
@@ -2682,6 +2820,12 @@ class DatabaseHelper {
         debugPrint('DatabaseHelper: Error al limpiar tablas de hábitos en limpiarBaseDatosLocal: $e');
       }
       try {
+        await txn.delete('gastos_fijos_ocurrencias');
+        await txn.delete('gastos_fijos');
+      } catch (e) {
+        debugPrint('DatabaseHelper: Error al limpiar tablas de gastos fijos en limpiarBaseDatosLocal: $e');
+      }
+      try {
         await txn.update('categorias', {'presupuesto_mensual': 0.0});
       } catch (e) {
         debugPrint('DatabaseHelper: Error al resetear presupuesto_mensual en limpiarBaseDatosLocal: $e');
@@ -2749,6 +2893,12 @@ class DatabaseHelper {
         await txn.delete('habito_meta');
       } catch (e) {
         debugPrint('DatabaseHelper: Error al limpiar tablas de hábitos en reemplazarDatosLocales: $e');
+      }
+      try {
+        await txn.delete('gastos_fijos_ocurrencias');
+        await txn.delete('gastos_fijos');
+      } catch (e) {
+        debugPrint('DatabaseHelper: Error al limpiar tablas de gastos fijos en reemplazarDatosLocales: $e');
       }
       try {
         await txn.update('categorias', {'presupuesto_mensual': 0.0});
@@ -2991,6 +3141,208 @@ class DatabaseHelper {
     });
   }
 
+  // ===========================================================================
+  // GASTOS FIJOS Y COMPROMISOS RECURRENTES (FIN-16, SQLite v21)
+  // ===========================================================================
+
+  Future<List<Map<String, dynamic>>> getGastosFijos({bool includeDeleted = false}) async {
+    final db = await database;
+    return await db.query(
+      'gastos_fijos',
+      where: includeDeleted ? null : 'eliminado_en IS NULL',
+      orderBy: 'activo DESC, comercio COLLATE NOCASE ASC',
+    );
+  }
+
+  Future<Map<String, dynamic>?> getGastoFijoByUuid(String uuid) async {
+    final db = await database;
+    final rows = await db.query(
+      'gastos_fijos',
+      where: 'uuid = ?',
+      whereArgs: [uuid],
+      limit: 1,
+    );
+    return rows.isNotEmpty ? rows.first : null;
+  }
+
+  Future<void> upsertGastoFijo(Map<String, dynamic> row) async {
+    final db = await database;
+    await db.insert(
+      'gastos_fijos',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getUnsyncedGastosFijos() async {
+    final db = await database;
+    return await db.query('gastos_fijos', where: 'synced = 0');
+  }
+
+  Future<void> markGastoFijoSynced(String uuid) async {
+    final db = await database;
+    await db.update(
+      'gastos_fijos',
+      {'synced': 1},
+      where: 'uuid = ?',
+      whereArgs: [uuid],
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getGastoFijoOcurrencias({bool includeDeleted = false}) async {
+    final db = await database;
+    return await db.query(
+      'gastos_fijos_ocurrencias',
+      where: includeDeleted ? null : 'eliminado_en IS NULL',
+      orderBy: 'fecha_programada DESC',
+    );
+  }
+
+  Future<Map<String, dynamic>?> getGastoFijoOcurrenciaByClave(String clave) async {
+    final db = await database;
+    final rows = await db.query(
+      'gastos_fijos_ocurrencias',
+      where: 'clave = ?',
+      whereArgs: [clave],
+      limit: 1,
+    );
+    return rows.isNotEmpty ? rows.first : null;
+  }
+
+  Future<void> upsertGastoFijoOcurrencia(Map<String, dynamic> row) async {
+    final db = await database;
+    await db.insert(
+      'gastos_fijos_ocurrencias',
+      row,
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getUnsyncedGastoFijoOcurrencias() async {
+    final db = await database;
+    return await db.query('gastos_fijos_ocurrencias', where: 'synced = 0');
+  }
+
+  Future<void> markGastoFijoOcurrenciaSynced(String clave) async {
+    final db = await database;
+    await db.update(
+      'gastos_fijos_ocurrencias',
+      {'synced': 1},
+      where: 'clave = ?',
+      whereArgs: [clave],
+    );
+  }
+
+  /// Transacción atómica `FIN-16`: inserta el `GastoModel` real en `gastos` (con sus
+  /// ítems si existen) y marca la ocurrencia como `PAGADO` en `gastos_fijos_ocurrencias`
+  /// con el mismo `gasto_uuid`. Si la ocurrencia ya tenía `gasto_uuid` activo, es idempotente.
+  Future<int> pagarCompromisoAtomico({
+    required GastoModel gasto,
+    required List<ItemGastoModel> items,
+    required String ocurrenciaClave,
+    required String plantillaUuid,
+    required String fechaProgramada,
+    DateTime? now,
+  }) async {
+    final db = await instance.database;
+    final ts = (now ?? DateTime.now()).toIso8601String();
+
+    final int gastoId = await db.transaction((txn) async {
+      // Idempotencia: verificar si ya existe gasto activo con este uuid
+      final existingGastoRows = await txn.query(
+        'gastos',
+        columns: ['id', 'eliminado_en'],
+        where: 'uuid = ?',
+        whereArgs: [gasto.uuid],
+        limit: 1,
+      );
+
+      int targetGastoId;
+      if (existingGastoRows.isNotEmpty &&
+          (existingGastoRows.first['eliminado_en'] as String?) == null) {
+        targetGastoId = existingGastoRows.first['id'] as int;
+      } else {
+        final gastoMap = gasto.toMap()..remove('id');
+        targetGastoId = await txn.insert('gastos', gastoMap);
+        for (final item in items) {
+          final itemMap = item.toMap()
+            ..remove('id')
+            ..['gasto_id'] = targetGastoId
+            ..['descripcion_norm'] = normalizeProductText(item.descripcion);
+          await txn.insert('items_gasto', itemMap);
+        }
+      }
+
+      final existingOcc = await txn.query(
+        'gastos_fijos_ocurrencias',
+        columns: ['creado_en'],
+        where: 'clave = ?',
+        whereArgs: [ocurrenciaClave],
+        limit: 1,
+      );
+      final creadoEn = existingOcc.isNotEmpty
+          ? ((existingOcc.first['creado_en'] as String?) ?? ts)
+          : ts;
+
+      await txn.insert(
+        'gastos_fijos_ocurrencias',
+        {
+          'clave': ocurrenciaClave,
+          'plantilla_uuid': plantillaUuid,
+          'fecha_programada': fechaProgramada,
+          'estado': EstadoOcurrencia.pagado.toCode(),
+          'gasto_uuid': gasto.uuid,
+          'creado_en': creadoEn,
+          'actualizado_en': ts,
+          'eliminado_en': null,
+          'synced': 0,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+
+      return targetGastoId;
+    });
+
+    await syncGastoFts(gastoId, gasto.comercio, gasto.ocrText);
+    return gastoId;
+  }
+
+  /// Reconciliación defensiva (`FIN-16`): si algún gasto vinculado a una ocurrencia
+  /// `PAGADO` fue borrado por pull de Firestore, borrado por lote o fusión `.zip`,
+  /// revierte la ocurrencia a `PENDIENTE` (`eliminado_en = now`, `gasto_uuid = null`).
+  Future<int> reconciliarOcurrenciasConGastosEliminados({DateTime? now}) async {
+    final db = await database;
+    final ts = (now ?? DateTime.now()).toIso8601String();
+    return await db.rawUpdate(
+      '''
+      UPDATE gastos_fijos_ocurrencias
+      SET eliminado_en = ?,
+          gasto_uuid = NULL,
+          actualizado_en = ?,
+          synced = 0
+      WHERE eliminado_en IS NULL
+        AND estado = 'PAGADO'
+        AND gasto_uuid IS NOT NULL
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM gastos g
+            WHERE g.uuid = gastos_fijos_ocurrencias.gasto_uuid
+              AND g.eliminado_en IS NULL
+          )
+        )
+      ''',
+      [ts, ts],
+    );
+  }
+
+  Future<void> clearGastosFijosLocales() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('gastos_fijos_ocurrencias');
+      await txn.delete('gastos_fijos');
+    });
+  }
+
   /// Exporta un snapshot coherente de todas las tablas respaldables en una única
   /// transacción de lectura SQLite (`BACKUP-01`).
   /// Nunca incluye `id`, `synced`, `firestore_id`, `eliminado_en`, `scan_queue` ni `gastos_fts`.
@@ -3002,8 +3354,8 @@ class DatabaseHelper {
     return await db.transaction((txn) async {
       final versionRows = await txn.rawQuery('PRAGMA user_version');
       final esquemaSqlite = versionRows.isNotEmpty
-          ? (versionRows.first.values.first as num?)?.toInt() ?? 20
-          : 20;
+          ? (versionRows.first.values.first as num?)?.toInt() ?? 21
+          : 21;
 
       // 1. Gastos activos e ítems
       final gastoRows = await txn.query(
@@ -3202,6 +3554,21 @@ class DatabaseHelper {
         );
       }
 
+      final fijosRows = await txn.query(
+        'gastos_fijos',
+        where: 'eliminado_en IS NULL',
+        orderBy: 'comercio COLLATE NOCASE ASC',
+      );
+      final gastosFijos = fijosRows.map(GastoFijoModel.fromMap).toList();
+
+      final occRows = await txn.query(
+        'gastos_fijos_ocurrencias',
+        where: 'eliminado_en IS NULL',
+        orderBy: 'fecha_programada ASC',
+      );
+      final gastosFijosOcurrencias =
+          occRows.map(GastoFijoOcurrenciaModel.fromMap).toList();
+
       return BackupDocument(
         esquemaSqlite: esquemaSqlite,
         gastos: gastos,
@@ -3210,6 +3577,8 @@ class DatabaseHelper {
         shoppingItems: shoppingItems,
         habitoDias: habitoDias,
         habitoMeta: habitoMeta,
+        gastosFijos: gastosFijos,
+        gastosFijosOcurrencias: gastosFijosOcurrencias,
       );
     });
   }
@@ -3529,6 +3898,41 @@ class DatabaseHelper {
         );
         if (insertedId > 0) habitoMetaInserted++;
       }
+
+      // 8. Gastos fijos y ocurrencias (FIN-16, fusión idempotente sin pisar locales existentes)
+      for (final f in document.gastosFijos) {
+        await txn.insert(
+          'gastos_fijos',
+          f.copyWith(synced: 0, eliminadoEn: null).toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      for (final o in document.gastosFijosOcurrencias) {
+        await txn.insert(
+          'gastos_fijos_ocurrencias',
+          o.copyWith(synced: 0, eliminadoEn: null).toMap(),
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+      }
+      final nowReconcileIso = DateTime.now().toIso8601String();
+      await txn.rawUpdate(
+        '''
+        UPDATE gastos_fijos_ocurrencias
+        SET eliminado_en = ?,
+            gasto_uuid = NULL,
+            actualizado_en = ?,
+            synced = 0
+        WHERE eliminado_en IS NULL
+          AND estado = 'PAGADO'
+          AND gasto_uuid IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM gastos g
+            WHERE g.uuid = gastos_fijos_ocurrencias.gasto_uuid
+              AND g.eliminado_en IS NULL
+          )
+        ''',
+        [nowReconcileIso, nowReconcileIso],
+      );
 
       return BackupRestoreResult(
         gastosInserted: plan.gastosToInsert.length,

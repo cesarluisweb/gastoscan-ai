@@ -8,6 +8,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/app_constants.dart';
+import '../data/datasources/remote/commitments_remote_data_source.dart';
+import '../data/datasources/remote/firestore_commitments_remote_data_source.dart';
 import '../data/datasources/remote/firestore_gastos_remote_data_source.dart';
 import '../data/datasources/remote/firestore_habitos_remote_data_source.dart';
 import '../data/datasources/remote/gastos_remote_data_source.dart';
@@ -15,13 +17,16 @@ import '../data/datasources/remote/habitos_remote_data_source.dart';
 import '../data/models/firestore_parse_utils.dart';
 import '../data/models/gasto_firestore_mapper.dart';
 import '../data/models/presupuesto_remoto_model.dart';
+import '../data/repositories/commitments_repository.dart';
 import '../data/repositories/gasto_repository.dart';
 import '../data/repositories/habito_repository.dart';
+import '../domain/commitments/commitment_models.dart';
 import '../domain/finance/periodo_observado.dart';
 import '../domain/habitos/habito_models.dart';
 import 'connectivity_service.dart';
 import 'csv_import_service.dart';
 import 'image_service.dart';
+import 'notification_service.dart';
 import 'profile_avatar_service.dart';
 import 'receipt_photo_registry.dart';
 import 'sync_conflict_resolver.dart';
@@ -115,6 +120,7 @@ class _SyncPhaseResult {
 class SyncService {
   final GastoRepository _repository;
   final HabitoRepository _habitoRepository;
+  final CommitmentsRepository _commitmentsRepository;
   final FirebaseAuth? _customAuth;
   final FirebaseFirestore? _customFirestore;
   final GoogleSignIn? _customGoogleSignIn;
@@ -122,11 +128,13 @@ class SyncService {
   final Future<void> Function(String uid)? _customFirestorePurger;
   final GastosRemoteDataSource? _customRemoteDataSource;
   final HabitosRemoteDataSource? _customHabitosRemoteDataSource;
+  final CommitmentsRemoteDataSource? _customCommitmentsRemoteDataSource;
   final WelcomeEmailService _welcomeEmailService;
 
   SyncService({
     GastoRepository? repository,
     HabitoRepository? habitoRepository,
+    CommitmentsRepository? commitmentsRepository,
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
@@ -134,9 +142,11 @@ class SyncService {
     Future<void> Function(String uid)? firestorePurger,
     GastosRemoteDataSource? remoteDataSource,
     HabitosRemoteDataSource? habitosRemoteDataSource,
+    CommitmentsRemoteDataSource? commitmentsRemoteDataSource,
     WelcomeEmailService? welcomeEmailService,
   })  : _repository = repository ?? GastoRepository(),
         _habitoRepository = habitoRepository ?? HabitoRepository(),
+        _commitmentsRepository = commitmentsRepository ?? CommitmentsRepository(),
         _customAuth = auth,
         _customFirestore = firestore,
         _customGoogleSignIn = googleSignIn,
@@ -144,6 +154,7 @@ class SyncService {
         _customFirestorePurger = firestorePurger,
         _customRemoteDataSource = remoteDataSource,
         _customHabitosRemoteDataSource = habitosRemoteDataSource,
+        _customCommitmentsRemoteDataSource = commitmentsRemoteDataSource,
         _welcomeEmailService = welcomeEmailService ?? WelcomeEmailService();
 
   User? get currentUser => _auth?.currentUser;
@@ -191,6 +202,15 @@ class SyncService {
     if (_customHabitosRemoteDataSource != null) return _customHabitosRemoteDataSource;
     final fs = _firestore;
     if (fs != null) return FirestoreHabitosRemoteDataSource(fs);
+    return null;
+  }
+
+  CommitmentsRemoteDataSource? get _commitmentsRemoteDataSource {
+    if (_customCommitmentsRemoteDataSource != null) {
+      return _customCommitmentsRemoteDataSource;
+    }
+    final fs = _firestore;
+    if (fs != null) return FirestoreCommitmentsRemoteDataSource(fs);
     return null;
   }
 
@@ -423,6 +443,35 @@ class SyncService {
             habitosPushErrors++;
             primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
             debugPrint("SyncService: Error en push de hábitos a Firestore: $e");
+          }
+        }
+      }
+
+      // Fase 4: Gastos fijos y ocurrencias (FIN-16)
+      if (_commitmentsRemoteDataSource != null) {
+        bool commitmentsPullCompleted = false;
+        try {
+          final pullComRes = await _syncCommitmentsFromFirestoreWithReport(user);
+          primaryErrorCode = _mergeErrorCode(primaryErrorCode, pullComRes.errorCode);
+          commitmentsPullCompleted = true;
+        } catch (e) {
+          primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
+          debugPrint("SyncService: Error en pull completo de gastos fijos: $e");
+        }
+
+        try {
+          await _commitmentsRepository.reconciliarConGastosEliminados();
+        } catch (e) {
+          debugPrint("SyncService: Error reconciliando ocurrencias de gastos fijos: $e");
+        }
+
+        if (commitmentsPullCompleted && !dryRun) {
+          try {
+            final pushComRes = await _syncCommitmentsToFirestoreWithReport(user);
+            primaryErrorCode = _mergeErrorCode(primaryErrorCode, pushComRes.errorCode);
+          } catch (e) {
+            primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
+            debugPrint("SyncService: Error en push de gastos fijos a Firestore: $e");
           }
         }
       }
@@ -937,6 +986,7 @@ class SyncService {
 
       await _repository.limpiarDatosLocales();
       await CsvImportService.clearUndoRecord();
+      await NotificationService.instance.cancelCommitmentReminders();
       if (_auth != null) {
         await _auth!.signInAnonymously();
       }
@@ -992,6 +1042,13 @@ class SyncService {
             for (final doc in habitosSnap.docs) {
               await doc.reference.delete();
             }
+
+            await _deleteCollectionInBatches(
+              _firestore!.collection('users').doc(uid).collection('gastos_fijos'),
+            );
+            await _deleteCollectionInBatches(
+              _firestore!.collection('users').doc(uid).collection('gastos_fijos_ocurrencias'),
+            );
 
             final reportesSnap = await _firestore!
                 .collection('ai_reports')
@@ -1123,9 +1180,10 @@ class SyncService {
         }
       }
 
-      // 7. Limpiar base de datos local (SQLite)
+      // 7. Limpiar base de datos local (SQLite) y recordatorios locales
       await _repository.limpiarDatosLocales();
       await CsvImportService.clearUndoRecord();
+      await NotificationService.instance.cancelCommitmentReminders();
 
       // 8. Recrear sesión anónima limpia
       if (_auth != null) {
@@ -1166,6 +1224,7 @@ class SyncService {
       await CsvImportService.clearUndoRecord();
 
       await _hidratarHabitosRemotosEnReemplazo(uid);
+      await _hidratarCommitmentsRemotosEnReemplazo(uid);
 
       await ReceiptPhotoRegistry.reconcileMissingPhotos(repository: _repository);
 
@@ -1644,6 +1703,146 @@ class SyncService {
       );
     } catch (e) {
       debugPrint('SyncService: Error hidratando hábitos durante reemplazo atómico: $e');
+    }
+  }
+
+  Future<void> _deleteCollectionInBatches(
+    CollectionReference<Map<String, dynamic>> colRef,
+  ) async {
+    final fs = _firestore;
+    if (fs == null) return;
+    final snap = await colRef.get();
+    if (snap.docs.isEmpty) return;
+    const int maxBatchOps = 400;
+    for (int i = 0; i < snap.docs.length; i += maxBatchOps) {
+      final end = (i + maxBatchOps > snap.docs.length)
+          ? snap.docs.length
+          : i + maxBatchOps;
+      final batch = fs.batch();
+      for (int j = i; j < end; j++) {
+        batch.delete(snap.docs[j].reference);
+      }
+      await batch.commit();
+    }
+  }
+
+  Future<_SyncPhaseResult> _syncCommitmentsFromFirestoreWithReport(User user) async {
+    final crds = _commitmentsRemoteDataSource;
+    if (crds == null) return const _SyncPhaseResult();
+
+    int processed = 0;
+    int errors = 0;
+    String? errorCode;
+
+    final remotePlantillas = await crds.fetchAllGastosFijos(user.uid);
+    for (final doc in remotePlantillas) {
+      try {
+        final merged = Map<String, dynamic>.from(doc.data);
+        merged['uuid'] = (merged['uuid'] as String?)?.trim().isNotEmpty == true
+            ? merged['uuid']
+            : doc.id;
+        final remoteModel = GastoFijoModel.fromMap(merged);
+        if (remoteModel.uuid.isEmpty) continue;
+        final localModel = await _commitmentsRepository.obtenerPlantillaPorUuid(remoteModel.uuid);
+        if (localModel == null ||
+            _esTimestampRemotoMasRecienteOIgual(remoteModel.actualizadoEn, localModel.actualizadoEn)) {
+          await _commitmentsRepository.upsertPlantillaDesdeRemoto(remoteModel);
+          processed++;
+        }
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error procesando gasto fijo remoto ${doc.id}: $e');
+      }
+    }
+
+    final remoteOcurrencias = await crds.fetchAllOcurrencias(user.uid);
+    for (final doc in remoteOcurrencias) {
+      try {
+        final merged = Map<String, dynamic>.from(doc.data);
+        merged['clave'] = (merged['clave'] as String?)?.trim().isNotEmpty == true
+            ? merged['clave']
+            : doc.id;
+        final remoteOcc = GastoFijoOcurrenciaModel.fromMap(merged);
+        if (remoteOcc.clave.isEmpty) continue;
+        final localOcc = await _commitmentsRepository.obtenerOcurrenciaPorClave(remoteOcc.clave);
+        if (localOcc == null ||
+            _esTimestampRemotoMasRecienteOIgual(remoteOcc.actualizadoEn, localOcc.actualizadoEn)) {
+          await _commitmentsRepository.upsertOcurrenciaDesdeRemoto(remoteOcc);
+          processed++;
+        }
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error procesando ocurrencia remota ${doc.id}: $e');
+      }
+    }
+
+    return _SyncPhaseResult(processed: processed, errors: errors, errorCode: errorCode);
+  }
+
+  Future<_SyncPhaseResult> _syncCommitmentsToFirestoreWithReport(User user) async {
+    final crds = _commitmentsRemoteDataSource;
+    if (crds == null) return const _SyncPhaseResult();
+
+    int processed = 0;
+    int errors = 0;
+    String? errorCode;
+
+    final pendingPlantillas = await _commitmentsRepository.obtenerPlantillasPendientesSync();
+    for (final tpl in pendingPlantillas) {
+      if (tpl.uuid.isEmpty || tpl.montoEstimado <= 0) continue;
+      try {
+        await crds.upsertGastoFijo(user.uid, tpl);
+        await _commitmentsRepository.marcarPlantillaSincronizada(tpl.uuid);
+        processed++;
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error subiendo gasto fijo ${tpl.uuid}: $e');
+      }
+    }
+
+    final pendingOccs = await _commitmentsRepository.obtenerOcurrenciasPendientesSync();
+    for (final occ in pendingOccs) {
+      if (occ.clave.isEmpty || occ.plantillaUuid.isEmpty) continue;
+      try {
+        await crds.upsertOcurrencia(user.uid, occ);
+        await _commitmentsRepository.marcarOcurrenciaSincronizada(occ.clave);
+        processed++;
+      } catch (e) {
+        errors++;
+        errorCode = _mergeErrorCode(errorCode, _extractErrorCode(e));
+        debugPrint('SyncService: Error subiendo ocurrencia ${occ.clave}: $e');
+      }
+    }
+
+    return _SyncPhaseResult(processed: processed, errors: errors, errorCode: errorCode);
+  }
+
+  Future<void> _hidratarCommitmentsRemotosEnReemplazo(String uid) async {
+    final crds = _commitmentsRemoteDataSource;
+    if (crds == null) return;
+    try {
+      final remotePlantillas = await crds.fetchAllGastosFijos(uid);
+      final remoteOccs = await crds.fetchAllOcurrencias(uid);
+
+      final plantillas = remotePlantillas
+          .map((d) => GastoFijoModel.fromMap({...d.data, 'uuid': d.data['uuid'] ?? d.id}))
+          .where((m) => m.uuid.isNotEmpty)
+          .toList();
+      final ocurrencias = remoteOccs
+          .map((d) => GastoFijoOcurrenciaModel.fromMap({...d.data, 'clave': d.data['clave'] ?? d.id}))
+          .where((m) => m.clave.isNotEmpty)
+          .toList();
+
+      await _commitmentsRepository.reemplazarLocales(
+        plantillas: plantillas,
+        ocurrencias: ocurrencias,
+      );
+      await _commitmentsRepository.reconciliarConGastosEliminados();
+    } catch (e) {
+      debugPrint('SyncService: Error hidratando gastos fijos durante reemplazo atómico: $e');
     }
   }
 

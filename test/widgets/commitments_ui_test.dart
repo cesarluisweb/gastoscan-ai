@@ -1,0 +1,192 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gastoscan_ai/data/models/gasto_model.dart';
+import 'package:gastoscan_ai/domain/commitments/commitment_models.dart';
+import 'package:gastoscan_ai/domain/monetary/metodo_liquidacion.dart';
+import 'package:gastoscan_ai/ui/widgets/commitment_template_sheet.dart';
+import 'package:gastoscan_ai/ui/widgets/commitment_urgent_banner.dart';
+import 'package:gastoscan_ai/ui/widgets/summary_card.dart';
+
+void main() {
+  group('SummaryCard Modelo B (FIN-16)', () {
+    testWidgets('muestra disponible descontando compromisos, banda rayada y linea plana', (tester) async {
+      bool tapped = false;
+      final now = DateTime.now();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SummaryCard(
+              totalUsd: 200.0,
+              totalVes: 10360.0,
+              periodo: 'Mes actual',
+              monedaPrincipal: 'USD',
+              tasaCambio: 51.80,
+              presupuestoGeneral: 1000.0,
+              metaAhorro: 0.0,
+              monedaPresupuesto: 'USD',
+              mes: now.month,
+              anio: now.year,
+              compromisosPorPagar: 300.0,
+              compromisosPendientesCount: 3,
+              onOpenCommitments: () => tapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.textContaining('500,00'), findsOneWidget);
+      expect(find.byKey(const Key('summary_card_commitments_band')), findsOneWidget);
+      expect(find.byKey(const Key('summary_card_commitments_line')), findsOneWidget);
+      expect(find.text('Por pagar este mes ·'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('summary_card_commitments_line')));
+      await tester.pump();
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('muestra estado preventivo \$0 sin rojo real cuando compromisos exceden limite', (tester) async {
+      final now = DateTime.now();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SummaryCard(
+              totalUsd: 200.0,
+              totalVes: 10360.0,
+              periodo: 'Mes actual',
+              monedaPrincipal: 'USD',
+              tasaCambio: 51.80,
+              presupuestoGeneral: 600.0,
+              metaAhorro: 150.0,
+              monedaPresupuesto: 'USD',
+              mes: now.month,
+              anio: now.year,
+              compromisosPorPagar: 300.0,
+              compromisosPendientesCount: 2,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('summary_card_commitments_preventive_badge')), findsOneWidget);
+      expect(find.text('Compromisos tocan tu ahorro'), findsOneWidget);
+      expect(find.text('Excedido del límite'), findsNothing);
+    });
+
+    testWidgets('no muestra linea de compromisos cuando pendientes es 0 (cero regresion)', (tester) async {
+      final now = DateTime.now();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SummaryCard(
+              totalUsd: 200.0,
+              totalVes: 10360.0,
+              periodo: 'Mes actual',
+              monedaPrincipal: 'USD',
+              tasaCambio: 51.80,
+              presupuestoGeneral: 1000.0,
+              mes: now.month,
+              anio: now.year,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('summary_card_commitments_line')), findsNothing);
+      expect(find.byKey(const Key('summary_card_commitments_band')), findsNothing);
+    });
+  });
+
+  group('CommitmentUrgentBanner', () {
+    testWidgets('se muestra solo cuando hay urgentes y dispara onTap', (tester) async {
+      bool tapped = false;
+      const urgent = CompromisoPendiente(
+        clave: 'tpl_1_2027-01-02',
+        origen: OrigenCompromiso.gastoFijo,
+        plantillaUuid: 'tpl_1',
+        comercio: 'Lavandería',
+        categoria: 'Hogar',
+        montoCentavos: 1500,
+        moneda: 'USD',
+        metodoLiquidacion: MetodoLiquidacion.bsBcv,
+        fechaProgramada: '2027-01-02',
+        esVencido: false,
+        diasRestantes: 0,
+        permiteOmitir: true,
+        subtituloOrigen: 'Semanal · Sábado',
+        frecuencia: FrecuenciaCompromiso.semanal,
+        montoUsd: 15.0,
+        montoVes: 777.0,
+        montoUsdt: 12.0,
+        montoEur: 14.28,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CommitmentUrgentBanner(
+              resumen: const ResumenCompromisosMes(
+                anio: 2027,
+                mes: 1,
+                esMesActual: true,
+                esMesPasado: false,
+                pendientes: [urgent],
+                urgentes: [urgent],
+                totalPendienteUsd: 15.0,
+              ),
+              monedaLente: 'USD',
+              onTap: () => tapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('commitment_urgent_top_banner')), findsOneWidget);
+      expect(find.text('Pago pendiente para hoy'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('commitment_urgent_top_banner')));
+      await tester.pump();
+      expect(tapped, isTrue);
+    });
+  });
+
+  group('CommitmentTemplateSheet.extractFromExpense', () {
+    test('detecta gastos VES indexados en orden estricto EUR -> USDT -> USD', () {
+      final gastoUsdBcv = GastoModel(
+        uuid: 'u1',
+        fecha: '2027-01-05',
+        comercio: 'Internet Fibex',
+        moneda: 'VES',
+        totalOriginal: 181300,
+        totalUsd: 3500,
+        tasaCambio: 51.80,
+        fuenteTasaCambio: 'BCV Oficial (indexado a USD)',
+        categoria: 'Servicios',
+        creadoEn: '2027-01-05T10:00:00.000Z',
+      );
+      final rUsd = CommitmentTemplateSheet.extractFromExpense(gastoUsdBcv);
+      expect(rUsd.moneda, 'USD');
+      expect(rUsd.metodo, MetodoLiquidacion.bsBcv);
+      expect(rUsd.montoCentavos, 3500);
+
+      final gastoEurBcv = GastoModel(
+        uuid: 'u2',
+        fecha: '2027-01-05',
+        comercio: 'Colegio',
+        moneda: 'VES',
+        totalOriginal: 544000,
+        totalUsd: 10502,
+        totalEur: 10000,
+        tasaCambio: 54.40,
+        fuenteTasaCambio: 'BCV Oficial (indexado a EUR)',
+        categoria: 'Educación',
+        creadoEn: '2027-01-05T10:00:00.000Z',
+      );
+      final rEur = CommitmentTemplateSheet.extractFromExpense(gastoEurBcv);
+      expect(rEur.moneda, 'EUR');
+      expect(rEur.metodo, MetodoLiquidacion.bsBcv);
+      expect(rEur.montoCentavos, 10000);
+    });
+  });
+}

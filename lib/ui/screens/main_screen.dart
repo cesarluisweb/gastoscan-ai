@@ -23,6 +23,7 @@ import 'expense_history_screen.dart';
 import 'analysis_screen.dart';
 import 'more_screen.dart';
 import 'chat_screen.dart';
+import 'commitments_screen.dart';
 import 'review_expense_screen.dart'; // Para agregar manual
 import '../../data/models/item_gasto_model.dart';
 import '../../providers/settings_provider.dart';
@@ -376,6 +377,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           NotificationService.instance.clearPayload();
         }
         _abrirCalculadoraDesdeNotificacion();
+      } else if (payload == AppConstants.payloadCommitments) {
+        if (action != null) {
+          NotificationService.instance.markActionHandled(action.id);
+        } else {
+          NotificationService.instance.clearPayload();
+        }
+        if (mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
+          );
+        }
       } else {
         // Otros payloads (ej. broadcast_opened)
         if (action != null) {

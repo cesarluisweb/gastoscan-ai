@@ -51,6 +51,7 @@ class SettingsProvider with ChangeNotifier {
   bool _recordatorioFinDeSemana = true; // Quincenal sábados 18:30
   bool _anunciosActivos = true; // Broadcast masivo de novedades
   bool _tasaDiariaActiva = true; // Push lunes a viernes 8:30 AM VET con tasa del día
+  bool _recordatoriosPagosActivos = true; // Recordatorios locales 9:00 AM de gastos fijos / cuotas
 
   List<Map<String, String>> _mensajesQuincenales = AppConstants.defaultMensajesAsistenteQuincenal;
   String _tituloInactividad = AppConstants.defaultInactivityTitle;
@@ -92,6 +93,7 @@ class SettingsProvider with ChangeNotifier {
   bool get recordatorioFinDeSemana => _recordatorioFinDeSemana;
   bool get anunciosActivos => _anunciosActivos;
   bool get tasaDiariaActiva => _tasaDiariaActiva;
+  bool get recordatoriosPagosActivos => _recordatoriosPagosActivos;
   List<Map<String, String>> get mensajesQuincenales => _mensajesQuincenales;
   String get tituloInactividad => _tituloInactividad;
   String get cuerpoInactividad => _cuerpoInactividad;
@@ -281,6 +283,8 @@ class SettingsProvider with ChangeNotifier {
     _recordatorioFinDeSemana = _safeGetBool(prefs, AppConstants.prefRecordatorioFinDeSemana, true);
     _anunciosActivos = _safeGetBool(prefs, AppConstants.prefAnunciosActivos, true);
     _tasaDiariaActiva = _safeGetBool(prefs, AppConstants.prefTasaDiariaActiva, true);
+    _recordatoriosPagosActivos =
+        _safeGetBool(prefs, AppConstants.prefRecordatoriosPagosActivos, true);
 
     // Cargar caché local de mensajes de recordatorios si existe
     final rawCachedQuincenal = prefs.get(AppConstants.prefCachedMensajesQuincenalesJson);
@@ -646,6 +650,17 @@ class SettingsProvider with ChangeNotifier {
       await NotificationService.instance.subscribeToDailyRatesTopic();
     } else {
       await NotificationService.instance.unsubscribeFromDailyRatesTopic();
+    }
+  }
+
+  Future<void> setRecordatoriosPagosActivos(bool value) async {
+    _recordatoriosPagosActivos = value;
+    notifyListeners();
+
+    final prefs = _prefsInstance ?? await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.prefRecordatoriosPagosActivos, _recordatoriosPagosActivos);
+    if (!value) {
+      await NotificationService.instance.cancelCommitmentReminders();
     }
   }
 

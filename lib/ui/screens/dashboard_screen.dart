@@ -10,6 +10,7 @@ import '../../data/datasources/local/database_helper.dart';
 import '../../data/datasources/remote/gemini_service.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/habitos_provider.dart';
+import '../../providers/commitments_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/scan_queue_provider.dart';
 import 'dart:io';
@@ -20,6 +21,7 @@ import 'shopping_list_screen.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/update_service.dart';
 import '../widgets/summary_card.dart';
+import '../widgets/commitment_urgent_banner.dart';
 import '../widgets/habit_streak_card.dart';
 import '../widgets/habits_detail_sheet.dart';
 import '../widgets/budget_bottom_sheet.dart';
@@ -29,6 +31,7 @@ import '../widgets/pending_expense_card.dart';
 import '../widgets/ai_insight_card.dart';
 import '../widgets/global_scan_queue_banner.dart';
 import 'review_expense_screen.dart';
+import 'commitments_screen.dart';
 import 'chat_screen.dart';
 import '../../data/models/gasto_model.dart';
 import '../../data/models/gemini_extraction_result.dart';
@@ -376,6 +379,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  CommitmentsProvider? _maybeCommitmentsProvider(BuildContext context) {
+    try {
+      return Provider.of<CommitmentsProvider>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  void _openCommitmentsScreen() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CommitmentsScreen(currentDate: widget.currentDate),
+      ),
+    );
+  }
+
   void _openHabitsDetailSheet(HabitosProvider habitosProvider) {
     HabitsDetailSheet.show(
       context,
@@ -436,6 +456,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final gastoProvider = Provider.of<GastoProvider>(context);
     final habitosProvider = _maybeHabitosProvider(context);
+    final commitmentsProvider = _maybeCommitmentsProvider(context);
     final scanQueue = Provider.of<ScanQueueProvider>(context);
     final settings = Provider.of<SettingsProvider>(context);
     final mesNombre = DateFormatter.getMonthName(gastoProvider.selectedMonth);
@@ -938,6 +959,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 },
               ),
             ],
+            if (commitmentsProvider != null && commitmentsProvider.resumen.tieneUrgentes)
+              CommitmentUrgentBanner(
+                resumen: commitmentsProvider.resumen,
+                monedaLente: settings.monedaPrincipal,
+                hideAmounts: settings.modoPrivacidad,
+                onTap: _openCommitmentsScreen,
+              ),
             SummaryCard(
               totalUsd: gastoProvider.totalMesUsd,
               totalVes: gastoProvider.totalMesVes,
@@ -956,6 +984,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onMonedaChanged: (moneda) => settings.setMonedaPrincipal(moneda),
               hideAmounts: settings.modoPrivacidad,
               isFirstTimeEmpty: isDayZero,
+              compromisosPorPagar:
+                  commitmentsProvider?.resumen.totalEnLente(settings.monedaPrincipal) ?? 0.0,
+              compromisosPendientesCount:
+                  commitmentsProvider?.resumen.cantidadPendientes ?? 0,
+              onOpenCommitments:
+                  commitmentsProvider != null ? _openCommitmentsScreen : null,
             ),
             if (habitosProvider != null &&
                 habitosProvider.snapshot != null &&

@@ -64,7 +64,7 @@ flowchart TD
 
 ## 4. Opciones de Persistencia de Hash SQLite
 
-* **Opción A (Migración v20):** Añadir columna `image_hash TEXT` a la tabla `gastos` con índice `idx_gastos_image_hash`. Al guardar un gasto proveniente de escaneo, se persiste el hash. (No se envía a Firestore, manteniéndose exclusivamente local).
+* **Opción A (Migración v22 — reservada tras `FIN-16` v21):** Añadir columna `image_hash TEXT` a la tabla `gastos` con índice `idx_gastos_image_hash`. Al guardar un gasto proveniente de escaneo, se persiste el hash. (No se envía a Firestore, manteniéndose exclusivamente local).
 * **Opción B (Sin migración):** Consultar las fotos locales activas en `ruta_foto_local` en tiempo de ejecución.
 
 ---

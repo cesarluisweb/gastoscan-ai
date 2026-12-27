@@ -34,6 +34,7 @@ class ExpenseCard extends StatefulWidget {
   final VoidCallback onDelete;
   final VoidCallback onEdit;
   final VoidCallback? onDuplicate;
+  final VoidCallback? onMakeFixed;
   final String monedaPrincipal;
   final bool initiallyExpanded;
   final bool showDirectItemBreakdown;
@@ -49,6 +50,7 @@ class ExpenseCard extends StatefulWidget {
     required this.onDelete,
     required this.onEdit,
     this.onDuplicate,
+    this.onMakeFixed,
     this.monedaPrincipal = 'USD',
     this.initiallyExpanded = false,
     this.showDirectItemBreakdown = false,
@@ -411,6 +413,9 @@ class _ExpenseCardState extends State<ExpenseCard> {
                       if (val == 'duplicate' && widget.onDuplicate != null) {
                         widget.onDuplicate!();
                       }
+                      if (val == 'make_fixed' && widget.onMakeFixed != null) {
+                        widget.onMakeFixed!();
+                      }
                       if (val == 'view_receipt' && widget.gasto.rutaFotoLocal != null && widget.gasto.rutaFotoLocal!.isNotEmpty) {
                         ReceiptViewerDialog.show(
                           context,
@@ -442,6 +447,18 @@ class _ExpenseCardState extends State<ExpenseCard> {
                               Icon(Icons.copy_rounded, color: AppColors.primaryDark, size: 18),
                               SizedBox(width: 8),
                               Text('Duplicar', style: TextStyle(color: AppColors.textPrimary)),
+                            ],
+                          ),
+                        ),
+                      if (widget.onMakeFixed != null)
+                        const PopupMenuItem(
+                          key: Key('expense_card_menu_make_fixed'),
+                          value: 'make_fixed',
+                          child: Row(
+                            children: [
+                              Icon(Icons.event_repeat_rounded, color: AppColors.primaryDark, size: 18),
+                              SizedBox(width: 8),
+                              Text('Hacer fijo', style: TextStyle(color: AppColors.textPrimary)),
                             ],
                           ),
                         ),

@@ -4,8 +4,11 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
+import '../../domain/commitments/commitment_models.dart';
+import '../../providers/commitments_provider.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/settings_provider.dart';
+import 'commitments_screen.dart';
 import '../widgets/budget_bottom_sheet.dart';
 import '../widgets/category_chart.dart';
 import '../widgets/currency_lens_dropdown.dart';
@@ -325,22 +328,13 @@ class AnalysisScreen extends StatelessWidget {
 
     final bool hasBudget = budget > 0;
     final double targetBudget = hasSavingsGoal ? limiteParaGastar : budget;
-    final bool isExceeded = hasBudget && (targetBudget > 0 ? spent > targetBudget : spent > 0);
-    final double percentUsed = (hasBudget && targetBudget > 0) ? (spent / targetBudget) : 0.0;
 
-    final bool isTankExhausted = hasBudget && budget > 0 && spent >= budget;
-    final bool isSavingsInvaded =
-        hasBudget && hasSavingsGoal && budget > 0 && spent > limiteParaGastar;
-    final bool isOverLimitOrExhausted = isExceeded || isTankExhausted;
-    final bool isCaution = hasBudget && !isOverLimitOrExhausted && percentUsed >= 0.85;
-    final bool isSavingsCompromised = hasSavingsGoal && isExceeded;
-    final bool isAllReserved = hasSavingsGoal && budget > 0 && metaAhorro >= budget;
-    final double savingsRemaining = hasSavingsGoal
-        ? (budget - spent).clamp(0.0, metaAhorro)
-        : 0.0;
-    final Color cardSurface = isExceeded
-        ? Color.alphaBlend(AppColors.error.withValues(alpha: 0.04), AppColors.card)
-        : AppColors.card;
+    CommitmentsProvider? commitmentsProvider;
+    try {
+      commitmentsProvider = Provider.of<CommitmentsProvider>(context);
+    } on ProviderNotFoundException {
+      commitmentsProvider = null;
+    }
 
     final now = DateTime.now();
     final isCurrentMonth = (now.month == gastoProvider.selectedMonth &&
@@ -348,6 +342,32 @@ class AnalysisScreen extends StatelessWidget {
     final isPastMonth = gastoProvider.selectedYear < now.year ||
         (gastoProvider.selectedYear == now.year &&
             gastoProvider.selectedMonth < now.month);
+
+    final double porPagar = (!isPastMonth && commitmentsProvider != null)
+        ? commitmentsProvider.resumen.totalEnLente(activeMoneda)
+        : 0.0;
+    final int pendientesCount = (!isPastMonth && commitmentsProvider != null)
+        ? commitmentsProvider.resumen.cantidadPendientes
+        : 0;
+
+    final modelB = CommitmentBudgetModelB.calcular(
+      presupuesto: budget,
+      metaAhorro: metaAhorro,
+      gastado: spent,
+      porPagar: porPagar,
+    );
+
+    final bool isExceeded = modelB.esSobregiroReal;
+    final bool isTankExhausted = modelB.tanqueAgotado;
+    final bool isSavingsInvaded = modelB.ahorroInvadidoReal;
+    final bool isOverLimitOrExhausted = isExceeded || isTankExhausted;
+    final bool isCaution = modelB.esPrecaucion;
+    final bool isSavingsCompromised = hasSavingsGoal && isExceeded;
+    final bool isAllReserved = hasSavingsGoal && budget > 0 && metaAhorro >= budget;
+    final double savingsRemaining = modelB.ahorroRestanteReal;
+    final Color cardSurface = isExceeded
+        ? Color.alphaBlend(AppColors.error.withValues(alpha: 0.04), AppColors.card)
+        : AppColors.card;
     final totalDays = DateTime(
       gastoProvider.selectedYear,
       gastoProvider.selectedMonth + 1,
@@ -601,8 +621,16 @@ class AnalysisScreen extends StatelessWidget {
                     : 0.0;
                 final double barFillRatio =
                     budget > 0 ? ((budget - spent) / budget).clamp(0.0, 1.0) : 0.0;
+                final double freeAfterCommitRatio = budget > 0
+                    ? ((budget - spent - porPagar) / budget).clamp(0.0, 1.0)
+                    : 0.0;
 
                 final double fillEnd = barFillRatio * totalWidth;
+                final double commitBandStart = freeAfterCommitRatio * totalWidth;
+                final double commitBandWidth =
+                    (porPagar > 0 && !isTankExhausted)
+                        ? math.max(0.0, fillEnd - commitBandStart)
+                        : 0.0;
                 final double maxMarkerCenter = math.max(notchMinCenter, totalWidth - notchMinCenter);
                 // Mismo clamp en dp para banda y muesca: nunca se desalinean.
                 final double markerPos = !hasSavingsGoal
@@ -677,6 +705,17 @@ class AnalysisScreen extends StatelessWidget {
                                     color: reserveColor,
                                   ),
                                 ),
+                              if (commitBandWidth > 0)
+                                Positioned(
+                                  left: commitBandStart,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: commitBandWidth,
+                                  child: Container(
+                                    key: const Key('analysis_commitments_band'),
+                                    color: AppColors.primaryLight,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -748,6 +787,77 @@ class AnalysisScreen extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+            if (pendientesCount > 0) ...[
+              const SizedBox(height: 8),
+              InkWell(
+                key: const Key('analysis_commitments_line'),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
+                  );
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primaryDark,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Por pagar este mes ·',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                fmt(porPagar),
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '($pendientesCount)',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

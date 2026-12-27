@@ -9,9 +9,11 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/gasto_provider.dart';
+import '../../providers/commitments_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../providers/shopping_list_provider.dart';
@@ -29,6 +31,7 @@ import 'chat_screen.dart';
 import 'receipt_gallery_screen.dart';
 import 'currency_calculator_screen.dart';
 import 'backup_restore_screen.dart';
+import 'commitments_screen.dart';
 import 'price_radar_screen.dart';
 import '../widgets/more/more_rates_card.dart';
 import '../widgets/more/more_tools_grid.dart';
@@ -684,6 +687,30 @@ class MoreScreenState extends State<MoreScreen> {
                   },
                   onOpenChat: () => openChat(fromHome: false),
                   onOpenPriceRadar: openPriceRadar,
+                  onOpenCommitments: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
+                    );
+                  },
+                  commitmentsSubtitle: () {
+                    CommitmentsProvider? cp;
+                    try {
+                      cp = Provider.of<CommitmentsProvider>(context);
+                    } on ProviderNotFoundException {
+                      cp = null;
+                    }
+                    if (cp == null || !cp.resumen.tienePendientes) {
+                      return 'Al día este mes';
+                    }
+                    final lente = settings.monedaPrincipal;
+                    final totalText = CurrencyFormatter.formatAmountMaybeMasked(
+                      cp.resumen.totalEnLente(lente),
+                      lente,
+                      hideAmounts: settings.modoPrivacidad,
+                    );
+                    return '${cp.resumen.cantidadPendientes} pend. · $totalText';
+                  }(),
                 ),
                 const SizedBox(height: 16),
                 _buildMasterSettingsCard(context, settings),
@@ -2155,6 +2182,25 @@ class MoreScreenState extends State<MoreScreen> {
                               value: settings.tasaDiariaActiva,
                               onChanged: (val) {
                                 unawaited(settings.setTasaDiariaActiva(val));
+                                setModalState(() {});
+                              },
+                            ),
+                            const Divider(height: 16, color: AppColors.border),
+                            SwitchListTile(
+                              key: const Key('switch_notif_recordatorios_pagos'),
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: AppColors.primaryDark,
+                              title: const Text(
+                                'Recordatorios de pagos',
+                                style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+                              ),
+                              subtitle: const Text(
+                                'Avisos a las 9:00 a. m. para gastos fijos mensuales y semanales.',
+                                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                              ),
+                              value: settings.recordatoriosPagosActivos,
+                              onChanged: (val) {
+                                unawaited(settings.setRecordatoriosPagosActivos(val));
                                 setModalState(() {});
                               },
                             ),

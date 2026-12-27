@@ -212,14 +212,22 @@ class AppConstants {
   static const String channelDailyRatesDesc =
       'Aviso de lunes a viernes a las 8:30 a. m. con las tasas USD BCV y USDT P2P del día';
 
+  static const String channelCommitmentsId = 'payment_reminders';
+  static const String channelCommitmentsName = 'Recordatorios de pagos';
+  static const String channelCommitmentsDesc =
+      'Avisos a las 9:00 a. m. para gastos fijos mensuales, semanales y cuotas programadas';
+
   static const String fcmTopicGeneral = 'anuncios_generales';
   static const String fcmTopicDailyRates = 'tasa_diaria';
   static const String payloadDailyRates = 'daily_rates';
+  static const String payloadCommitments = 'commitments';
 
   // Claves de SharedPreferences para Notificaciones
   static const String prefRecordatorioFinDeSemana = 'recordatorio_fin_de_semana_activo';
   static const String prefAnunciosActivos = 'anuncios_notificaciones_activos';
   static const String prefTasaDiariaActiva = 'tasa_diaria_notificacion_activa';
+  static const String prefRecordatoriosPagosActivos = 'recordatorios_pagos_activos';
+  static const String prefCommitmentNotifIds = 'commitment_notif_ids_v1';
   static const String prefIndiceMensajeRotativo = 'indice_mensaje_quincenal_rotativo';
   static const String prefCachedMensajesQuincenalesJson = 'cached_mensajes_quincenales_json';
   static const String prefUltimoRecordatorioFinDeSemanaTs = 'ultimo_recordatorio_fin_de_semana_ts';

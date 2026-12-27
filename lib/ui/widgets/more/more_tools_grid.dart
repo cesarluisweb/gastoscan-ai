@@ -10,6 +10,8 @@ class MoreToolsGrid extends StatelessWidget {
   final VoidCallback onOpenReceipts;
   final VoidCallback onOpenChat;
   final VoidCallback? onOpenPriceRadar;
+  final VoidCallback? onOpenCommitments;
+  final String? commitmentsSubtitle;
 
   const MoreToolsGrid({
     Key? key,
@@ -21,6 +23,8 @@ class MoreToolsGrid extends StatelessWidget {
     required this.onOpenReceipts,
     required this.onOpenChat,
     this.onOpenPriceRadar,
+    this.onOpenCommitments,
+    this.commitmentsSubtitle,
   }) : super(key: key);
 
   @override
@@ -101,7 +105,35 @@ class MoreToolsGrid extends StatelessWidget {
             ],
           ),
         ),
-        if (onOpenPriceRadar != null) ...[
+        if (onOpenPriceRadar != null && onOpenCommitments != null) ...[
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _buildToolCard(
+                    key: const Key('more_menu_price_radar'),
+                    icon: Icons.trending_up_rounded,
+                    title: 'Radar de Precios',
+                    subtitle: 'Mejor precio (30–60d)',
+                    onTap: onOpenPriceRadar!,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildToolCard(
+                    key: const Key('more_menu_commitments'),
+                    icon: Icons.event_repeat_rounded,
+                    title: 'Gastos Fijos',
+                    subtitle: commitmentsSubtitle ?? 'Al día este mes',
+                    onTap: onOpenCommitments!,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else if (onOpenPriceRadar != null) ...[
           const SizedBox(height: 12),
           _buildWideToolCard(
             key: const Key('more_menu_price_radar'),
@@ -109,6 +141,15 @@ class MoreToolsGrid extends StatelessWidget {
             title: 'Radar de Precios',
             subtitle: 'Mejor precio y variación (30–60 días)',
             onTap: onOpenPriceRadar!,
+          ),
+        ] else if (onOpenCommitments != null) ...[
+          const SizedBox(height: 12),
+          _buildWideToolCard(
+            key: const Key('more_menu_commitments'),
+            icon: Icons.event_repeat_rounded,
+            title: 'Gastos Fijos',
+            subtitle: commitmentsSubtitle ?? 'Pagos recurrentes del mes',
+            onTap: onOpenCommitments!,
           ),
         ],
       ],

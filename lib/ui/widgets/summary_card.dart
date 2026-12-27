@@ -5,6 +5,7 @@ import 'budget_bottom_sheet.dart';
 import 'currency_lens_dropdown.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../domain/commitments/commitment_models.dart';
 
 class SummaryCard extends StatelessWidget {
   final double totalUsd;
@@ -24,6 +25,9 @@ class SummaryCard extends StatelessWidget {
   final ValueChanged<String>? onMonedaChanged;
   final bool hideAmounts;
   final bool isFirstTimeEmpty;
+  final double compromisosPorPagar;
+  final int compromisosPendientesCount;
+  final VoidCallback? onOpenCommitments;
 
   const SummaryCard({
     Key? key,
@@ -44,6 +48,9 @@ class SummaryCard extends StatelessWidget {
     this.onMonedaChanged,
     this.hideAmounts = false,
     this.isFirstTimeEmpty = false,
+    this.compromisosPorPagar = 0.0,
+    this.compromisosPendientesCount = 0,
+    this.onOpenCommitments,
   }) : super(key: key);
 
   double _convertBudgetToLens(double amount) {
@@ -101,8 +108,6 @@ class SummaryCard extends StatelessWidget {
         : budgetInLens;
 
     final targetBudget = hasSavingsGoal ? limiteParaGastar : budgetInLens;
-    final percentUsed = (hasBudget && targetBudget > 0) ? (effectiveSpent / targetBudget) : 0.0;
-    final isOverBudget = hasBudget && (effectiveSpent > targetBudget);
 
     final now = DateTime.now();
     final targetYear = anio ?? now.year;
@@ -110,25 +115,38 @@ class SummaryCard extends StatelessWidget {
     final isPastMonth = targetYear < now.year ||
         (targetYear == now.year && targetMonth < now.month);
 
-    final rem = (targetBudget - effectiveSpent).clamp(0.0, double.infinity);
-    final excess = (effectiveSpent - targetBudget).clamp(0.0, double.infinity);
+    final double effectiveCommitments =
+        (!isPastMonth && compromisosPorPagar > 0) ? compromisosPorPagar : 0.0;
+    final bool hasPendingCommitments = !isPastMonth && compromisosPendientesCount > 0;
+
+    final modelB = CommitmentBudgetModelB.calcular(
+      presupuesto: budgetInLens,
+      metaAhorro: metaInLens,
+      gastado: effectiveSpent,
+      porPagar: effectiveCommitments,
+    );
+
+    final isOverBudget = modelB.esSobregiroReal;
+    final isCommitmentsOverLimit = modelB.compromisosExcedenLimite;
+    final rem = modelB.disponibleLibre;
+    final excess = modelB.excesoReal;
+    final shortfall = modelB.faltanteCompromisos;
 
     final spentFormatted = CurrencyFormatter.formatAmountMaybeMasked(effectiveSpent, monedaPrincipal, hideAmounts: hideAmounts);
     final targetFormatted = CurrencyFormatter.formatAmountMaybeMasked(targetBudget, monedaPrincipal, hideAmounts: hideAmounts);
     final remFormatted = CurrencyFormatter.formatAmountMaybeMasked(rem, monedaPrincipal, hideAmounts: hideAmounts);
     final excessFormatted = CurrencyFormatter.formatAmountMaybeMasked(excess, monedaPrincipal, hideAmounts: hideAmounts);
     final metaFormatted = CurrencyFormatter.formatAmountMaybeMasked(metaInLens, monedaPrincipal, hideAmounts: hideAmounts);
+    final commitmentsFormatted = CurrencyFormatter.formatAmountMaybeMasked(effectiveCommitments, monedaPrincipal, hideAmounts: hideAmounts);
+    final shortfallFormatted = CurrencyFormatter.formatAmountMaybeMasked(shortfall, monedaPrincipal, hideAmounts: hideAmounts);
 
-    final bool isTankExhausted = hasBudget && budgetInLens > 0 && effectiveSpent >= budgetInLens;
-    final bool isSavingsInvaded =
-        hasBudget && hasSavingsGoal && budgetInLens > 0 && effectiveSpent > limiteParaGastar;
+    final bool isTankExhausted = modelB.tanqueAgotado;
+    final bool isSavingsInvaded = modelB.ahorroInvadidoReal;
     final bool isOverLimitOrExhausted = isOverBudget || isTankExhausted;
-    final bool isCaution = hasBudget && !isOverLimitOrExhausted && percentUsed >= 0.85;
+    final bool isCaution = modelB.esPrecaucion;
     final bool isSavingsCompromised = hasSavingsGoal && isOverBudget;
     final bool isAllReserved = hasSavingsGoal && budgetInLens > 0 && metaInLens >= budgetInLens;
-    final double savingsRemaining = hasSavingsGoal
-        ? (budgetInLens - effectiveSpent).clamp(0.0, metaInLens)
-        : 0.0;
+    final double savingsRemaining = modelB.ahorroRestanteReal;
     final String savingsRemainingFormatted =
         CurrencyFormatter.formatAmountMaybeMasked(savingsRemaining, monedaPrincipal, hideAmounts: hideAmounts);
 
@@ -313,28 +331,85 @@ class SummaryCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (hasPendingCommitments) ...[
+              const SizedBox(height: 10),
+              InkWell(
+                key: const Key('summary_card_commitments_line'),
+                onTap: onOpenCommitments,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primaryDark,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Por pagar este mes ·',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                commitmentsFormatted,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '($compromisosPendientesCount)',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (onOpenCommitments != null)
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ] else ...[
             // ========================================================
             // 2. ESTADO CON PRESUPUESTO DEFINIDO
             // ========================================================
-            // Fila superior: Disponible para gastar / Pastilla Excedido <---> Selector
+            // Fila superior: Disponible para gastar / Aviso preventivo / Pastilla Excedido <---> Selector
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: !isOverBudget
-                      ? Text(
-                          isPastMonth ? 'Te sobraron' : 'Disponible para gastar',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        )
-                      : Align(
+                  child: isOverBudget
+                      ? Align(
                           alignment: Alignment.centerLeft,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -353,7 +428,42 @@ class SummaryCard extends StatelessWidget {
                               maxLines: 1,
                             ),
                           ),
-                        ),
+                        )
+                      : isCommitmentsOverLimit
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                key: const Key('summary_card_commitments_preventive_badge'),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLight,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppColors.primaryDark),
+                                ),
+                                child: Text(
+                                  modelB.compromisosTocanAhorro
+                                      ? 'Compromisos tocan tu ahorro'
+                                      : 'Faltan $shortfallFormatted para compromisos',
+                                  style: const TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              isPastMonth ? 'Te sobraron' : 'Disponible para gastar',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
                 ),
                 const SizedBox(width: 8),
                 CurrencyLensDropdown(
@@ -370,7 +480,11 @@ class SummaryCard extends StatelessWidget {
               child: Text(
                 isOverBudget ? '- $excessFormatted' : remFormatted,
                 style: TextStyle(
-                  color: isOverBudget ? const Color(0xFFDC2626) : const Color(0xFF16A34A),
+                  color: isOverBudget
+                      ? const Color(0xFFDC2626)
+                      : (isCommitmentsOverLimit
+                          ? AppColors.textPrimary
+                          : (isCaution ? AppColors.caution : const Color(0xFF16A34A))),
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                   letterSpacing: -1,
@@ -484,8 +598,17 @@ class SummaryCard extends StatelessWidget {
                 final double barFillRatio = budgetInLens > 0
                     ? ((budgetInLens - effectiveSpent) / budgetInLens).clamp(0.0, 1.0)
                     : 0.0;
+                final double freeAfterCommitRatio = budgetInLens > 0
+                    ? ((budgetInLens - effectiveSpent - effectiveCommitments) / budgetInLens)
+                        .clamp(0.0, 1.0)
+                    : 0.0;
 
                 final double fillEnd = barFillRatio * totalWidth;
+                final double commitBandStart = freeAfterCommitRatio * totalWidth;
+                final double commitBandWidth =
+                    (effectiveCommitments > 0 && !isTankExhausted)
+                        ? math.max(0.0, fillEnd - commitBandStart)
+                        : 0.0;
                 final double maxMarkerCenter = math.max(notchMinCenter, totalWidth - notchMinCenter);
                 // Mismo clamp en dp para banda y muesca: nunca se desalinean.
                 final double markerPos = !hasSavingsGoal
@@ -560,6 +683,18 @@ class SummaryCard extends StatelessWidget {
                                   child: Container(
                                     key: const Key('summary_card_savings_reserve_band'),
                                     color: reserveColor,
+                                  ),
+                                ),
+                              // Banda de compromisos diferenciada (amarillo marca rayado; nunca marrón ni fundida con ámbar)
+                              if (commitBandWidth > 0)
+                                Positioned(
+                                  left: commitBandStart,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: commitBandWidth,
+                                  child: CustomPaint(
+                                    key: const Key('summary_card_commitments_band'),
+                                    painter: const _CommitmentStripePainter(),
                                   ),
                                 ),
                             ],
@@ -638,9 +773,101 @@ class SummaryCard extends StatelessWidget {
                 ),
               ),
             ],
+            // Leyenda de compromisos pendientes (1 línea plana sin caja, hermana de Ahorro protegido)
+            if (hasPendingCommitments) ...[
+              const SizedBox(height: 8),
+              InkWell(
+                key: const Key('summary_card_commitments_line'),
+                onTap: onOpenCommitments,
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  color: AppColors.primaryDark,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Text(
+                                'Por pagar este mes ·',
+                                style: TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                commitmentsFormatted,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '($compromisosPendientesCount)',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (onOpenCommitments != null)
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ],
       ),
     );
   }
+}
+
+class _CommitmentStripePainter extends CustomPainter {
+  const _CommitmentStripePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()..color = AppColors.primaryLight;
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final stripePaint = Paint()
+      ..color = AppColors.primaryDark
+      ..strokeWidth = 2.5;
+    for (double x = -size.height; x < size.width + size.height; x += 6.5) {
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height, 0),
+        stripePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

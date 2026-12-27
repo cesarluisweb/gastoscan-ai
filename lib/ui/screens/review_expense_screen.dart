@@ -46,6 +46,8 @@ class ReviewExpenseScreen extends StatefulWidget {
   final DateTime? currentDate;
   final String? initialFecha;
   final Future<void> Function(GastoModel savedGasto)? onExpenseSaved;
+  final Future<int> Function(GastoModel gasto, List<ItemGastoModel> items)? onCustomSave;
+  final String? customTitle;
 
   const ReviewExpenseScreen({
     Key? key,
@@ -57,6 +59,8 @@ class ReviewExpenseScreen extends StatefulWidget {
     this.currentDate,
     this.initialFecha,
     this.onExpenseSaved,
+    this.onCustomSave,
+    this.customTitle,
   }) : super(key: key);
 
   static void showImagePickerOptions(
@@ -1835,7 +1839,17 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
         debugPrint('Error cotejando lista de compras: $e');
       }
 
-      success = await gastoProvider.agregarGasto(nuevoGasto, itemsFinal, shoppingItemIds: matchedIds);
+      if (widget.onCustomSave != null) {
+        try {
+          final insertedId = await widget.onCustomSave!(nuevoGasto, itemsFinal);
+          success = insertedId > 0;
+        } catch (e) {
+          debugPrint('ReviewExpenseScreen: Error en onCustomSave: $e');
+          success = false;
+        }
+      } else {
+        success = await gastoProvider.agregarGasto(nuevoGasto, itemsFinal, shoppingItemIds: matchedIds);
+      }
     }
 
     if (!mounted) return;
@@ -3487,7 +3501,7 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                           : 'Revisar Gasto ($readyCount en cola)')
                       : (widget.queueItemId != null || widget.imageFile != null
                           ? (widget.imageFile != null ? 'Revisar Factura' : 'Revisar Gasto')
-                          : 'Registrar gasto'))),
+                          : (widget.customTitle ?? 'Registrar gasto'))),
         ),
         actions: [
           if (widget.existingGasto == null)

@@ -145,7 +145,7 @@ void main() {
         );
 
         final versionRes = await dbV20.rawQuery('PRAGMA user_version;');
-        expect((versionRes.first['user_version'] as num?)?.toInt(), equals(20));
+        expect((versionRes.first['user_version'] as num?)?.toInt(), greaterThanOrEqualTo(20));
 
         final tables = await dbV20.rawQuery(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('habito_dias', 'habito_meta');",

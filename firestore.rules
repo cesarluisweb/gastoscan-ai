@@ -194,6 +194,80 @@ service cloud.firestore {
         && (!c.hasAny(['actualizado_en']) || (d.actualizado_en is string && d.actualizado_en.size() <= 40));
     }
 
+    // Gastos fijos y compromisos recurrentes (FIN-16, SQLite v21).
+    function esCombinacionMonedaMetodoFijo(moneda, metodo) {
+      return (moneda == 'USD' && metodo in ['DIVISA', 'BS_BCV', 'BS_USDT'])
+        || (moneda == 'VES' && metodo == 'DIVISA')
+        || (moneda == 'USDT' && metodo in ['DIVISA', 'BS_USDT'])
+        || (moneda == 'EUR' && metodo in ['DIVISA', 'BS_BCV']);
+    }
+    function clavesGastoFijo() {
+      return ['uuid', 'comercio', 'categoria', 'moneda', 'metodo_liquidacion',
+              'monto_estimado', 'frecuencia', 'dia_mes', 'dia_semana',
+              'fecha_inicio', 'vigente_desde', 'recordatorio_activo', 'activo',
+              'creado_en', 'actualizado_en', 'eliminado_en'];
+    }
+    function gastoFijoValido(docId, d) {
+      return d.uuid is string && d.uuid == docId && d.uuid.size() >= 1 && d.uuid.size() <= 64
+        && d.comercio is string && d.comercio.size() >= 1 && d.comercio.size() <= 120
+        && esCategoria(d.categoria)
+        && esMoneda(d.moneda)
+        && d.metodo_liquidacion is string
+        && esCombinacionMonedaMetodoFijo(d.moneda, d.metodo_liquidacion)
+        && d.monto_estimado is int && d.monto_estimado > 0 && d.monto_estimado <= 100000000000
+        && d.frecuencia in ['MENSUAL', 'SEMANAL']
+        && ((d.frecuencia == 'MENSUAL' && d.dia_mes is int && d.dia_mes >= 1 && d.dia_mes <= 31 && d.dia_semana == null)
+            || (d.frecuencia == 'SEMANAL' && d.dia_semana is int && d.dia_semana >= 1 && d.dia_semana <= 7 && d.dia_mes == null))
+        && esFechaISO(d.fecha_inicio)
+        && esFechaISO(d.vigente_desde)
+        && d.recordatorio_activo is bool
+        && d.activo is bool
+        && d.creado_en is string && d.creado_en.size() <= 40
+        && d.actualizado_en is string && d.actualizado_en.size() <= 40
+        && (!('eliminado_en' in d) || d.eliminado_en == null
+            || (d.eliminado_en is string && d.eliminado_en.size() <= 40));
+    }
+
+    match /users/{uid}/gastos_fijos/{plantillaId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(clavesGastoFijo())
+        && gastoFijoValido(plantillaId, request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clavesGastoFijo())
+        && (!('creado_en' in resource.data) || request.resource.data.creado_en == resource.data.creado_en)
+        && gastoFijoValido(plantillaId, request.resource.data);
+    }
+
+    function clavesGastoFijoOcurrencia() {
+      return ['clave', 'plantilla_uuid', 'fecha_programada', 'estado', 'gasto_uuid',
+              'creado_en', 'actualizado_en', 'eliminado_en'];
+    }
+    function gastoFijoOcurrenciaValida(docId, d) {
+      return d.clave is string && d.clave == docId && d.clave.size() >= 1 && d.clave.size() <= 80
+        && d.plantilla_uuid is string && d.plantilla_uuid.size() >= 1 && d.plantilla_uuid.size() <= 64
+        && esFechaISO(d.fecha_programada)
+        && d.clave == d.plantilla_uuid + '_' + d.fecha_programada
+        && d.estado in ['PAGADO', 'OMITIDO']
+        && (!('gasto_uuid' in d) || d.gasto_uuid == null
+            || (d.gasto_uuid is string && d.gasto_uuid.size() <= 64))
+        && d.creado_en is string && d.creado_en.size() <= 40
+        && d.actualizado_en is string && d.actualizado_en.size() <= 40
+        && (!('eliminado_en' in d) || d.eliminado_en == null
+            || (d.eliminado_en is string && d.eliminado_en.size() <= 40));
+    }
+
+    match /users/{uid}/gastos_fijos_ocurrencias/{claveId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(clavesGastoFijoOcurrencia())
+        && gastoFijoOcurrenciaValida(claveId, request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(clavesGastoFijoOcurrencia())
+        && (!('creado_en' in resource.data) || request.resource.data.creado_en == resource.data.creado_en)
+        && gastoFijoOcurrenciaValida(claveId, request.resource.data);
+    }
+
     // Reportes de respuestas de IA (política "Contenido generado por IA" de Google Play).
     // El usuario solo crea su propio reporte. No puede leer ni borrar los de otros.
     // Los reportes se consultan desde Firebase Console (acceso de administrador).

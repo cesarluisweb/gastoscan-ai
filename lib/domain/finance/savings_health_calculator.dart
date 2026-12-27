@@ -12,12 +12,14 @@ class SavingsHealthCalculator {
     int diasGraciaInicioMes = 3,
     PeriodoObservado? periodoObservado,
     double? gastoEnVentana,
+    double compromisosPorPagar = 0.0,
   }) {
     final gen = presupuestoGeneral >= 0 ? presupuestoGeneral : 0.0;
     final metaClamped = metaAhorro >= 0 ? (metaAhorro > gen ? gen : metaAhorro) : 0.0;
     final limite = (gen - metaClamped).clamp(0.0, double.infinity);
     final gasto = gastoAcumulado >= 0 ? gastoAcumulado : 0.0;
-    final disponible = (limite - gasto).clamp(0.0, double.infinity);
+    final compromisos = compromisosPorPagar > 0 ? compromisosPorPagar : 0.0;
+    final disponible = (limite - gasto - compromisos).clamp(0.0, double.infinity);
 
     final totalDias = periodoObservado != null
         ? (periodoObservado.diasTotalesMes > 0 ? periodoObservado.diasTotalesMes : 30)

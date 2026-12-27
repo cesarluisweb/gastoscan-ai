@@ -1,4 +1,5 @@
 import '../../core/constants/app_constants.dart';
+import '../commitments/commitment_models.dart';
 
 /// Identificador canónico del formato de respaldo completo de Rinde Más (`BACKUP-01`).
 const String kBackupFormatId = 'rindemas-respaldo';
@@ -428,6 +429,8 @@ class BackupDocument {
   final List<BackupShoppingItem> shoppingItems;
   final List<BackupHabitoDia> habitoDias;
   final List<BackupHabitoMeta> habitoMeta;
+  final List<GastoFijoModel> gastosFijos;
+  final List<GastoFijoOcurrenciaModel> gastosFijosOcurrencias;
 
   /// Conteo de categorías normalizadas al parsear (no bloqueante, informativo).
   final int remappedCategoriesCount;
@@ -443,6 +446,8 @@ class BackupDocument {
     required this.shoppingItems,
     required this.habitoDias,
     required this.habitoMeta,
+    this.gastosFijos = const [],
+    this.gastosFijosOcurrencias = const [],
     this.remappedCategoriesCount = 0,
     this.warnings = const [],
   });
@@ -460,6 +465,9 @@ class BackupDocument {
         'shopping_items': shoppingItems.length,
         'habito_dias': habitoDias.length,
         'habito_meta': habitoMeta.length,
+        if (gastosFijos.isNotEmpty) 'gastos_fijos': gastosFijos.length,
+        if (gastosFijosOcurrencias.isNotEmpty)
+          'gastos_fijos_ocurrencias': gastosFijosOcurrencias.length,
       };
 
   Map<String, dynamic> toJson() => {
@@ -470,6 +478,11 @@ class BackupDocument {
         'shopping_items': shoppingItems.map((s) => s.toJson()).toList(),
         'habito_dias': habitoDias.map((h) => h.toJson()).toList(),
         'habito_meta': habitoMeta.map((m) => m.toJson()).toList(),
+        if (gastosFijos.isNotEmpty)
+          'gastos_fijos': gastosFijos.map((f) => f.toFirestoreMap()).toList(),
+        if (gastosFijosOcurrencias.isNotEmpty)
+          'gastos_fijos_ocurrencias':
+              gastosFijosOcurrencias.map((o) => o.toFirestoreMap()).toList(),
       };
 
   /// Deserialización estricta con límites duros de seguridad y normalización defensiva.
@@ -908,6 +921,31 @@ class BackupDocument {
       }
     }
 
+    // 7. Gastos fijos y ocurrencias (FIN-16, opcional para retrocompatibilidad v1)
+    final gastosFijos = <GastoFijoModel>[];
+    final rawFijos = json['gastos_fijos'];
+    if (rawFijos is List) {
+      for (final rawF in rawFijos) {
+        if (rawF is! Map) continue;
+        final map = Map<String, dynamic>.from(rawF);
+        final model = GastoFijoModel.fromMap(map);
+        if (model.uuid.isEmpty || model.montoEstimado <= 0 || model.esEliminado) continue;
+        gastosFijos.add(model);
+      }
+    }
+
+    final gastosFijosOcurrencias = <GastoFijoOcurrenciaModel>[];
+    final rawOccs = json['gastos_fijos_ocurrencias'];
+    if (rawOccs is List) {
+      for (final rawO in rawOccs) {
+        if (rawO is! Map) continue;
+        final map = Map<String, dynamic>.from(rawO);
+        final model = GastoFijoOcurrenciaModel.fromMap(map);
+        if (model.clave.isEmpty || model.plantillaUuid.isEmpty || model.esEliminado) continue;
+        gastosFijosOcurrencias.add(model);
+      }
+    }
+
     return BackupDocument(
       esquemaSqlite: esquema,
       gastos: gastos,
@@ -916,6 +954,8 @@ class BackupDocument {
       shoppingItems: shoppingItems,
       habitoDias: habitoDias,
       habitoMeta: habitoMeta,
+      gastosFijos: gastosFijos,
+      gastosFijosOcurrencias: gastosFijosOcurrencias,
       remappedCategoriesCount: remappedCategories,
       warnings: warnings,
     );
