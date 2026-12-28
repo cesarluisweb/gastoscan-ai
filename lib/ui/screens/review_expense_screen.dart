@@ -192,6 +192,8 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
         .trim();
   }
   late List<ItemGastoModel> _items;
+  String _generalCategoria = 'Otros';
+  String _initialGeneralCategoria = 'Otros';
   bool _fiscalReviewMode = false;
   bool _anclaFiscalActiva = false;
   int _ivaDocumentalCents = 0;
@@ -225,6 +227,9 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     if (double.tryParse(_tasaCambioCtrl.text.replaceAll(',', '.')) != _initialTasa) return true;
     if ((_pickedImage != null && !_initialHasImage) || (_imageDeleted && _initialHasImage)) return true;
     if (_totalUsdCtrl.text != _initialTotalUsdStr) return true;
+    if ((widget.hideItemsSection || _items.isEmpty) && _generalCategoria != _initialGeneralCategoria) {
+      return true;
+    }
     final initial = _initialItems;
     if (initial != null) {
       if (initial.length != _items.length) return true;
@@ -346,6 +351,13 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final GastoModel? sourceGasto = widget.existingGasto ?? widget.templateGasto;
     final bool isDuplicate = widget.existingGasto == null && widget.templateGasto != null;
+    _generalCategoria = AppConstants.normalizarCategoria(
+      sourceGasto?.categoria ??
+          (widget.extractedData?.items.isNotEmpty == true
+              ? widget.extractedData!.items.first.categoria
+              : 'Otros'),
+    );
+    _initialGeneralCategoria = _generalCategoria;
 
     final double? existingTasaUsdt = isDuplicate ? null : widget.existingGasto?.tasaUsdt;
     final double defaultUsdt = (existingTasaUsdt != null && existingTasaUsdt > 0)
@@ -1744,7 +1756,9 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
       }
     }
 
-    final String predominantCat = ItemGastoModel.calcularCategoriaDominante(itemsFinal);
+    final String predominantCat = (widget.hideItemsSection || itemsFinal.isEmpty)
+        ? _generalCategoria
+        : ItemGastoModel.calcularCategoriaDominante(itemsFinal);
     for (int i = 0; i < itemsFinal.length; i++) {
       if (ItemGastoModel.isTaxDescription(itemsFinal[i].descripcion)) {
         itemsFinal[i] = itemsFinal[i].copyWith(categoria: predominantCat);
@@ -3385,7 +3399,7 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
           if (mounted) Navigator.pop(context);
           return;
         }
-        if (widget.existingGasto != null) {
+        if (widget.existingGasto != null || widget.onCustomSave != null) {
           final action = await showDialog<String>(
             context: context,
             builder: (ctx) => AlertDialog(
@@ -3517,7 +3531,7 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                               : 'Registrar gasto')))),
         ),
         actions: [
-          if (widget.existingGasto == null)
+          if (widget.existingGasto == null && widget.onCustomSave == null)
             IconButton(
               key: const Key('btn_guardar_borrador_appbar'),
               icon: const Icon(Icons.bookmark_border_rounded, color: AppColors.textSecondary),
@@ -3673,6 +3687,58 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ],
+                  if (widget.hideItemsSection || _items.isEmpty) ...[
+                    const SizedBox(height: 14),
+                    DropdownButtonFormField<String>(
+                      key: const Key('general_category_dropdown'),
+                      isExpanded: true,
+                      value: AppConstants.categorias.contains(_generalCategoria)
+                          ? _generalCategoria
+                          : 'Otros',
+                      icon: const Icon(Icons.arrow_drop_down, size: 20, color: Color(0xFF4B5563)),
+                      dropdownColor: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      decoration: const InputDecoration(
+                        labelText: 'Categoría',
+                        prefixIcon: Icon(Icons.category_outlined, color: AppColors.textSecondary),
+                      ),
+                      items: AppConstants.categorias.map((cat) {
+                        final catColor = AppColors.categoryColors[cat] ?? AppColors.textSecondary;
+                        final catIcon = _getCategoryIcon(cat);
+                        return DropdownMenuItem<String>(
+                          value: cat,
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: catColor.withValues(alpha: 0.15),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(catIcon, size: 13, color: catColor),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  cat,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 14, color: AppColors.textPrimary),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() {
+                            _generalCategoria = val;
+                          });
+                        }
+                      },
                     ),
                   ],
                   const SizedBox(height: 18),

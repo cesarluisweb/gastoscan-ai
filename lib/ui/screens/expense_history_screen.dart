@@ -23,10 +23,12 @@ import 'review_expense_screen.dart';
 
 class ExpenseHistoryScreen extends StatefulWidget {
   final VoidCallback? onNavigateToChat;
+  final VoidCallback? onNavigateToCommitments;
 
   const ExpenseHistoryScreen({
     Key? key,
     this.onNavigateToChat,
+    this.onNavigateToCommitments,
   }) : super(key: key);
 
   @override
@@ -321,6 +323,78 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
           if (!isSearchingGlobal) ...[
             _buildMonthlySummaryStrip(gastoProvider, settings, filteredGastos),
             _buildFilterChipsRow(),
+            if (commitmentsProvider != null &&
+                commitmentsProvider.resumen.tienePendientes) ...[
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Material(
+                  key: const Key('expense_history_commitments_strip'),
+                  color: AppColors.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      if (widget.onNavigateToCommitments != null) {
+                        widget.onNavigateToCommitments!();
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primaryDark,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Por pagar en ${DateFormatter.getMonthName(gastoProvider.selectedMonth)}: '
+                              '${CurrencyFormatter.formatAmountMaybeMasked(commitmentsProvider.resumen.totalEnLente(settings.monedaPrincipal), settings.monedaPrincipal, hideAmounts: settings.modoPrivacidad)} '
+                              '(${commitmentsProvider.resumen.cantidadPendientes})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'Ver',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
           ] else ...[
             Padding(
@@ -418,74 +492,6 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
               key: const Key('expense_history_filter_chips_box'),
               child: _buildFilterChipsRow(),
             ),
-            if (commitmentsProvider != null &&
-                commitmentsProvider.resumen.tienePendientes) ...[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Material(
-                  key: const Key('expense_history_commitments_strip'),
-                  color: AppColors.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primaryDark,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Por pagar en ${DateFormatter.getMonthName(gastoProvider.selectedMonth)}: '
-                              '${CurrencyFormatter.formatAmountMaybeMasked(commitmentsProvider.resumen.totalEnLente(settings.monedaPrincipal), settings.monedaPrincipal, hideAmounts: settings.modoPrivacidad)} '
-                              '(${commitmentsProvider.resumen.cantidadPendientes})',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'Ver',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            size: 16,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(height: 6),
           ],
 
@@ -547,6 +553,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                             );
                           }
 
+                          final bool isFixed = fixedUuids.contains(gasto.uuid);
                           return ExpenseCard(
                             key: ValueKey('history_${gasto.id ?? gasto.comercio}_${gasto.uuid}'),
                             gasto: gasto,
@@ -558,13 +565,14 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                             initiallyExpanded: query.isNotEmpty && gasto.items.any((item) => _normalizeText(item.descripcion).contains(query)),
                             searchQuery: query,
                             hideAmounts: settings.modoPrivacidad,
-                            isFixedExpense: fixedUuids.contains(gasto.uuid),
+                            isFixedExpense: isFixed,
                             onEdit: () {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                   builder: (context) => ReviewExpenseScreen(
                                     existingGasto: gasto,
+                                    hideItemsSection: isFixed && gasto.items.isEmpty,
                                   ),
                                 ),
                               ).then((_) {
@@ -580,6 +588,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                                 MaterialPageRoute(
                                   builder: (context) => ReviewExpenseScreen(
                                     templateGasto: gasto,
+                                    hideItemsSection: isFixed && gasto.items.isEmpty,
                                   ),
                                 ),
                               ).then((_) {

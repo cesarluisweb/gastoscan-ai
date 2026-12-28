@@ -16,8 +16,15 @@ import 'review_expense_screen.dart';
 /// Pantalla de Gastos Fijos y Compromisos (`FIN-16` / puente `FIN-15`).
 class CommitmentsScreen extends StatefulWidget {
   final DateTime? currentDate;
+  final bool showBackButton;
+  final VoidCallback? onBack;
 
-  const CommitmentsScreen({super.key, this.currentDate});
+  const CommitmentsScreen({
+    super.key,
+    this.currentDate,
+    this.showBackButton = true,
+    this.onBack,
+  });
 
   @override
   State<CommitmentsScreen> createState() => _CommitmentsScreenState();
@@ -191,6 +198,21 @@ class _CommitmentsScreenState extends State<CommitmentsScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         elevation: 0,
+        automaticallyImplyLeading: widget.showBackButton,
+        leading: widget.showBackButton
+            ? IconButton(
+                key: const Key('commitments_back_btn'),
+                icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+                tooltip: 'Volver',
+                onPressed: () {
+                  if (widget.onBack != null) {
+                    widget.onBack!();
+                  } else {
+                    Navigator.maybePop(context);
+                  }
+                },
+              )
+            : null,
         title: const Text(
           'Gastos fijos y compromisos',
           style: TextStyle(
@@ -526,7 +548,10 @@ class _CommitmentsScreenState extends State<CommitmentsScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => ReviewExpenseScreen(existingGasto: linkedGasto),
+                      builder: (_) => ReviewExpenseScreen(
+                        existingGasto: linkedGasto,
+                        hideItemsSection: linkedGasto.items.isEmpty,
+                      ),
                     ),
                   );
                 },
@@ -534,7 +559,10 @@ class _CommitmentsScreenState extends State<CommitmentsScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => ReviewExpenseScreen(templateGasto: linkedGasto),
+                      builder: (_) => ReviewExpenseScreen(
+                        templateGasto: linkedGasto,
+                        hideItemsSection: linkedGasto.items.isEmpty,
+                      ),
                     ),
                   );
                 },

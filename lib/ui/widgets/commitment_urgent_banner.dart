@@ -19,6 +19,20 @@ class CommitmentUrgentBanner extends StatelessWidget {
     this.hideAmounts = false,
   });
 
+  static String _resumirComercios(List<String> comercios) {
+    final clean = <String>[];
+    for (final c in comercios) {
+      final t = c.trim();
+      if (t.isNotEmpty && !clean.contains(t)) {
+        clean.add(t);
+      }
+    }
+    if (clean.isEmpty) return 'Tus compromisos';
+    if (clean.length == 1) return clean.first;
+    if (clean.length == 2) return '${clean[0]} y ${clean[1]}';
+    return '${clean[0]}, ${clean[1]} y ${clean.length - 2} más';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!resumen.tieneUrgentes) {
@@ -40,19 +54,46 @@ class CommitmentUrgentBanner extends StatelessWidget {
     final String subtitle;
 
     if (urgentes.length == 1) {
+      final String baseTitle;
       if (first.esVencido) {
-        title = 'Pago pendiente vencido';
+        baseTitle = 'Pago pendiente vencido';
       } else if (first.diasRestantes == 0) {
-        title = 'Pago pendiente para hoy';
+        baseTitle = 'Pago pendiente para hoy';
       } else {
-        title = 'Pago pendiente para mañana';
+        baseTitle = 'Pago pendiente para mañana';
       }
-      subtitle = '${first.comercio} ($firstAmount) · Toca para registrar';
+      final int otrosMes = resumen.cantidadPendientes - 1;
+      title = otrosMes > 0
+          ? '$baseTitle (+$otrosMes más este mes)'
+          : baseTitle;
+      subtitle = otrosMes > 0
+          ? '${first.comercio} ($firstAmount) · Toca para revisar todos'
+          : '${first.comercio} ($firstAmount) · Toca para registrar';
     } else {
-      title = hasVencidos
-          ? '${urgentes.length} pagos por atender (${vencidos.length} ${vencidos.length == 1 ? 'vencido' : 'vencidos'})'
-          : '${urgentes.length} pagos pendientes entre hoy y mañana';
-      subtitle = 'Incluye ${first.comercio} ($firstAmount) · Toca para revisar';
+      final double urgentSum = urgentes.fold<double>(
+        0.0,
+        (acc, c) => acc + c.montoEnLente(monedaLente),
+      );
+      final String urgentTotalFormatted = CurrencyFormatter.formatAmountMaybeMasked(
+        urgentSum,
+        monedaLente,
+        hideAmounts: hideAmounts,
+      );
+      final bool todosHoy = urgentes.every((c) => !c.esVencido && c.diasRestantes == 0);
+      final bool todosManana = urgentes.every((c) => !c.esVencido && c.diasRestantes == 1);
+
+      if (hasVencidos) {
+        title =
+            'Tienes ${urgentes.length} pagos pendientes (${vencidos.length} ${vencidos.length == 1 ? 'vencido' : 'vencidos'})';
+      } else if (todosHoy) {
+        title = 'Tienes ${urgentes.length} pagos pendientes para hoy';
+      } else if (todosManana) {
+        title = 'Tienes ${urgentes.length} pagos pendientes para mañana';
+      } else {
+        title = 'Tienes ${urgentes.length} pagos pendientes entre hoy y mañana';
+      }
+      final comerciosText = _resumirComercios(urgentes.map((c) => c.comercio).toList());
+      subtitle = '$comerciosText ($urgentTotalFormatted) · Toca para revisar';
     }
 
     return Padding(

@@ -869,8 +869,139 @@ class NotificationService {
     }
   }
 
+  /// Construye un ID entero determinista en el rango `50000..949999` para una
+  /// notificación diaria consolidada de compromisos (`YYYY-MM-DD`).
+  static int buildDailyCommitmentNotificationId(String triggerDateIso) {
+    int hash = 2166136261;
+    final seed = 'commit_day_$triggerDateIso';
+    for (int i = 0; i < seed.length; i++) {
+      hash ^= seed.codeUnitAt(i);
+      hash = (hash * 16777619) & 0x7fffffff;
+    }
+    return 50000 + (hash % 900000);
+  }
+
+  static String _resumirNombresCompromisos(List<String> comercios) {
+    final clean = <String>[];
+    for (final c in comercios) {
+      final t = c.trim();
+      if (t.isNotEmpty && !clean.contains(t)) {
+        clean.add(t);
+      }
+    }
+    if (clean.isEmpty) return 'Tus pagos fijos';
+    if (clean.length == 1) return clean.first;
+    if (clean.length == 2) return '${clean[0]} y ${clean[1]}';
+    return '${clean[0]}, ${clean[1]} y ${clean.length - 2} más';
+  }
+
+  /// Construye la lista consolidada de avisos (1 aviso por mañana de disparo a las
+  /// 9:00 AM hora local) agrupando cuando varios compromisos caen el mismo día.
+  static List<({int id, DateTime when, String title, String body})>
+      buildGroupedCommitmentAlerts({
+    required List<GastoFijoModel> plantillas,
+    required List<GastoFijoOcurrenciaModel> ocurrencias,
+    required DateTime now,
+  }) {
+    final Map<String, List<({GastoFijoModel plantilla, bool isDayBefore, DateTime when})>>
+        byDay = {};
+
+    for (final plantilla in plantillas) {
+      final nextDateIso = RecurrenceEngine.proximaOcurrenciaParaRecordatorio(
+        plantilla,
+        ocurrencias,
+        now,
+      );
+      if (nextDateIso == null) continue;
+      final dueDate = RecurrenceEngine.parseIsoDate(nextDateIso);
+      if (dueDate == null) continue;
+
+      if (plantilla.frecuencia == FrecuenciaCompromiso.mensual) {
+        final dayBefore = dueDate.subtract(const Duration(days: 1));
+        final whenPrev = DateTime(dayBefore.year, dayBefore.month, dayBefore.day, 9, 0);
+        if (whenPrev.isAfter(now)) {
+          final keyPrev = RecurrenceEngine.toIsoDate(dayBefore);
+          (byDay[keyPrev] ??= []).add((
+            plantilla: plantilla,
+            isDayBefore: true,
+            when: whenPrev,
+          ));
+        }
+      }
+
+      final whenSame = DateTime(dueDate.year, dueDate.month, dueDate.day, 9, 0);
+      if (whenSame.isAfter(now)) {
+        final keySame = RecurrenceEngine.toIsoDate(dueDate);
+        (byDay[keySame] ??= []).add((
+          plantilla: plantilla,
+          isDayBefore: false,
+          when: whenSame,
+        ));
+      }
+    }
+
+    final sortedDays = byDay.keys.toList()..sort();
+    final List<({int id, DateTime when, String title, String body})> result = [];
+
+    for (final dayIso in sortedDays) {
+      final entries = byDay[dayIso]!;
+      final when = entries.first.when;
+      final id = buildDailyCommitmentNotificationId(dayIso);
+
+      if (entries.length == 1) {
+        final single = entries.first;
+        final p = single.plantilla;
+        final amountText = CurrencyFormatter.formatAmount(
+          p.montoEstimadoDisplay,
+          p.moneda,
+        );
+        final title = single.isDayBefore
+            ? 'Mañana vence ${p.comercio}'
+            : 'Hoy toca ${p.comercio}';
+        final body = single.isDayBefore
+            ? 'Monto estimado: $amountText · Toca para revisar tus compromisos.'
+            : 'Monto estimado: $amountText · Abre Rinde Más para registrarlo.';
+        result.add((id: id, when: when, title: title, body: body));
+        continue;
+      }
+
+      final todayEntries = entries.where((e) => !e.isDayBefore).toList();
+      final tomorrowEntries = entries.where((e) => e.isDayBefore).toList();
+      final orderedNames = [
+        ...todayEntries.map((e) => e.plantilla.comercio),
+        ...tomorrowEntries.map((e) => e.plantilla.comercio),
+      ];
+      final namesText = _resumirNombresCompromisos(orderedNames);
+      final totalCount = entries.length;
+
+      final String title;
+      final String body;
+      if (tomorrowEntries.isEmpty) {
+        title = 'Tienes $totalCount pagos pendientes para hoy';
+        body = '$namesText pendientes por registrar · Abre Rinde Más para revisarlos.';
+      } else if (todayEntries.isEmpty) {
+        title = 'Mañana vencen $totalCount pagos pendientes';
+        body = '$namesText · Toca para revisar tus compromisos.';
+      } else {
+        final hoyLabel = todayEntries.length == 1
+            ? '1 para hoy'
+            : '${todayEntries.length} para hoy';
+        final mananaLabel = tomorrowEntries.length == 1
+            ? '1 para mañana'
+            : '${tomorrowEntries.length} para mañana';
+        title = 'Tienes $totalCount pagos pendientes por atender';
+        body = '$hoyLabel y $mananaLabel ($namesText) · Toca para revisarlos.';
+      }
+
+      result.add((id: id, when: when, title: title, body: body));
+    }
+
+    return result;
+  }
+
   /// Programa únicamente la **próxima ocurrencia** de cada gasto fijo activo con
-  /// recordatorio habilitado.
+  /// recordatorio habilitado, consolidando en 1 notificación por mañana cuando
+  /// coinciden varios pendientes el mismo día.
   /// - Mensuales: 24 h antes a las 9:00 AM + mismo día a las 9:00 AM.
   /// - Semanales: solo el mismo día a las 9:00 AM.
   /// - Fix TZ obligatorio: construye `DateTime(y, m, d, 9, 0)` en hora local del
@@ -912,63 +1043,29 @@ class NotificationService {
       iOS: darwinDetails,
     );
 
-    for (final plantilla in plantillas) {
-      final nextDateIso = RecurrenceEngine.proximaOcurrenciaParaRecordatorio(
-        plantilla,
-        ocurrencias,
-        now,
-      );
-      if (nextDateIso == null) continue;
-      final dueDate = RecurrenceEngine.parseIsoDate(nextDateIso);
-      if (dueDate == null) continue;
+    final groupedAlerts = buildGroupedCommitmentAlerts(
+      plantillas: plantillas,
+      ocurrencias: ocurrencias,
+      now: now,
+    );
 
-      final amountText = CurrencyFormatter.formatAmount(
-        plantilla.montoEstimadoDisplay,
-        plantilla.moneda,
-      );
-
-      final List<({DateTime when, bool isDayBefore, String title, String body})> alerts = [];
-
-      if (plantilla.frecuencia == FrecuenciaCompromiso.mensual) {
-        final dayBefore = dueDate.subtract(const Duration(days: 1));
-        alerts.add((
-          when: DateTime(dayBefore.year, dayBefore.month, dayBefore.day, 9, 0),
-          isDayBefore: true,
-          title: 'Mañana vence ${plantilla.comercio}',
-          body: 'Monto estimado: $amountText · Toca para revisar tus compromisos.',
-        ));
-      }
-
-      alerts.add((
-        when: DateTime(dueDate.year, dueDate.month, dueDate.day, 9, 0),
-        isDayBefore: false,
-        title: 'Hoy toca ${plantilla.comercio}',
-        body: 'Monto estimado: $amountText · Abre Rinde Más para registrarlo.',
-      ));
-
-      for (final alert in alerts) {
-        if (!alert.when.isAfter(now)) continue; // Nunca programar en el pasado
-        final id = buildCommitmentNotificationId(
-          plantilla.uuid,
-          isDayBefore: alert.isDayBefore,
+    for (final alert in groupedAlerts) {
+      try {
+        final scheduledTz = tz.TZDateTime.from(alert.when, tz.local);
+        await _notificationsPlugin.zonedSchedule(
+          alert.id,
+          alert.title,
+          alert.body,
+          scheduledTz,
+          notificationDetails,
+          payload: AppConstants.payloadCommitments,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
         );
-        try {
-          final scheduledTz = tz.TZDateTime.from(alert.when, tz.local);
-          await _notificationsPlugin.zonedSchedule(
-            id,
-            alert.title,
-            alert.body,
-            scheduledTz,
-            notificationDetails,
-            payload: AppConstants.payloadCommitments,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
-          );
-          scheduledIds.add(id.toString());
-        } catch (e) {
-          debugPrint('NotificationService: Error programando recordatorio ${plantilla.uuid}: $e');
-        }
+        scheduledIds.add(alert.id.toString());
+      } catch (e) {
+        debugPrint('NotificationService: Error programando recordatorio ${alert.id}: $e');
       }
     }
 

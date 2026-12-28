@@ -23,7 +23,6 @@ import 'expense_history_screen.dart';
 import 'analysis_screen.dart';
 import 'more_screen.dart';
 import 'chat_screen.dart';
-import 'commitments_screen.dart';
 import 'review_expense_screen.dart'; // Para agregar manual
 import '../../data/models/item_gasto_model.dart';
 import '../../providers/settings_provider.dart';
@@ -383,12 +382,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         } else {
           NotificationService.instance.clearPayload();
         }
-        if (mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
-          );
-        }
+        _abrirCompromisos();
       } else {
         // Otros payloads (ej. broadcast_opened)
         if (action != null) {
@@ -423,6 +417,33 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       Provider.of<SettingsProvider>(context, listen: false)
           .refrescarTasasSiDesactualizadas(),
     );
+  }
+
+  void _abrirCompromisos({int? fromIndex}) {
+    if (!mounted) return;
+    final VoidCallback? onBackOverride = (fromIndex != null && fromIndex != 3)
+        ? () {
+            if (!mounted) return;
+            setState(() {
+              _currentIndex = fromIndex;
+            });
+          }
+        : null;
+    setState(() {
+      _showingChat = false;
+      _currentIndex = 3;
+    });
+    final moreState = _moreScreenKey.currentState;
+    if (moreState != null) {
+      moreState.onTabVisible();
+      moreState.openCommitments(onBackOverride: onBackOverride);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _moreScreenKey.currentState?.onTabVisible();
+        _moreScreenKey.currentState?.openCommitments(onBackOverride: onBackOverride);
+      });
+    }
   }
 
   @override
@@ -469,6 +490,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       onNavigateToAnalysis: () => _onTabTapped(2),
       onNavigateToChat: () => _openChat(fromIndex: 0),
       onNavigateToSearch: _openSearchFromAnywhere,
+      onNavigateToCommitments: () => _abrirCompromisos(fromIndex: 0),
       onAddExpense: () => _showAddMenu(context),
       onQuickPhotoExpense: () => _onQuickPhotoExpense(context),
       onQuickVoiceExpense: () => _onQuickVoiceExpense(context),
@@ -477,10 +499,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     ExpenseHistoryScreen(
       key: _expenseHistoryKey,
       onNavigateToChat: () => _openChat(fromIndex: 1),
+      onNavigateToCommitments: () => _abrirCompromisos(fromIndex: 1),
     ),
     AnalysisScreen(
       onNavigateToSearch: _openSearchFromAnywhere,
       onNavigateToChat: () => _openChat(fromIndex: 2),
+      onNavigateToCommitments: () => _abrirCompromisos(fromIndex: 2),
     ),
     MoreScreen(
       key: _moreScreenKey,
@@ -496,6 +520,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _showingChat = false;
     }
     if (index != 3 && _currentIndex == 3) {
+      _moreScreenKey.currentState?.returnToHub();
+    } else if (index == 3 &&
+        _currentIndex == 3 &&
+        (_moreScreenKey.currentState?.isSubViewOpen ?? false)) {
       _moreScreenKey.currentState?.returnToHub();
     }
     setState(() {
@@ -930,7 +958,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           return;
         }
         if (_currentIndex == 3 && (_moreScreenKey.currentState?.isSubViewOpen ?? false)) {
-          _moreScreenKey.currentState?.returnToHub();
+          _moreScreenKey.currentState?.handleSubViewBack();
           return;
         }
         if (_currentIndex != 0) {

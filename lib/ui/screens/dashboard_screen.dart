@@ -41,6 +41,7 @@ class DashboardScreen extends StatefulWidget {
   final VoidCallback? onNavigateToAnalysis;
   final VoidCallback? onNavigateToChat;
   final VoidCallback? onNavigateToSearch;
+  final VoidCallback? onNavigateToCommitments;
   final VoidCallback? onAddExpense;
   final VoidCallback? onQuickPhotoExpense;
   final VoidCallback? onQuickVoiceExpense;
@@ -56,6 +57,7 @@ class DashboardScreen extends StatefulWidget {
     this.onNavigateToAnalysis,
     this.onNavigateToChat,
     this.onNavigateToSearch,
+    this.onNavigateToCommitments,
     this.onAddExpense,
     this.onQuickPhotoExpense,
     this.onQuickVoiceExpense,
@@ -388,6 +390,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _openCommitmentsScreen() {
+    if (widget.onNavigateToCommitments != null) {
+      widget.onNavigateToCommitments!();
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -1253,6 +1259,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
               final fixedUuids = commitmentsProvider?.fixedExpenseUuids ?? const <String>{};
               cards.addAll(displayedGastos.map<Widget>((gasto) {
+                final bool isFixed = fixedUuids.contains(gasto.uuid);
                 return ExpenseCard(
                   key: ValueKey(gasto.id ?? gasto.comercio),
                   gasto: gasto,
@@ -1261,13 +1268,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   tasaEur: settings.tasaCambioVesEur,
                   tasaUsdt: settings.tasaCambioVesUsdt,
                   hideAmounts: settings.modoPrivacidad,
-                  isFixedExpense: fixedUuids.contains(gasto.uuid),
+                  isFixedExpense: isFixed,
                   onEdit: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => ReviewExpenseScreen(
                           existingGasto: gasto,
+                          hideItemsSection: isFixed && gasto.items.isEmpty,
                         ),
                       ),
                     );
@@ -1278,6 +1286,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       MaterialPageRoute(
                         builder: (context) => ReviewExpenseScreen(
                           templateGasto: gasto,
+                          hideItemsSection: isFixed && gasto.items.isEmpty,
                         ),
                       ),
                     );

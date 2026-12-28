@@ -5,6 +5,7 @@ import 'package:gastoscan_ai/core/constants/app_constants.dart';
 import 'package:gastoscan_ai/data/models/gasto_model.dart';
 import 'package:gastoscan_ai/domain/commitments/commitment_models.dart';
 import 'package:gastoscan_ai/domain/monetary/metodo_liquidacion.dart';
+import 'package:gastoscan_ai/services/notification_service.dart';
 import 'package:gastoscan_ai/ui/widgets/commitment_template_sheet.dart';
 import 'package:gastoscan_ai/ui/widgets/commitment_urgent_banner.dart';
 import 'package:gastoscan_ai/ui/widgets/expense_card.dart';
@@ -152,7 +153,118 @@ void main() {
       await tester.pump();
       expect(tapped, isTrue);
     });
+
+    testWidgets('agrupa varios pagos urgentes e informa otros pendientes del mes', (tester) async {
+      const u1 = CompromisoPendiente(
+        clave: 'tpl_1_2027-01-05',
+        origen: OrigenCompromiso.gastoFijo,
+        plantillaUuid: 'tpl_1',
+        comercio: 'Internet Fibex',
+        categoria: 'Servicios',
+        montoCentavos: 3500,
+        moneda: 'USD',
+        metodoLiquidacion: MetodoLiquidacion.bsBcv,
+        fechaProgramada: '2027-01-05',
+        esVencido: false,
+        diasRestantes: 0,
+        permiteOmitir: true,
+        subtituloOrigen: 'Mensual · Día 5',
+        frecuencia: FrecuenciaCompromiso.mensual,
+        montoUsd: 35.0,
+        montoVes: 1813.0,
+        montoUsdt: 28.0,
+        montoEur: 33.33,
+      );
+      const u2 = CompromisoPendiente(
+        clave: 'tpl_2_2027-01-05',
+        origen: OrigenCompromiso.gastoFijo,
+        plantillaUuid: 'tpl_2',
+        comercio: 'Condominio',
+        categoria: 'Hogar',
+        montoCentavos: 2500,
+        moneda: 'USD',
+        metodoLiquidacion: MetodoLiquidacion.bsBcv,
+        fechaProgramada: '2027-01-05',
+        esVencido: false,
+        diasRestantes: 0,
+        permiteOmitir: true,
+        subtituloOrigen: 'Mensual · Día 5',
+        frecuencia: FrecuenciaCompromiso.mensual,
+        montoUsd: 25.0,
+        montoVes: 1295.0,
+        montoUsdt: 20.0,
+        montoEur: 23.80,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CommitmentUrgentBanner(
+              resumen: const ResumenCompromisosMes(
+                anio: 2027,
+                mes: 1,
+                esMesActual: true,
+                esMesPasado: false,
+                pendientes: [u1, u2],
+                urgentes: [u1, u2],
+                totalPendienteUsd: 60.0,
+              ),
+              monedaLente: 'USD',
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Tienes 2 pagos pendientes para hoy'), findsOneWidget);
+      expect(find.textContaining('Internet Fibex y Condominio'), findsOneWidget);
+    });
   });
+
+  group('NotificationService.buildGroupedCommitmentAlerts', () {
+    test('consolida varios compromisos de la misma manana en una sola notificacion', () {
+      const p1 = GastoFijoModel(
+        uuid: 'tpl_a',
+        comercio: 'Internet Fibex',
+        categoria: 'Servicios',
+        moneda: 'USD',
+        metodoLiquidacion: MetodoLiquidacion.bsBcv,
+        montoEstimado: 3500,
+        frecuencia: FrecuenciaCompromiso.mensual,
+        diaMes: 10,
+        fechaInicio: '2027-01-01',
+        vigenteDesde: '2027-01-01',
+        creadoEn: '2027-01-01T00:00:00.000Z',
+        actualizadoEn: '2027-01-01T00:00:00.000Z',
+      );
+      const p2 = GastoFijoModel(
+        uuid: 'tpl_b',
+        comercio: 'Condominio',
+        categoria: 'Hogar',
+        moneda: 'USD',
+        metodoLiquidacion: MetodoLiquidacion.bsBcv,
+        montoEstimado: 2500,
+        frecuencia: FrecuenciaCompromiso.mensual,
+        diaMes: 10,
+        fechaInicio: '2027-01-01',
+        vigenteDesde: '2027-01-01',
+        creadoEn: '2027-01-01T00:00:00.000Z',
+        actualizadoEn: '2027-01-01T00:00:00.000Z',
+      );
+
+      final alerts = NotificationService.buildGroupedCommitmentAlerts(
+        plantillas: const [p1, p2],
+        ocurrencias: const [],
+        now: DateTime(2027, 1, 8, 10, 0),
+      );
+
+      // 2027-01-09 09:00 (aviso 24h antes agrupado) + 2027-01-10 09:00 (mismo día agrupado)
+      expect(alerts.length, 2);
+      expect(alerts[0].title, 'Mañana vencen 2 pagos pendientes');
+      expect(alerts[0].body, contains('Internet Fibex y Condominio'));
+      expect(alerts[1].title, 'Tienes 2 pagos pendientes para hoy');
+      expect(alerts[1].body, contains('Internet Fibex y Condominio'));
+    });
 
   group('CommitmentTemplateSheet.extractFromExpense', () {
     test('detecta gastos VES indexados en orden estricto EUR -> USDT -> USD', () {

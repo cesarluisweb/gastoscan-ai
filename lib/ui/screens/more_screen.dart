@@ -37,7 +37,7 @@ import '../widgets/more/more_tools_grid.dart';
 import '../widgets/currency_lens_dropdown.dart';
 import '../widgets/bcv_legal_disclaimer_card.dart';
 
-enum MoreSubView { hub, shoppingList, chat, receiptGallery, calculator, priceRadar }
+enum MoreSubView { hub, shoppingList, chat, receiptGallery, calculator, priceRadar, commitments }
 
 class MoreScreen extends StatefulWidget {
   final VoidCallback? onNavigateToHome;
@@ -73,6 +73,7 @@ class MoreScreen extends StatefulWidget {
 
 class MoreScreenState extends State<MoreScreen> {
   MoreSubView _currentSubView = MoreSubView.hub;
+  VoidCallback? _customSubViewBack;
   bool get isSubViewOpen => _currentSubView != MoreSubView.hub;
   bool _isLinkingGoogle = false;
   bool _isSharingApp = false;
@@ -379,11 +380,33 @@ class MoreScreenState extends State<MoreScreen> {
 
   void openPriceRadar() {
     setState(() {
+      _customSubViewBack = null;
       _currentSubView = MoreSubView.priceRadar;
     });
   }
 
+  void openCommitments({VoidCallback? onBackOverride}) {
+    setState(() {
+      _customSubViewBack = onBackOverride;
+      _currentSubView = MoreSubView.commitments;
+    });
+  }
+
+  void handleSubViewBack() {
+    final override = _customSubViewBack;
+    _customSubViewBack = null;
+    if (override != null) {
+      setState(() {
+        _currentSubView = MoreSubView.hub;
+      });
+      override();
+      return;
+    }
+    returnToHub();
+  }
+
   void returnToHub() {
+    _customSubViewBack = null;
     setState(() {
       _currentSubView = MoreSubView.hub;
     });
@@ -526,6 +549,19 @@ class MoreScreenState extends State<MoreScreen> {
         showBackButton: true,
         onBack: () => setState(() => _currentSubView = MoreSubView.hub),
       );
+    } else if (_currentSubView == MoreSubView.commitments) {
+      currentWidget = PopScope(
+        key: const ValueKey('more_subview_commitments'),
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (didPop) return;
+          handleSubViewBack();
+        },
+        child: CommitmentsScreen(
+          showBackButton: true,
+          onBack: handleSubViewBack,
+        ),
+      );
     } else {
       currentWidget = KeyedSubtree(
         key: const ValueKey('more_subview_hub'),
@@ -640,12 +676,7 @@ class MoreScreenState extends State<MoreScreen> {
                   },
                   onOpenChat: () => openChat(fromHome: false),
                   onOpenPriceRadar: openPriceRadar,
-                  onOpenCommitments: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
-                    );
-                  },
+                  onOpenCommitments: () => openCommitments(),
                   commitmentsSubtitle: () {
                     CommitmentsProvider? cp;
                     try {

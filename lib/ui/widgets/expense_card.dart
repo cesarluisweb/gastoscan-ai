@@ -362,25 +362,25 @@ class _ExpenseCardState extends State<ExpenseCard> {
                                 key: const Key('expense_card_fixed_badge'),
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryLight,
+                                  color: AppColors.cardLighter,
                                   borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(color: AppColors.primaryDark, width: 0.8),
+                                  border: Border.all(color: AppColors.border, width: 0.8),
                                 ),
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
                                       Icons.event_repeat_rounded,
-                                      size: 11,
-                                      color: AppColors.textPrimary,
+                                      size: 10.5,
+                                      color: AppColors.textSecondary,
                                     ),
-                                    SizedBox(width: 2),
+                                    SizedBox(width: 2.5),
                                     Text(
                                       'Fijo',
                                       style: TextStyle(
                                         fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textSecondary,
                                       ),
                                     ),
                                   ],

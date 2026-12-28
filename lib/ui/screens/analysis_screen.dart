@@ -23,11 +23,13 @@ import '../widgets/purchase_radiography_card.dart';
 class AnalysisScreen extends StatelessWidget {
   final VoidCallback? onNavigateToSearch;
   final VoidCallback? onNavigateToChat;
+  final VoidCallback? onNavigateToCommitments;
 
   const AnalysisScreen({
     Key? key,
     this.onNavigateToSearch,
     this.onNavigateToChat,
+    this.onNavigateToCommitments,
   }) : super(key: key);
 
   double _convertBudgetToLens(
@@ -803,6 +805,10 @@ class AnalysisScreen extends StatelessWidget {
               InkWell(
                 key: const Key('analysis_commitments_line'),
                 onTap: () {
+                  if (onNavigateToCommitments != null) {
+                    onNavigateToCommitments!();
+                    return;
+                  }
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
