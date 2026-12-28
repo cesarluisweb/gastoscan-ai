@@ -1,6 +1,6 @@
 # Respaldo Completo y Restauración (`BACKUP-01`) + Importación CSV (`BACKUP-02`)
 
-> **Estado:** `Pendiente de validación 🧪` (CI verde: **`build 788 · run #783`**, run `51102267573`, SHA `711c15d`).
+> **Estado:** `Completada ✅` (validada por César el 28/12/2026; CI verde: **`build 788 · run #783`**, run `51102267573`, SHA `711c15d`).
 > **Versión:** `1.7.0+5` · **Esquema SQLite:** `v20` (sin migración nueva).
 > **Panel web:** fuera de alcance en v1 (aprobado por César el 21/12/2026).
 

@@ -8,12 +8,12 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
-- **Radar de Precios — Ventana `Todo` y guardarraíl histórico:** `Pendiente de validación 🧪` (28/12/2026; CI verde: APK build `835`, run `52306049756`, SHA `7161af6`). Toggle `[30 d | 60 d | Todo]` en `AppBar`, carga bajo demanda con caché, escalera de 3 pasos (`≤ 30 d` → `≤ 60 d` → `Última referencia`), supresión de variaciones `> 60 d`, `SliverList.builder`, `LEFT JOIN` SQLite y fix de botón Atrás de Android (detalle → tablero). Ver `docs/DOC_RADAR_PRECIOS_VENTANA_TODO.md`.
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
-- **BACKUP-01 (respaldo y restauración `.zip`):** `Pendiente de validación 🧪` (CI verde: `build 784 · run #779`, SHA `19519d9`, `v1.7.0+5`, `docs/DOC_RESPALDO_E_IMPORTACION.md`). Fix `firestore_id` ya integrado (`33c29df`). `BACKUP-02` (CSV/MyMoney Pro) sigue `Pendiente`.
-- **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md`.
+- **BACKUP-02 (importación CSV/MyMoney Pro):** `Pendiente`.
+- **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md` — verificar tamaño DEX de `1.7.0 (848)` en Explorador de App Bundles.
 
 ## Completadas
+- **BACKUP-01 (respaldo `.zip`) y Radar de Precios — Ventana `Todo`:** ✅ Validadas por César y archivadas en `ROADMAP_HISTORICO.md` (28/12/2026; incluidas en release `1.7.0 (848)` / run `#843`). Ver `docs/DOC_RESPALDO_E_IMPORTACION.md` y `docs/DOC_RADAR_PRECIOS_VENTANA_TODO.md`.
 - **FIN-16 (Gastos Fijos y Compromisos — App + Panel Web + Chat IA/Worker + Pulido Web):** ✅ Validada por César y archivada en `ROADMAP_HISTORICO.md` (28/12/2026; APK build `843` `cf71be1`, Web build `74` `4a02c87` HTTP 200, Reglas build `39` / prod `52330294670`, Worker `16d43ff4`, 57/57 tests web y 51/51 Worker OK). Lecciones graduadas a `preview-ui-html/SKILL.md`, `.agents/rules/web.md` y `.agents/rules/privacidad-seguridad.md`. Ver `docs/DOC_PLAN_GASTOS_FIJOS.md`.
 - **Autocompletado inteligente en `Lista de compras` (`ShoppingListScreen`):** ✅ CI verde (28/12/2026; APK build `840`, run `52315101833`, SHA `1e4a235`). Al escribir ≥ 2 letras sugiere hasta 4 artículos del historial completo de compras y comprados previos (insensible a tildes/mayúsculas, excluye pendientes), muestra precio de referencia del Radar (`≤ 60 d`) y agrega directo al tocar; 0 migraciones SQLite.
 - **Pulido UI `Lista de compras` y pestaña `Más`:** ✅ CI verde (28/12/2026; APK build `833` SHA `f93e529` y build `838` run `52310100236` SHA `a10fdb7`). Botón `+` cuadrado `48×48` amarillo con cruz negra en `ShoppingListScreen`, título `Tasas de Cambio` sin ícono, `Recomienda Rinde Más` en tarjeta independiente, cajas de ícono `28×28` en filas de `Más` y `34×34` con altura uniforme (`minHeight: 76`) en las hojas `Preferencias y datos`, `Soporte y comunidad` y `Sobre Rinde Más`.

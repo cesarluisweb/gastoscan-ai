@@ -25,9 +25,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 ## Tareas en Validación Activa por César (`Pendiente de validación 🧪`)
 
-| Código | Iniciativa | Build / SHA en CI verde | Guía de pruebas |
-| :--- | :--- | :--- | :--- |
-| `BACKUP-01` | Exportación e importación completa con comprobantes (`.zip`) | APK `784` (`19519d9` + fixes `33c29df`, `38a5763`) | [`DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md) |
+*Sin tareas pendientes de validación en dispositivo en este momento.*
 
 ---
 
@@ -76,10 +74,10 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 - `FIN-16` **Gastos Fijos / Recurrentes (`Mensual` y `Semanal`):** `Completada ✅` *(Validada por César el 28/12/2026; movida a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md) — APK build `843` `cf71be1`, Web build `74` `4a02c87`, Reglas build `39` / prod `52330294670`, Worker `16d43ff4`)*. Ver [`docs/DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md).
 
 ### Bloque E: Inteligencia de Precios y Antiinflación
-- *`RADAR-01`, `RADAR-02` y `RADAR-03` completadas y movidas a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md).*
+- *`RADAR-01`, `RADAR-02`, `RADAR-03` y Ventana `Todo` completadas y movidas a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md).*
 
 ### Bloque F: Respaldo y Soberanía de Datos (Local-First Backup)
-- `BACKUP-01` **Exportación e Importación Completa con Comprobantes (.zip):** `Pendiente de validación 🧪` *(CI verde: `build 784 · run #779`, run `50976098020`, SHA `19519d9`, `v1.7.0+5`, SQLite `v20` + fixes `33c29df` y `38a5763`)*. Empaquetado JSON versionado con streaming en Isolate, SHA-256, fotos `recibo_*.jpg`, pausa de `SyncCoordinator` y fusión idempotente con hábitos; panel web fuera de alcance en v1. Ver [`docs/DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md).
+- `BACKUP-01` **Exportación e Importación Completa con Comprobantes (.zip):** `Completada ✅` *(Validada por César el 28/12/2026; movida a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md) — CI verde `build 788 · run #783`, `v1.7.0+5`, SQLite `v20`, incluida en release `1.7.0 (848)`)* Ver [`docs/DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md).
 - `BACKUP-02` **Importación Masiva y Migración desde Otras Apps (MyMoney Pro / CSV / Excel):** `Pendiente` Plantilla oficial, detector de MyMoney Pro, cálculo histórico de tasas BCV desde 2023 y vista previa por lotes.
 - `BACKUP-03` **Respaldo Opcional de Comprobantes en Google Drive del Usuario (`drive.appdata`):** `Pendiente` *(Prioridad baja)* Sincronización opcional de fotos comprimidas (`gasto.uuid`) en la carpeta privada `appDataFolder` del Google Drive del propio usuario (costo \$0 de almacenamiento para Rinde Más), con cola offline, reintentos y manejo de cuota llena/revocación. Requiere verificación OAuth en Google Cloud, actualización de `privacidad.astro` y declaración en Google Play Console → Seguridad de datos.
 

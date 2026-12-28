@@ -257,7 +257,7 @@ AlertDialog(
     - Usar caja cuadrada con esquinas redondeadas sobre fondo `AppColors.primaryLight` (`#FEF08A`, o al 65 % en filas de `Más`), borde de `1 dp` en `AppColors.primaryDark` (`#FACC15`) e icono de línea fina (*outlined*) en `AppColors.textPrimary` (`#111827`).
     - **Escala según contexto:**
       - `28×28` (radio `8`, icono `16`): filas en tarjetas del hub de `Más` (`Recomienda Rinde Más`, `Preferencias y datos`, `Soporte y comunidad`, `Sobre Rinde Más`), más compactas que las herramientas.
-      - `32×32` (radio `10`, icono `18`): tarjetas compactas de grilla (`MoreToolsGrid`).
+      - `32×32` (radio `10`, icono `18`): tarjetas compactas de grilla (`MoreToolsGrid`) y cabeceras de hojas de herramientas (`VoiceExpenseSheet`).
       - `34×34` (radio `10`, icono `18`): filas dentro de hojas inferiores de configuración (`Preferencias y datos`, `Soporte y comunidad`, `Sobre Rinde Más`), con altura uniforme (`minHeight: 76`) y divisores `Divider(height: 1)`.
       - `40×40` (radio `12`, icono `20`): filas de menú de acción principal (`MainScreen.showAddMenu`).
       - `48×48` (radio `12`, fondo `AppColors.primary`, borde `AppColors.primaryDark`, icono `Icons.add_rounded` de `24` en `AppColors.textPrimary`): botón `+` junto a campos de texto (ej. `ShoppingListScreen`). Prohibido `Icons.add_circle` (cruz blanca sobre amarillo).
@@ -272,6 +272,10 @@ AlertDialog(
     - **Sugerencias Iniciales Verticales (3 opciones):** Ubicar dentro del flujo desplazable debajo del saludo inicial (`ChatProvider.initialGreeting`) como tarjetas de ancho completo (`Material` + `InkWell`, fondo `AppColors.surface`, borde `AppColors.border`, radio `12 dp`, caja de icono `32×32` según §4.10 y flecha derecha `AppColors.textMuted`). Mostrarlas **solo** en estado inicial (sin mensajes del usuario, sin profundización activa y con teclado cerrado); desaparecen al iniciar la conversación y reaparecen al reiniciar. Prohibido fijar barras horizontales permanentes sobre el compositor.
     - **Botón Circular Dinámico Estilo WhatsApp (`ChatScreen`):** Campo de entrada en cápsula (`BorderRadius.circular(22)`, fondo `AppColors.cardLighter`, borde activo `AppColors.primaryDark`) junto a un único botón circular `44×44 dp` con `AnimatedSwitcher` y 4 estados: vacío (`AppColors.primaryDark` + `Icons.mic_none` negro), grabando (`AppColors.error` + `Icons.stop_rounded` blanco + banner compacto con `Cancelar`, conservando el texto al detener para revisión), con texto (`AppColors.primaryDark` + `Icons.send` negro) y cargando (`AppColors.cardLighter` + icono `AppColors.textMuted` deshabilitado).
     - **Reconstrucción Eficiente del Borrador:** Actualizar `_hasDraftText` solo al cruzar vacío ↔ no vacío (sin `setState` por tecla) e inicializarlo antes de restaurar `_textCtrl.value` en `didChangeDependencies`.
+13. **Indicador Unificado de Dictado por Voz (`ChatScreen` y `VoiceExpenseSheet`):**
+    - **Prohibido usar ondas de audio dependientes de `onSoundLevelChange`:** En varios dispositivos Android con Google Speech Services el nivel no varía con fluidez y las barras se congelan.
+    - **Indicador estándar:** Usar un puntito rojo pulsante (`8×8 dp`, `AppColors.error`, `ScaleTransition` `0.78 ↔ 1.18`, `850 ms`, `Curves.easeInOut`) cuando el micrófono escucha, y punto gris estático (`AppColors.textMuted`) en pausa.
+    - **Campo y pista editable:** Iluminar el borde del campo en `AppColors.primaryDark` (`1.5 dp`) mientras escucha o tiene foco, y mantener siempre visible la pista `· texto editable` en la fila superior de `VoiceExpenseSheet` (junto a `Limpiar` cuando hay texto) con pausa/reanudación al pulgar en la fila inferior.
 
 ---
 

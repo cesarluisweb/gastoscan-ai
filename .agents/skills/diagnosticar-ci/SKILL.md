@@ -67,7 +67,9 @@ Al finalizar la ejecución, si se detecta un fallo, `wait_ci.ps1` extrae automá
 - Si `GITHUB_TOKEN` está configurado en el entorno, lo descarga vía API REST y lo extrae con `Expand-Archive`.
 - Si no hay credenciales, informa el nombre del artefacto y el enlace directo al run en GitHub para su inspección manual.
 
-### Filtrado Rápido de `test_results.txt` (cuando la cola de 40 líneas solo muestra `info •` o tests en verde):
+### Filtrado Rápido de `test_results.txt` (cuando la cola de 40 líneas solo muestra `info •`, stack traces no fatales o tests en verde):
+> **Atención (falsos culpables en la cola de 40 líneas):** Varios tests que pasan en verde (`✅`) imprimen stack traces no fatales (ej. `databaseFactory not initialized` en `_loadRadarReferences` o `MissingPluginException` en `FeatureDiscoveryService`). Nunca asumas que el último stack trace de la cola de `wait_ci.ps1` es el test fallido ni reportes un fallo como "ajeno" sin filtrar antes por `::group::❌` en `test_results.txt`.
+
 Hacer **una única descarga** del artefacto `test-results` (leyendo `GITHUB_TOKEN` de sesión o ámbito `User`, sin imprimir el token) y borrar los archivos temporales al final:
 
 ```powershell
@@ -80,8 +82,9 @@ Invoke-WebRequest -Uri $art.archive_download_url -Headers $h -OutFile $zip
 Expand-Archive -Path $zip -DestinationPath $dir -Force
 # Paso #11 (analyze):
 Get-Content "$dir/test_results.txt" -Encoding UTF8 | Select-String -Pattern '^\s*(error|warning)\s*•'
-# Paso #12 (unit tests):
-Get-Content "$dir/test_results.txt" -Encoding UTF8 | Select-String -Pattern '❌|\[E\]|FAILED'
+# Paso #12 (unit tests): localizar el grupo realmente fallido con contexto
+$lines = Get-Content "$dir/test_results.txt" -Encoding UTF8
+$lines | Select-String -Pattern '::group::❌|\[E\]|FAILED' -Context 0,25
 Remove-Item $zip,$dir -Recurse -Force -ErrorAction SilentlyContinue
 ```
 

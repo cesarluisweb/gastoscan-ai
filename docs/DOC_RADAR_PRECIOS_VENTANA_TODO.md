@@ -1,6 +1,6 @@
 # Radar de Precios — Ventana `Todo` y Guardarraíl de Referencia Histórica
 
-- **Estado:** `Pendiente de validación 🧪` (28/12/2026; CI verde: APK build `835`, run `52306049756`, SHA `7161af6` — incluye fix de botón Atrás de Android desde el detalle hacia el tablero del Radar)
+- **Estado:** `Completada ✅` (validada por César el 28/12/2026; CI verde: APK build `835`, run `52306049756`, SHA `7161af6` — incluye fix de botón Atrás de Android desde el detalle hacia el tablero del Radar)
 - **Alcance:** App Flutter (`PriceRadarEngine`, `PriceRadarModels`, `DatabaseHelper`, `PriceRadarScreen`). Sin cambios de esquema SQLite ni en consumidores de 60 días (`PriceRadarHighlightsCard`, `ShoppingListScreen`).
 
 ## 1. Resumen del cambio
