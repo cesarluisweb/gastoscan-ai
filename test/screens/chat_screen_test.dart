@@ -324,10 +324,12 @@ void main() {
         ).first,
       );
       expect(primaryMaterialIdle.color, AppColors.primary);
-      final inputHeightIdle = tester.getSize(find.byKey(const Key('chat_input_textfield'))).height;
-      final buttonHeightIdle = tester.getSize(find.byKey(const Key('chat_dynamic_action_button'))).height;
-      expect(inputHeightIdle, closeTo(buttonHeightIdle, 1.0));
-      expect(inputHeightIdle, greaterThanOrEqualTo(44.0));
+      final inputRectIdle = tester.getRect(find.byKey(const Key('chat_input_textfield')));
+      final buttonRectIdle = tester.getRect(find.byKey(const Key('chat_dynamic_action_button')));
+      expect(inputRectIdle.height, closeTo(buttonRectIdle.height, 0.5));
+      expect(inputRectIdle.top, closeTo(buttonRectIdle.top, 0.5));
+      expect(inputRectIdle.bottom, closeTo(buttonRectIdle.bottom, 0.5));
+      expect(inputRectIdle.height, greaterThanOrEqualTo(44.0));
 
       // Al enfocar y escribir texto: aparece Seguir dictando + Enviar + limpiar sin cerrar teclado
       final inputFinder = find.byKey(const Key('chat_input_textfield'));
@@ -362,13 +364,21 @@ void main() {
       expect(find.byIcon(Icons.send), findsNothing);
       expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
 
-      // Al iniciar dictado: indicador rojo discreto, caja neutra sin fondo rojo, boton Pausar y Enviar deshabilitado
+      // Al iniciar dictado: indicador rojo pulsante discreto, caja neutra sin fondo rojo, boton Pausar y Enviar deshabilitado
       await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.byTooltip('Pausar micrófono'), findsOneWidget);
       expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
       expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('chat_listening_indicator')),
+          matching: find.byType(ScaleTransition),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('chat_voice_toggle_button')), findsOneWidget);
       expect(find.byIcon(Icons.send), findsOneWidget);
 
@@ -380,7 +390,8 @@ void main() {
       );
       expect(disabledSendInkWell.onTap, isNull);
       await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(fakeGeminiService.lastUserMessage, isNull);
       expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
 
@@ -407,9 +418,11 @@ void main() {
 
       // 1. Iniciar dictado y emitir primera frase
       await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       fakeSpeech.emitResult('Gaste 15 dolares en Farmatodo', finalResult: true);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       final inputFinder = find.byKey(const Key('chat_input_textfield'));
       expect(tester.widget<TextField>(inputFinder).controller!.text, 'Gaste 15 dolares en Farmatodo');
@@ -427,12 +440,14 @@ void main() {
 
       // 3. Reanudar dictado, emitir segunda frase y pausar manualmente con texto
       await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(fakeSpeech.listenCallCount, 2);
       expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
       fakeSpeech.emitResult('y 8 dolares en panaderia', finalResult: false);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(
         tester.widget<TextField>(inputFinder).controller!.text,
         'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia',
@@ -451,11 +466,13 @@ void main() {
 
       // 4. Reanudar de nuevo, recibir error de timeout y verificar que conserva el segmento parcial
       await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(fakeSpeech.listenCallCount, 3);
 
       fakeSpeech.emitResult('con pago movil', finalResult: false);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       fakeSpeech.emitError('error_speech_timeout');
       await tester.pumpAndSettle();
 
@@ -468,11 +485,13 @@ void main() {
 
       // 5. Reanudar una vez mas, agregar cierre y enviar directamente mientras sigue escuchando
       await tester.tap(find.byKey(const Key('chat_voice_toggle_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(fakeSpeech.listenCallCount, 4);
 
       fakeSpeech.emitResult('ayer', finalResult: true);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(
         tester.widget<TextField>(inputFinder).controller!.text,
         'Gaste 15 dolares en Farmatodo y 8 dolares en panaderia con pago movil ayer',
@@ -537,7 +556,8 @@ void main() {
       expect(micButtonFinder, findsOneWidget);
 
       await tester.tap(micButtonFinder);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
       expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
@@ -558,7 +578,8 @@ void main() {
 
       final micButtonFinder = find.byTooltip('Hablar por micrófono');
       await tester.tap(micButtonFinder);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 

@@ -2200,8 +2200,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       padding: EdgeInsets.only(
         left: 12,
         right: 12,
-        top: 8,
-        bottom: isKeyboardOpen ? 8 : 12,
+        top: 12,
+        bottom: isKeyboardOpen ? 10 : 22,
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -2218,6 +2218,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               focusNode: _focusNode,
               minLines: 1,
               maxLines: 5,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.35,
+                color: AppColors.textPrimary,
+              ),
               textAlignVertical: TextAlignVertical.center,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
@@ -2243,6 +2248,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 hintStyle: const TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 14,
+                  height: 1.35,
                 ),
                 filled: true,
                 fillColor: AppColors.cardLighter,
@@ -2250,24 +2256,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 contentPadding: EdgeInsets.only(
                   left: _isListening ? 4 : 14,
                   right: showInlineClear ? 4 : 14,
-                  top: 10,
-                  bottom: 10,
+                  top: 12,
+                  bottom: 12,
                 ),
                 prefixIcon: _isListening
-                    ? Padding(
-                        key: const Key('chat_listening_indicator'),
-                        padding: const EdgeInsets.only(left: 12, right: 6),
+                    ? const Padding(
+                        key: Key('chat_listening_indicator'),
+                        padding: EdgeInsets.only(left: 12, right: 6),
                         child: Center(
                           widthFactor: 1,
                           heightFactor: 1,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.error,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
+                          child: _PulsingRecordingDot(),
                         ),
                       )
                     : null,
@@ -2390,6 +2389,52 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PulsingRecordingDot extends StatefulWidget {
+  const _PulsingRecordingDot();
+
+  @override
+  State<_PulsingRecordingDot> createState() => _PulsingRecordingDotState();
+}
+
+class _PulsingRecordingDotState extends State<_PulsingRecordingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..repeat(reverse: true);
+    _scale = Tween<double>(begin: 0.78, end: 1.18).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: Container(
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+          color: AppColors.error,
+          shape: BoxShape.circle,
+        ),
       ),
     );
   }
