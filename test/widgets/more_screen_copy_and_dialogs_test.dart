@@ -268,6 +268,36 @@ void main() {
     await tester.pumpWidget(createWidgetUnderTest(customUser: user));
     await tester.pumpAndSettle();
 
+    // Tasas de Cambio sin ícono junto al título
+    expect(find.text('Tasas de Cambio'), findsOneWidget);
+    expect(find.byIcon(Icons.currency_exchange), findsNothing);
+
+    // Recomienda Rinde Más en card separada y Preferencias/Soporte/Sobre en card inferior
+    final shareCard = find.byKey(const Key('more_card_share'));
+    final settingsCard = find.byKey(const Key('more_card_settings_group'));
+    expect(shareCard, findsOneWidget);
+    expect(settingsCard, findsOneWidget);
+    expect(
+      find.descendant(of: shareCard, matching: find.byKey(const Key('more_group_share'))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: settingsCard, matching: find.byKey(const Key('more_group_share'))),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: settingsCard, matching: find.byKey(const Key('more_group_preferences'))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: settingsCard, matching: find.byKey(const Key('more_group_support'))),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: settingsCard, matching: find.byKey(const Key('more_group_about'))),
+      findsOneWidget,
+    );
+
     final btnPreferencias = find.byKey(const Key('more_group_preferences'));
     expect(btnPreferencias, findsOneWidget);
     await tester.tap(btnPreferencias);
@@ -278,5 +308,9 @@ void main() {
       find.textContaining('no se sincronizan en la nube'),
       findsOneWidget,
     );
+    expect(find.byIcon(Icons.payments_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.photo_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.archive_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
   });
 }

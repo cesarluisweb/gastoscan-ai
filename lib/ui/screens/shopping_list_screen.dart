@@ -268,9 +268,29 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle, size: 40, color: AppColors.primaryDark),
-                      onPressed: _add,
+                    Tooltip(
+                      message: 'Agregar a la lista',
+                      child: Material(
+                        color: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          side: const BorderSide(color: AppColors.primaryDark, width: 1),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: const Key('shopping_add_item_button'),
+                          onTap: _add,
+                          child: const SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(
+                              Icons.add_rounded,
+                              size: 24,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),

@@ -153,8 +153,15 @@ void main() {
     await tester.pumpWidget(buildTestWidget());
     await tester.pump();
 
+    final addButton = find.byKey(const Key('shopping_add_item_button'));
+    expect(addButton, findsOneWidget);
+    final addIcon = tester.widget<Icon>(
+      find.descendant(of: addButton, matching: find.byIcon(Icons.add_rounded)),
+    );
+    expect(addIcon.color, equals(AppColors.textPrimary));
+
     await tester.enterText(find.byType(TextField), 'Harina Pan');
-    await tester.tap(find.byIcon(Icons.add_circle));
+    await tester.tap(addButton);
     await tester.pump();
 
     expect(find.text('Harina Pan'), findsOneWidget);

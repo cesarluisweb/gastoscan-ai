@@ -1173,19 +1173,47 @@ class MoreScreenState extends State<MoreScreen> {
     }
   }
 
-  Widget _buildMasterSettingsCard(BuildContext context, SettingsProvider settings) {
-    return Material(
-      color: AppColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+  Widget _buildBrandIconBox(
+    IconData icon, {
+    double size = 34,
+    double iconSize = 18,
+    double radius = 10,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: AppColors.primaryDark),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          ListTile(
+      child: Icon(
+        icon,
+        color: AppColors.textPrimary,
+        size: iconSize,
+      ),
+    );
+  }
+
+  Widget _buildMasterSettingsCard(BuildContext context, SettingsProvider settings) {
+    return Column(
+      children: [
+        Material(
+          key: const Key('more_card_share'),
+          color: AppColors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
             key: const Key('more_group_share'),
-            leading: const Icon(Icons.share_outlined, color: AppColors.primaryDark, size: 22),
+            leading: _buildBrandIconBox(
+              Icons.share_outlined,
+              size: 28,
+              iconSize: 16,
+              radius: 8,
+            ),
             title: const Text(
               'Recomienda Rinde Más',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
@@ -1197,80 +1225,108 @@ class MoreScreenState extends State<MoreScreen> {
             trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
             onTap: _compartirAppPorWhatsApp,
           ),
-          const Divider(height: 1, color: AppColors.border),
-          ListTile(
-            key: const Key('more_group_preferences'),
-            leading: const Icon(Icons.tune_outlined, color: AppColors.primaryDark, size: 22),
-            title: const Text(
-              'Preferencias y datos',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
-            ),
-            subtitle: const Text(
-              'Moneda, fotos, exportar, avisos',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
-            onTap: () => _mostrarHojaPreferencias(context, settings),
+        ),
+        const SizedBox(height: 12),
+        Material(
+          key: const Key('more_card_settings_group'),
+          color: AppColors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.border),
           ),
-          const Divider(height: 1, color: AppColors.border),
-          ListTile(
-            key: const Key('more_group_support'),
-            leading: const Icon(Icons.favorite_border, color: AppColors.primaryDark, size: 22),
-            title: const Text(
-              'Soporte y comunidad',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
-            ),
-            subtitle: const Text(
-              'WhatsApp, sitio web, apoyar',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
-            onTap: () => _mostrarHojaSoporte(context),
-          ),
-          const Divider(height: 1, color: AppColors.border),
-          ListTile(
-            key: const Key('more_group_about'),
-            leading: const Icon(Icons.info_outline, color: AppColors.primaryDark, size: 22),
-            title: Row(
-              children: [
-                const Flexible(
-                  child: Text(
-                    'Sobre Rinde Más',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                key: const Key('more_group_preferences'),
+                leading: _buildBrandIconBox(
+                  Icons.tune_outlined,
+                  size: 28,
+                  iconSize: 16,
+                  radius: 8,
                 ),
-                if (_cachedUpdateInfo?.hasUpdate == true) ...[
-                  const SizedBox(width: 8),
-                  Container(
-                    key: const Key('more_update_available_pill'),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppColors.primaryDark),
-                    ),
-                    child: Text(
-                      'Nueva v${_cachedUpdateInfo!.version}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                title: const Text(
+                  'Preferencias y datos',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                ),
+                subtitle: const Text(
+                  'Moneda, fotos, exportar, avisos',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                onTap: () => _mostrarHojaPreferencias(context, settings),
+              ),
+              const Divider(height: 1, color: AppColors.border),
+              ListTile(
+                key: const Key('more_group_support'),
+                leading: _buildBrandIconBox(
+                  Icons.favorite_border,
+                  size: 28,
+                  iconSize: 16,
+                  radius: 8,
+                ),
+                title: const Text(
+                  'Soporte y comunidad',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                ),
+                subtitle: const Text(
+                  'WhatsApp, sitio web, apoyar',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                onTap: () => _mostrarHojaSoporte(context),
+              ),
+              const Divider(height: 1, color: AppColors.border),
+              ListTile(
+                key: const Key('more_group_about'),
+                leading: _buildBrandIconBox(
+                  Icons.info_outline,
+                  size: 28,
+                  iconSize: 16,
+                  radius: 8,
+                ),
+                title: Row(
+                  children: [
+                    const Flexible(
+                      child: Text(
+                        'Sobre Rinde Más',
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                ],
-              ],
-            ),
-            subtitle: const Text(
-              'Google Play, privacidad, términos',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
-            onTap: () => _mostrarHojaSobreApp(context),
+                    if (_cachedUpdateInfo?.hasUpdate == true) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        key: const Key('more_update_available_pill'),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: AppColors.primaryDark),
+                        ),
+                        child: Text(
+                          'Nueva v${_cachedUpdateInfo!.version}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                subtitle: const Text(
+                  'Google Play, privacidad, términos',
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 20),
+                onTap: () => _mostrarHojaSobreApp(context),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1311,120 +1367,146 @@ class MoreScreenState extends State<MoreScreen> {
                         'Preferencias y datos',
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 8),
                       AnimatedBuilder(
                         animation: settings,
                         builder: (animCtx, _) {
                           return Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Row(
-                                children: [
-                                  const Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Moneda de reportes',
-                                          style: TextStyle(
-                                            color: AppColors.textPrimary,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 76),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  child: Row(
+                                    children: [
+                                      _buildBrandIconBox(Icons.payments_outlined),
+                                      const SizedBox(width: 16),
+                                      const Expanded(
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Moneda de reportes',
+                                              style: TextStyle(
+                                                color: AppColors.textPrimary,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            SizedBox(height: 2),
+                                            Text(
+                                              'Moneda predeterminada en Inicio, Gastos y Análisis.',
+                                              style: TextStyle(
+                                                color: AppColors.textSecondary,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                        SizedBox(height: 2),
-                                        Text(
-                                          'Define la moneda predeterminada en Inicio, Gastos y Análisis.',
-                                          style: TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 11,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      CurrencyLensDropdown(
+                                        dropdownKey: const Key('more_currency_lens_dropdown'),
+                                        monedaSeleccionada: settings.monedaPrincipal,
+                                        onMonedaChanged: (newMoneda) {
+                                          settings.setMonedaPrincipal(newMoneda);
+                                        },
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 12),
-                                  CurrencyLensDropdown(
-                                    dropdownKey: const Key('more_currency_lens_dropdown'),
-                                    monedaSeleccionada: settings.monedaPrincipal,
-                                    onMonedaChanged: (newMoneda) {
-                                      settings.setMonedaPrincipal(newMoneda);
-                                    },
-                                  ),
-                                ],
+                                ),
                               ),
-                              const Divider(height: 20, color: AppColors.border),
-                              SwitchListTile(
-                                key: const Key('switch_guardar_fotos_galeria'),
-                                contentPadding: EdgeInsets.zero,
-                                activeThumbColor: AppColors.primaryDark,
-                                title: const Text(
-                                  'Guardar copia en la galería del teléfono',
-                                  style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+                              const Divider(height: 1, color: AppColors.border),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 76),
+                                child: Center(
+                                  child: SwitchListTile(
+                                    key: const Key('switch_guardar_fotos_galeria'),
+                                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                                    secondary: _buildBrandIconBox(Icons.photo_outlined),
+                                    activeThumbColor: AppColors.primaryDark,
+                                    title: const Text(
+                                      'Guardar copia en la galería',
+                                      style: TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    subtitle: const Text(
+                                      'Solo en tu teléfono y galería (no se sincronizan en la nube).',
+                                      style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                                    ),
+                                    value: settings.guardarFotos,
+                                    onChanged: (val) => settings.setGuardarFotos(val),
+                                  ),
                                 ),
-                                subtitle: const Text(
-                                  'Las fotos se guardan solo en este teléfono (no se sincronizan en la nube) y en el álbum "Rinde Más" de tu galería. Quedan en tu equipo aunque elimines tu cuenta.',
-                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-                                ),
-                                value: settings.guardarFotos,
-                                onChanged: (val) => settings.setGuardarFotos(val),
                               ),
                             ],
                           );
                         },
                       ),
-                      const Divider(height: 20, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_backup_restore'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight.withValues(alpha: 0.65),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.primaryDark),
-                          ),
-                          child: const Icon(
-                            Icons.archive_outlined,
-                            color: AppColors.textPrimary,
-                            size: 18,
-                          ),
-                        ),
-                        title: const Text(
-                          'Respaldo y restauración (.zip)',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Guarda o recupera todo con tus comprobantes',
-                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                        ),
-                        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const BackupRestoreScreen(),
+                      const Divider(height: 1, color: AppColors.border),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_backup_restore'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.archive_outlined),
+                            title: const Text(
+                              'Respaldo y restauración (.zip)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
                             ),
-                          );
-                        },
+                            subtitle: const Text(
+                              'Guarda o recupera todo con tus comprobantes',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const BackupRestoreScreen(),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       ),
-                      const Divider(height: 20, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_notifications'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.notifications_outlined, color: AppColors.primaryDark, size: 22),
-                        title: const Text('Notificaciones y avisos', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-                        subtitle: const Text('Tasa diaria, recordatorios de compras y avisos', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _showNotificationSettingsModal(context, settings);
-                        },
+                      const Divider(height: 1, color: AppColors.border),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_notifications'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.notifications_outlined),
+                            title: const Text(
+                              'Notificaciones y avisos',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              'Tasa diaria, recordatorios de compras y avisos',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _showNotificationSettingsModal(context, settings);
+                            },
+                          ),
+                        ),
                       ),
                     ],
                   ),
