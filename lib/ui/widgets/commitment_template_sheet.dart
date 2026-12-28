@@ -548,17 +548,25 @@ class _CommitmentTemplateSheetState extends State<CommitmentTemplateSheet> {
                           ),
                         ),
                         SizedBox(
-                          width: 96,
+                          width: 112,
                           child: DropdownButtonFormField<int>(
                             key: const Key('commitment_dia_mes_dropdown'),
                             initialValue: _diaMes,
+                            isExpanded: true,
                             decoration: InputDecoration(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             items: List.generate(
                               31,
-                              (i) => DropdownMenuItem(value: i + 1, child: Text('Día ${i + 1}')),
+                              (i) => DropdownMenuItem(
+                                value: i + 1,
+                                child: Text(
+                                  'Día ${i + 1}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ),
                             onChanged: (v) {
                               if (v != null) setState(() => _diaMes = v);
