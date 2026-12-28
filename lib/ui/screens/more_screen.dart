@@ -1566,56 +1566,100 @@ class MoreScreenState extends State<MoreScreen> {
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                       ),
                       const SizedBox(height: 8),
-                      ListTile(
-                        key: const Key('more_menu_support_whatsapp'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.chat_outlined, color: AppColors.primaryDark),
-                        title: const Text('Escribir a soporte', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: const Text('Contáctanos directamente por WhatsApp', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _contactarSoporteWhatsApp();
-                        },
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_support_whatsapp'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.chat_outlined),
+                            title: const Text(
+                              'Escribir a soporte',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: const Text(
+                              'Contáctanos directamente por WhatsApp',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _contactarSoporteWhatsApp();
+                            },
+                          ),
+                        ),
                       ),
                       const Divider(height: 1, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_rate_play'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.star_outline_rounded, color: AppColors.primaryDark),
-                        title: const Text('Calificar en Google Play', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: const Text('Cuéntanos cómo te va con Rinde Más', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _abrirGooglePlay();
-                        },
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_rate_play'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.star_outline_rounded),
+                            title: const Text(
+                              'Calificar en Google Play',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: const Text(
+                              'Cuéntanos cómo te va con Rinde Más',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _abrirGooglePlay();
+                            },
+                          ),
+                        ),
                       ),
                       const Divider(height: 1, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_website'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.language_outlined, color: AppColors.primaryDark),
-                        title: const Text('Visitar sitio web', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: const Text('rindemas.cesarluis.com', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _abrirSitioWeb();
-                        },
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_website'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.language_outlined),
+                            title: const Text(
+                              'Visitar sitio web',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: const Text(
+                              'rindemas.cesarluis.com',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _abrirSitioWeb();
+                            },
+                          ),
+                        ),
                       ),
                       const Divider(height: 1, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_donate'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.coffee_outlined, color: AppColors.primaryDark),
-                        title: const Text('Apoyar el proyecto ☕', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: const Text('Haz una donación para mantener Rinde Más gratuito', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _abrirDonaciones();
-                        },
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_donate'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.coffee_outlined),
+                            title: const Text(
+                              'Apoyar el proyecto ☕',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: const Text(
+                              'Haz una donación para mantener Rinde Más gratuito',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _abrirDonaciones();
+                            },
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1670,92 +1714,127 @@ class MoreScreenState extends State<MoreScreen> {
                         style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                       ),
                       const SizedBox(height: 8),
-                      ListTile(
-                        key: const Key('btn_ver_google_play'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.shop_outlined, color: AppColors.primaryDark),
-                        title: Row(
-                          children: [
-                            const Flexible(
-                              child: Text(
-                                'Ver en Google Play',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (_cachedUpdateInfo?.hasUpdate == true) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Text(
-                                  'Actualizar',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('btn_ver_google_play'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.shop_outlined),
+                            title: Row(
+                              children: [
+                                const Flexible(
+                                  child: Text(
+                                    'Ver en Google Play',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ],
+                                if (_cachedUpdateInfo?.hasUpdate == true) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: const Text(
+                                      'Actualizar',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            subtitle: Text(
+                              'Actualizaciones, reseñas · v$_currentAppVersion',
+                              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _abrirGooglePlay();
+                            },
+                          ),
                         ),
-                        subtitle: Text(
-                          'Actualizaciones, reseñas · v$_currentAppVersion',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                        ),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _abrirGooglePlay();
-                        },
                       ),
                       const Divider(height: 1, color: AppColors.border),
-                      ListTile(
-                        key: const Key('btn_comprobar_actualizaciones'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.system_update_outlined, color: AppColors.primaryDark),
-                        title: const Text('Comprobar actualizaciones', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: Text(
-                          _cachedUpdateInfo?.hasUpdate == true
-                              ? 'Versión v${_cachedUpdateInfo!.version} disponible en Google Play'
-                              : 'Verifica si hay una nueva versión disponible',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('btn_comprobar_actualizaciones'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.system_update_outlined),
+                            title: const Text(
+                              'Comprobar actualizaciones',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: Text(
+                              _cachedUpdateInfo?.hasUpdate == true
+                                  ? 'Versión v${_cachedUpdateInfo!.version} disponible en Google Play'
+                                  : 'Verifica si hay una nueva versión disponible',
+                              style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.refresh, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _comprobarActualizacionesManual();
+                            },
+                          ),
                         ),
-                        trailing: const Icon(Icons.refresh, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _comprobarActualizacionesManual();
-                        },
                       ),
                       const Divider(height: 1, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_privacy_policy'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.primaryDark),
-                        title: const Text('Política de privacidad', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: const Text('Cómo protegemos tus datos y facturas', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _abrirUrl(AppConstants.privacidadUrl, 'No se pudo abrir la política de privacidad');
-                        },
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_privacy_policy'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.privacy_tip_outlined),
+                            title: const Text(
+                              'Política de privacidad',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: const Text(
+                              'Cómo protegemos tus datos y facturas',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _abrirUrl(AppConstants.privacidadUrl, 'No se pudo abrir la política de privacidad');
+                            },
+                          ),
+                        ),
                       ),
                       const Divider(height: 1, color: AppColors.border),
-                      ListTile(
-                        key: const Key('more_menu_terms'),
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.description_outlined, color: AppColors.primaryDark),
-                        title: const Text('Términos y condiciones', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        subtitle: const Text('Condiciones de uso de Rinde Más', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _abrirUrl(AppConstants.terminosUrl, 'No se pudo abrir los términos');
-                        },
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: Center(
+                          child: ListTile(
+                            key: const Key('more_menu_terms'),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                            leading: _buildBrandIconBox(Icons.description_outlined),
+                            title: const Text(
+                              'Términos y condiciones',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary),
+                            ),
+                            subtitle: const Text(
+                              'Condiciones de uso de Rinde Más',
+                              style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 16, color: AppColors.textSecondary),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              _abrirUrl(AppConstants.terminosUrl, 'No se pudo abrir los términos');
+                            },
+                          ),
+                        ),
                       ),
                     ],
                   ),

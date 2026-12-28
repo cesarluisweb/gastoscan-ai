@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:gastoscan_ai/core/constants/app_colors.dart';
 import 'package:gastoscan_ai/core/constants/app_constants.dart';
 import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
 import 'package:gastoscan_ai/providers/gasto_provider.dart';
@@ -312,5 +313,37 @@ void main() {
     expect(find.byIcon(Icons.photo_outlined), findsOneWidget);
     expect(find.byIcon(Icons.archive_outlined), findsOneWidget);
     expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
+
+    // Cerrar hoja Preferencias y validar Soporte y comunidad
+    Navigator.of(tester.element(find.byKey(const Key('sheet_surface_preferences')))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('more_group_support')));
+    await tester.pumpAndSettle();
+    for (final iconData in const [
+      Icons.chat_outlined,
+      Icons.star_outline_rounded,
+      Icons.language_outlined,
+      Icons.coffee_outlined,
+    ]) {
+      final icon = tester.widget<Icon>(find.byIcon(iconData));
+      expect(icon.color, equals(AppColors.textPrimary));
+    }
+
+    // Cerrar hoja Soporte y validar Sobre Rinde Más
+    Navigator.of(tester.element(find.byKey(const Key('sheet_surface_support')))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('more_group_about')));
+    await tester.pumpAndSettle();
+    for (final iconData in const [
+      Icons.shop_outlined,
+      Icons.system_update_outlined,
+      Icons.privacy_tip_outlined,
+      Icons.description_outlined,
+    ]) {
+      final icon = tester.widget<Icon>(find.byIcon(iconData));
+      expect(icon.color, equals(AppColors.textPrimary));
+    }
   });
 }
