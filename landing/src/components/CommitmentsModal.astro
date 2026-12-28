@@ -1,0 +1,96 @@
+---
+// Modal puro de Gastos Fijos y Compromisos (FIN-16 / puente FIN-15) para el Panel Web.
+// Sin <script> propio: toda la lógica reside en el coordinador de panel.astro + commitments-engine.js.
+---
+<div
+    id="modal-commitments"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-commitments-title"
+    class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-[90] flex items-center justify-center p-3 sm:p-4"
+    style="z-index: 90;"
+>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+                <h3 id="modal-commitments-title" class="text-base font-extrabold text-slate-900 truncate">
+                    Gastos fijos y compromisos
+                </h3>
+                <p id="modal-commitments-subtitle" class="text-[11px] text-slate-500 truncate">
+                    Pagos recurrentes de este mes
+                </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    id="btn-new-commitment-template"
+                    class="px-3 py-1.5 rounded-xl bg-[#FBF18F] hover:bg-[#FEF08A] border border-[#FACC15] text-slate-900 text-xs font-bold transition-colors cursor-pointer"
+                >
+                    + Nuevo
+                </button>
+                <button
+                    type="button"
+                    id="btn-close-commitments-modal"
+                    aria-label="Cerrar Gastos Fijos"
+                    class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center font-bold cursor-pointer"
+                >
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- Cuerpo scrollable -->
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+            <!-- KPIs del modal -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div id="commitments-kpi-pending-title" class="text-[11px] font-semibold text-slate-500 truncate">
+                        Por pagar este mes
+                    </div>
+                    <div id="commitments-kpi-pending-amount" class="text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
+                        $0,00
+                    </div>
+                    <div id="commitments-kpi-pending-sub" class="text-[11px] text-slate-500">
+                        0 pendientes
+                    </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <div class="text-[11px] font-semibold text-slate-500">
+                        Gestionados
+                    </div>
+                    <div id="commitments-kpi-done-count" class="text-lg font-extrabold text-emerald-700 tabular-nums mt-0.5">
+                        0
+                    </div>
+                    <div id="commitments-kpi-done-sub" class="text-[11px] text-slate-500">
+                        0 registrados · 0 omitidos
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestañas internas -->
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-xs font-bold">
+                <button
+                    type="button"
+                    id="btn-commitments-tab-month"
+                    class="py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition-all cursor-pointer"
+                >
+                    Este mes
+                </button>
+                <button
+                    type="button"
+                    id="btn-commitments-tab-templates"
+                    class="py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition-all cursor-pointer"
+                >
+                    Plantillas
+                </button>
+            </div>
+
+            <!-- Vista 1: Este mes -->
+            <div id="commitments-tab-month-body" class="space-y-3"></div>
+
+            <!-- Vista 2: Plantillas -->
+            <div id="commitments-tab-templates-body" class="hidden space-y-2.5"></div>
+        </div>
+    </div>
+</div>

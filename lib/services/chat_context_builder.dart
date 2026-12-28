@@ -3,6 +3,7 @@ import '../core/utils/date_formatter.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/models/gasto_model.dart';
 import '../data/models/shopping_item_model.dart';
+import '../domain/commitments/commitment_models.dart';
 import '../domain/finance/savings_health_models.dart';
 import 'chat_signal_selector.dart';
 
@@ -614,6 +615,47 @@ class ChatContextBuilder {
     };
   }
 
+  /// Construye el bloque compacto `compromisos_por_venir_mes` para el Asistente IA
+  /// (paridad exacta con `buildCommitmentsAiSummary` en `commitments-engine.js`).
+  static Map<String, dynamic>? buildCommitmentsAiSummary(
+    ResumenCompromisosMes? resumen, {
+    String monedaLente = 'USD',
+  }) {
+    if (resumen == null || !resumen.tienePendientes) return null;
+    final lente = monedaLente.trim().isEmpty ? 'USD' : monedaLente.trim().toUpperCase();
+    final vencidos = resumen.pendientes.where((c) => c.esVencido).toList();
+    final proximos7d = resumen.pendientes
+        .where((c) => !c.esVencido && c.diasRestantes <= 7)
+        .toList();
+
+    return {
+      'cantidad_pendientes': resumen.cantidadPendientes,
+      'cantidad_vencidos': vencidos.length,
+      'cantidad_proximos_7d': proximos7d.length,
+      'total_por_pagar_usd': double.parse(resumen.totalPendienteUsd.toStringAsFixed(2)),
+      'total_por_pagar_ves': double.parse(resumen.totalPendienteVes.toStringAsFixed(2)),
+      'total_por_pagar_usdt': double.parse(resumen.totalPendienteUsdt.toStringAsFixed(2)),
+      'total_por_pagar_eur': double.parse(resumen.totalPendienteEur.toStringAsFixed(2)),
+      'moneda_lente': lente,
+      'total_por_pagar_lente':
+          double.parse(resumen.totalEnLente(lente).toStringAsFixed(2)),
+      'items_pendientes': resumen.pendientes
+          .take(8)
+          .map((c) => {
+                'comercio': c.comercio,
+                'categoria': c.categoria,
+                'fecha': c.fechaProgramada,
+                'es_vencido': c.esVencido,
+                'dias_restantes': c.diasRestantes,
+                'frecuencia': c.frecuencia == FrecuenciaCompromiso.semanal
+                    ? 'SEMANAL'
+                    : 'MENSUAL',
+                'monto_usd': double.parse(c.montoUsd.toStringAsFixed(2)),
+              })
+          .toList(),
+    };
+  }
+
   /// Construye el payload semántico unificado para Chat normal y `Consultar ->`.
   static Map<String, dynamic> buildSemanticChatContext({
     required List<GastoModel> gastos,
@@ -638,6 +680,7 @@ class ChatContextBuilder {
     Map<String, dynamic>? historicalRangeSummary,
     Map<String, dynamic>? prevMonthComparisonOverride,
     List<Map<String, dynamic>>? expenseCandidates,
+    Map<String, dynamic>? compromisosPorVenirMes,
     DateTime? currentDate,
   }) {
     final vetNow = resolveVenezuelaDate(currentDate: currentDate);
@@ -744,6 +787,10 @@ class ChatContextBuilder {
       if (topComercios.isNotEmpty) {
         contextMap['top_comercios'] = topComercios;
       }
+    }
+
+    if (compromisosPorVenirMes != null && compromisosPorVenirMes.isNotEmpty) {
+      contextMap['compromisos_por_venir_mes'] = compromisosPorVenirMes;
     }
 
     if (prevMonthComparisonOverride != null) {

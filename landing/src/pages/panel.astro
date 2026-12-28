@@ -3,6 +3,8 @@ import '../styles/global.css';
 import CalculatorModal from '../components/CalculatorModal.astro';
 import AiChatDrawer from '../components/AiChatDrawer.astro';
 import HabitsModal from '../components/HabitsModal.astro';
+import CommitmentsModal from '../components/CommitmentsModal.astro';
+import CommitmentTemplateModal from '../components/CommitmentTemplateModal.astro';
 
 const SHARE_APP_URL = 'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas';
 const SHARE_APP_MESSAGE = `Te comparto Rinde Más, la app gratis que uso para controlar mis gastos en bolívares y dólares a tasa BCV (hasta escanea facturas con foto). Pruébala aquí: ${SHARE_APP_URL}`;
@@ -244,6 +246,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
                     <!-- Botones de Acción -->
                     <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <button type="button" id="btn-open-commitments" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-[#FFFDF5] border border-slate-200 hover:border-[#FACC15] rounded-xl transition-all cursor-pointer">
+                            <span aria-hidden="true">📅</span>
+                            <span>Gastos Fijos</span>
+                            <span id="btn-commitments-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#FEF08A] text-slate-900 text-[10px] font-bold tabular-nums">0</span>
+                        </button>
                         <button type="button" id="btn-open-calculator" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all cursor-pointer">
                             <span aria-hidden="true">🧮</span>
                             <span>Calculadora</span>
@@ -314,6 +321,24 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     </button>
                 </div>
             </div>
+
+            <!-- Banner Superior Urgente de Gastos Fijos (FIN-16, solo si hay vencidos / hoy / mañana) -->
+            <button
+                type="button"
+                id="panel-commitments-urgent-banner"
+                class="hidden w-full text-left bg-[#FFFDF5] hover:bg-[#FEFCE8] border border-[#FEF08A] rounded-2xl px-4 py-3 flex items-center justify-between gap-3 transition-colors cursor-pointer"
+            >
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-full bg-[#FEF9C3] border border-[#FDE047] flex items-center justify-center shrink-0 text-slate-900 text-sm" aria-hidden="true">
+                        📅
+                    </div>
+                    <div class="min-w-0">
+                        <div id="panel-commitments-urgent-title" class="text-xs sm:text-sm font-bold text-slate-900 truncate"></div>
+                        <div id="panel-commitments-urgent-sub" class="text-[11px] text-slate-500 truncate"></div>
+                    </div>
+                </div>
+                <span class="text-slate-900 font-bold text-xs sm:text-sm shrink-0">Revisar →</span>
+            </button>
 
             <!-- Tarjetas de Métricas Clave (4 Cards en 1 fila en escritorio, 1 col en móvil) -->
             <div id="panel-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -431,6 +456,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 <div id="progress-savings-zone-tint" class="hidden absolute top-0 bottom-0 left-0 bg-rose-100 z-0"></div>
                                 <div id="progress-bar-fill" class="relative z-[5] bg-emerald-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
                                 <div id="progress-savings-band" class="hidden absolute top-0 bottom-0 left-0 bg-emerald-800 z-[6]"></div>
+                                <div id="progress-commitments-band" class="hidden absolute top-0 bottom-0 bg-[#FACC15] z-[7] transition-all duration-500"></div>
+                                <div id="progress-commitments-sep" class="hidden absolute top-0 bottom-0 w-[2px] bg-white z-[8] transition-all duration-500"></div>
                                 <div id="progress-savings-marker" class="hidden absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white z-10 flex items-center justify-center" title="Reserva de meta de ahorro">
                                     <span id="progress-savings-marker-line" class="w-0.5 h-full bg-slate-600 rounded-full"></span>
                                 </div>
@@ -439,6 +466,17 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 <span id="battery-savings-label" class="hidden font-semibold text-emerald-900">▲ Ahorro protegido</span>
                                 <span id="card-daily-pace" class="font-semibold text-slate-600 tabular-nums"></span>
                             </div>
+                            <button
+                                type="button"
+                                id="battery-commitments-line"
+                                class="hidden w-full pt-1.5 border-t border-slate-200/70 flex items-center justify-between text-xs text-slate-700 hover:text-slate-900 cursor-pointer"
+                            >
+                                <span class="inline-flex items-center gap-1.5 font-semibold min-w-0">
+                                    <span class="w-2 h-2 rounded-full bg-[#FACC15] shrink-0"></span>
+                                    <span id="battery-commitments-text" class="truncate">Por pagar este mes</span>
+                                </span>
+                                <span class="font-bold text-slate-500 shrink-0">›</span>
+                            </button>
                         </div>
 
                         <div id="categories-list" class="space-y-3.5">
@@ -458,13 +496,21 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 </div>
                                 <p id="card-bills-average" class="text-xs text-slate-400 mt-0.5">Desglose de compras y productos</p>
                             </div>
-                            <!-- Buscador Rápido -->
-                            <div class="w-full sm:w-auto">
+                            <!-- Buscador Rápido + Filtro Fijos -->
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <button
+                                    type="button"
+                                    id="btn-filter-fixed-bills"
+                                    aria-pressed="false"
+                                    class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer"
+                                >
+                                    Fijos
+                                </button>
                                 <input 
                                     id="search-bills" 
                                     type="text" 
                                     placeholder="Buscar comercio..." 
-                                    class="w-full sm:w-48 px-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FACC15] text-slate-800 caret-slate-900"
+                                    class="flex-1 sm:w-44 px-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FACC15] text-slate-800 caret-slate-900"
                                 />
                             </div>
                         </div>
@@ -946,10 +992,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         </div>
     </div>
 
-    <!-- Herramientas Web: Calculadora Cambiaria (z-[90]) y Asistente IA (z-[85]) -->
+    <!-- Herramientas Web: Calculadora Cambiaria (z-[90]), Gastos Fijos (z-[90]) y Asistente IA (z-[85]) -->
     <CalculatorModal />
     <AiChatDrawer />
     <HabitsModal />
+    <CommitmentsModal />
+    <CommitmentTemplateModal />
 
     <!-- Toast Global del Panel (z-[110], fondo amarillo y texto negro por DESIGN.md §2.1) -->
     <div
@@ -1037,6 +1085,16 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             formatHabitRowLabel,
             buildHistoryWindow,
         } from '../lib/habitos-engine.js';
+        import {
+            validMethodsForCurrency,
+            normalizeMetodoForCurrency,
+            computeMonthlyCommitments,
+            computeBudgetModelB,
+            amountInLens,
+            buildDeterministicGastoUuid,
+            buildCommitmentsAiSummary,
+            nombreDiaSemana,
+        } from '../lib/commitments-engine.js';
 
         const firebaseConfig = {
             apiKey: "AIzaSyA5HMxpemkmCC-uKwMIyP9TP3Cxf8MDq8o",
@@ -1143,6 +1201,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         let habitoFreezeActivoDesde = null;
         let currentHabitSnapshot = null;
         let habitsHistoryOffset = 0;
+        let commitmentsPlantillas = [];
+        let commitmentsOcurrencias = [];
+        let currentCommitmentsResumen = null;
+        let onlyFixedBillsFilter = false;
+        let pendingCommitmentPayment = null;
+        let commitmentsActiveTab = 'month';
         let pendingHabitCatchupTargetIso = null;
         let pendingHabitConfirmAction = null;
         let currentPresupuesto = { general: 0, meta_ahorro: 0, moneda: 'USD', categorias: {} };
@@ -1919,6 +1983,32 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     todayIso: todayVetIso,
                 });
 
+                // 4. Cargar Gastos Fijos y Compromisos (/users/{uid}/gastos_fijos y gastos_fijos_ocurrencias)
+                commitmentsPlantillas = [];
+                commitmentsOcurrencias = [];
+                try {
+                    const [gfSnap, gfoSnap] = await Promise.all([
+                        getDocs(collection(db, 'users', currentUser.uid, 'gastos_fijos')),
+                        getDocs(collection(db, 'users', currentUser.uid, 'gastos_fijos_ocurrencias')),
+                    ]);
+                    gfSnap.forEach(docSnap => {
+                        const d = docSnap.data() || {};
+                        commitmentsPlantillas.push({ uuid: d.uuid || docSnap.id, ...d });
+                    });
+                    const activeGastoUuids = new Set(allUserGastos.map((g) => g.uuid || g.id));
+                    gfoSnap.forEach(docSnap => {
+                        const d = docSnap.data() || {};
+                        const occ = { clave: d.clave || docSnap.id, ...d };
+                        // Reconciliación defensiva: si el gasto vinculado ya fue borrado, tratar como pendiente
+                        if (!occ.eliminado_en && occ.estado === 'PAGADO' && occ.gasto_uuid && !activeGastoUuids.has(occ.gasto_uuid)) {
+                            return;
+                        }
+                        commitmentsOcurrencias.push(occ);
+                    });
+                } catch (gfErr) {
+                    console.warn('No se pudieron cargar gastos fijos desde Firestore:', gfErr);
+                }
+
                 // Ordenar más recientes primero (fecha y desempate por creado_en / actualizado_en)
                 const compareGastosDesc = (a, b) => {
                     const fechaCmp = (b.fecha || '').localeCompare(a.fecha || '');
@@ -1935,8 +2025,12 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 if (modalHabits && !modalHabits.classList.contains('hidden')) {
                     renderHabitsModal();
                 }
+                const modalCommitEl = document.getElementById('modal-commitments');
+                if (modalCommitEl && !modalCommitEl.classList.contains('hidden')) {
+                    renderCommitmentsModal();
+                }
                 renderCategories();
-                renderBills();
+                renderBills(searchBills?.value || '');
                 lastDashboardLoadAt = Date.now();
             } catch (err) {
                 console.error("Error al cargar datos de Firestore:", err);
@@ -2009,6 +2103,73 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             const effectiveGeneralBudget = convertBudgetToLens(currentPresupuesto.general, budgetCurrency, displayCurrency);
             const effectiveMetaAhorro = convertBudgetToLens(currentPresupuesto.meta_ahorro || 0, budgetCurrency, displayCurrency);
 
+            // Gastos Fijos y Compromisos (FIN-16 — Modelo B)
+            currentCommitmentsResumen = computeMonthlyCommitments({
+                plantillas: commitmentsPlantillas,
+                ocurrencias: commitmentsOcurrencias,
+                anio: selectedYear,
+                mes: selectedMonth,
+                todayIso: getVenezuelaTodayIso(),
+                tasaUsd: liveRates.usd > 0 ? liveRates.usd : 1,
+                tasaEur: liveRates.eur > 0 ? liveRates.eur : (liveRates.usd > 0 ? liveRates.usd : 1),
+                tasaUsdt: liveRates.usdt > 0 ? liveRates.usdt : (liveRates.usd > 0 ? liveRates.usd : 1),
+            });
+            const porPagarLens = amountInLens(currentCommitmentsResumen.totales, displayCurrency);
+            const modelB = computeBudgetModelB({
+                presupuesto: effectiveGeneralBudget,
+                metaAhorro: effectiveMetaAhorro,
+                gastado: effectiveSpent,
+                porPagar: porPagarLens,
+            });
+
+            // Badge en botón Gastos Fijos + Banner Urgente Superior
+            const btnCommitBadge = document.getElementById('btn-commitments-badge');
+            if (btnCommitBadge) {
+                if (currentCommitmentsResumen.tienePendientes) {
+                    btnCommitBadge.textContent = String(currentCommitmentsResumen.cantidadPendientes);
+                    btnCommitBadge.classList.remove('hidden');
+                } else {
+                    btnCommitBadge.classList.add('hidden');
+                }
+            }
+            const urgentBannerEl = document.getElementById('panel-commitments-urgent-banner');
+            const urgentTitleEl = document.getElementById('panel-commitments-urgent-title');
+            const urgentSubEl = document.getElementById('panel-commitments-urgent-sub');
+            if (urgentBannerEl) {
+                if (currentCommitmentsResumen.tieneUrgentes) {
+                    const urg = currentCommitmentsResumen.urgentes;
+                    const vencidos = urg.filter((c) => c.esVencido);
+                    const first = vencidos.length > 0 ? vencidos[0] : urg[0];
+                    const urgTotal = urg.reduce((a, c) => a + amountInLens({ usd: c.montoUsd, ves: c.montoVes, usdt: c.montoUsdt, eur: c.montoEur }, displayCurrency), 0);
+                    const names = [...new Set(urg.map((c) => c.comercio))];
+                    const namesText = names.length <= 2 ? names.join(' y ') : `${names[0]}, ${names[1]} y ${names.length - 2} más`;
+                    if (urg.length === 1) {
+                        const baseT = first.esVencido
+                            ? 'Pago pendiente vencido'
+                            : (first.diasRestantes === 0 ? 'Pago pendiente para hoy' : 'Pago pendiente para mañana');
+                        const otros = currentCommitmentsResumen.cantidadPendientes - 1;
+                        if (urgentTitleEl) urgentTitleEl.textContent = otros > 0 ? `${baseT} (+${otros} más este mes)` : baseT;
+                        if (urgentSubEl) urgentSubEl.textContent = `${first.comercio} (${formatMoneyView(urgTotal, displayCurrency)}) · Haz clic para registrar`;
+                    } else {
+                        const todosHoy = urg.every((c) => !c.esVencido && c.diasRestantes === 0);
+                        const todosManana = urg.every((c) => !c.esVencido && c.diasRestantes === 1);
+                        if (urgentTitleEl) {
+                            urgentTitleEl.textContent = vencidos.length > 0
+                                ? `Tienes ${urg.length} pagos pendientes (${vencidos.length} ${vencidos.length === 1 ? 'vencido' : 'vencidos'})`
+                                : (todosHoy
+                                    ? `Tienes ${urg.length} pagos pendientes para hoy`
+                                    : (todosManana
+                                        ? `Tienes ${urg.length} pagos pendientes para mañana`
+                                        : `Tienes ${urg.length} pagos pendientes entre hoy y mañana`));
+                        }
+                        if (urgentSubEl) urgentSubEl.textContent = `${namesText} (${formatMoneyView(urgTotal, displayCurrency)}) · Haz clic para revisar`;
+                    }
+                    urgentBannerEl.classList.remove('hidden');
+                } else {
+                    urgentBannerEl.classList.add('hidden');
+                }
+            }
+
             // Salud de Ahorro
             const health = calculateSavingsHealth({
                 presupuestoGeneral: effectiveGeneralBudget,
@@ -2039,23 +2200,14 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 cardSpentVes.textContent = sumVes > 0 ? `≈ ${formatMoneyView(sumVes, 'VES')}` : 'Sin compras en bolívares';
             }
 
-            // Tarjeta 2: Disponible (cuánto queda libre del límite)
+            // Tarjeta 2: Disponible (Modelo B: Presupuesto - Ahorro - Gastado - Por pagar)
             if (hasBudget) {
-                const diff = targetBudget - effectiveSpent;
-                const remPct = targetBudget > 0 ? Math.max(0, Math.round((diff / targetBudget) * 100)) : 0;
-                if (diff >= 0) {
-                    cardRemainingAmount.textContent = formatMoneyView(diff, displayCurrency);
-                    cardRemainingAmount.className = "text-xl font-extrabold text-emerald-700 tabular-nums";
-                    if (cardRemainingPct) {
-                        cardRemainingPct.textContent = `${remPct}%`;
-                        cardRemainingPct.className = "text-[11px] font-bold text-emerald-700 tabular-nums shrink-0";
-                    }
-                    cardRemainingBadge.textContent = `de ${formatMoneyView(targetBudget, displayCurrency)} límite`;
-                    cardRemainingBadge.className = "block text-[11px] font-medium text-slate-500 mt-0.5 truncate";
-                } else {
+                const diffReal = targetBudget - effectiveSpent;
+                const remPct = targetBudget > 0 ? Math.max(0, Math.round((modelB.disponible / targetBudget) * 100)) : 0;
+                if (modelB.haySobregiroReal) {
                     cardRemainingAmount.textContent = isPrivacyMode
-                        ? formatMoneyView(Math.abs(diff), displayCurrency)
-                        : `-${formatMoneyView(Math.abs(diff), displayCurrency)}`;
+                        ? formatMoneyView(Math.abs(diffReal), displayCurrency)
+                        : `-${formatMoneyView(Math.abs(diffReal), displayCurrency)}`;
                     cardRemainingAmount.className = "text-xl font-extrabold text-rose-600 tabular-nums";
                     if (cardRemainingPct) {
                         cardRemainingPct.textContent = "0%";
@@ -2063,6 +2215,26 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     }
                     cardRemainingBadge.textContent = hasSavings ? "Límite superado" : "Presupuesto superado";
                     cardRemainingBadge.className = "block text-[11px] font-semibold text-rose-600 mt-0.5 truncate";
+                } else if (modelB.compromisosExcedenLimite) {
+                    cardRemainingAmount.textContent = formatMoneyView(0, displayCurrency);
+                    cardRemainingAmount.className = "text-xl font-extrabold text-amber-600 tabular-nums";
+                    if (cardRemainingPct) {
+                        cardRemainingPct.textContent = "0%";
+                        cardRemainingPct.className = "text-[11px] font-bold text-amber-600 tabular-nums shrink-0";
+                    }
+                    cardRemainingBadge.textContent = modelB.compromisosTocanAhorro
+                        ? "Compromisos tocan tu ahorro"
+                        : `Faltan ${formatMoneyView(modelB.faltanteCompromisos, displayCurrency)} para compromisos`;
+                    cardRemainingBadge.className = "block text-[11px] font-semibold text-amber-700 mt-0.5 truncate";
+                } else {
+                    cardRemainingAmount.textContent = formatMoneyView(modelB.disponible, displayCurrency);
+                    cardRemainingAmount.className = "text-xl font-extrabold text-emerald-700 tabular-nums";
+                    if (cardRemainingPct) {
+                        cardRemainingPct.textContent = `${remPct}%`;
+                        cardRemainingPct.className = "text-[11px] font-bold text-emerald-700 tabular-nums shrink-0";
+                    }
+                    cardRemainingBadge.textContent = `de ${formatMoneyView(targetBudget, displayCurrency)} límite`;
+                    cardRemainingBadge.className = "block text-[11px] font-medium text-slate-500 mt-0.5 truncate";
                 }
             } else {
                 cardRemainingAmount.textContent = "Sin límite";
@@ -2072,7 +2244,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 cardRemainingBadge.className = "block text-[11px] font-medium text-slate-400 mt-0.5 truncate";
             }
 
-            // Tarjeta 3: Margen por día
+            // Tarjeta 3: Margen por día (sobre disponible real del Modelo B)
             const isPastMonth = (selectedYear < vetYear) || (selectedYear === vetYear && selectedMonth < vetMonth);
             const ritmoIdealFecha = (hasBudget && targetBudget > 0 && diasTotalesMes > 0)
                 ? (targetBudget / diasTotalesMes) * diaActual
@@ -2081,7 +2253,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
             if (hasBudget && targetBudget > 0) {
                 if (isCurrentMonth) {
-                    const rem = Math.max(0, targetBudget - effectiveSpent);
+                    const rem = modelB.disponible;
                     const diasCalculo = diasRestantes > 0 ? diasRestantes : 1;
                     const ritmo = rem / diasCalculo;
                     if (cardDailyAmount) cardDailyAmount.textContent = formatMoneyView(ritmo, displayCurrency);
@@ -2237,6 +2409,61 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     progressBarFill.className = "relative z-[5] bg-amber-600 h-3 rounded-full transition-all duration-500";
                 } else {
                     progressBarFill.className = "relative z-[5] bg-emerald-600 h-3 rounded-full transition-all duration-500";
+                }
+
+                // Banda de compromisos sólida (#FACC15 + separador blanco 2px) en Batería General (FIN-16)
+                const commitBandEl = document.getElementById('progress-commitments-band');
+                const commitSepEl = document.getElementById('progress-commitments-sep');
+                if (commitBandEl && commitSepEl) {
+                    if (porPagarLens > 0 && !isTankExhausted) {
+                        const freePlusReserveRatio = Math.max(
+                            0,
+                            Math.min(1, (effectiveGeneralBudget - effectiveSpent - porPagarLens) / effectiveGeneralBudget)
+                        );
+                        const commitWidthPct = Math.max(0, (remainingFullRatio - freePlusReserveRatio) * 100);
+                        const commitStartPct = freePlusReserveRatio * 100;
+                        if (commitWidthPct > 0.3) {
+                            commitBandEl.style.left = `${commitStartPct}%`;
+                            commitBandEl.style.width = `${commitWidthPct}%`;
+                            commitBandEl.classList.remove('hidden');
+                            if (commitStartPct > 1.5) {
+                                commitSepEl.style.left = `${commitStartPct}%`;
+                                commitSepEl.classList.remove('hidden');
+                            } else {
+                                commitSepEl.classList.add('hidden');
+                            }
+                        } else {
+                            commitBandEl.classList.add('hidden');
+                            commitSepEl.classList.add('hidden');
+                        }
+                    } else {
+                        commitBandEl.classList.add('hidden');
+                        commitSepEl.classList.add('hidden');
+                    }
+                }
+
+                // Actualizar texto de pace/disponible y línea clicable Por pagar en Batería General
+                if (cardDailyPace && !isOverLimitOrExhausted && porPagarLens > 0) {
+                    if (modelB.compromisosExcedenLimite) {
+                        cardDailyPace.textContent = modelB.compromisosTocanAhorro
+                            ? 'Compromisos tocan tu ahorro'
+                            : `Faltan ${formatMoneyView(modelB.faltanteCompromisos, displayCurrency)} para compromisos`;
+                        cardDailyPace.className = "font-semibold text-amber-700 tabular-nums";
+                    } else {
+                        const remPctB = targetBudget > 0 ? Math.max(0, Math.round((modelB.disponible / targetBudget) * 100)) : 0;
+                        cardDailyPace.textContent = `Te queda ${formatMoneyView(modelB.disponible, displayCurrency)} (${remPctB}%)`;
+                        cardDailyPace.className = "font-semibold text-emerald-800 tabular-nums";
+                    }
+                }
+                const batCommitLine = document.getElementById('battery-commitments-line');
+                const batCommitText = document.getElementById('battery-commitments-text');
+                if (batCommitLine && batCommitText) {
+                    if (currentCommitmentsResumen.tienePendientes) {
+                        batCommitText.textContent = `Por pagar este mes · ${formatMoneyView(porPagarLens, displayCurrency)} (${currentCommitmentsResumen.cantidadPendientes})`;
+                        batCommitLine.classList.remove('hidden');
+                    } else {
+                        batCommitLine.classList.add('hidden');
+                    }
                 }
             } else {
                 if (progressTitleLabel) progressTitleLabel.textContent = "🔋 Presupuesto general";
@@ -2552,12 +2779,14 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             }
         };
 
-        // Renderizado de Facturas (Con indicación exacta de moneda y tasa)
+        // Renderizado de Facturas (Con indicación exacta de moneda, tasa e insignia Fijo)
         const renderBills = (searchTerm = '') => {
             billsList.innerHTML = '';
 
+            const fixedUuids = currentCommitmentsResumen?.fixedExpenseUuids || new Set();
             const term = (searchTerm || '').trim().toLowerCase();
             const filtered = currentGastos.filter(g => {
+                if (onlyFixedBillsFilter && !fixedUuids.has(g.uuid || g.id)) return false;
                 if (!term) return true;
                 return (g.comercio || '').toLowerCase().includes(term) || (g.categoria || '').toLowerCase().includes(term);
             });
@@ -2655,6 +2884,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     ? 'Solo se registró el total general'
                     : (someItemsUnpriced ? 'Algunos artículos sin precio individual' : '');
 
+                const isFixedBill = fixedUuids.has(gasto.uuid || gasto.id);
+                const fixedBadgeHtml = isFixedBill
+                    ? `<span class="px-1.5 py-[1px] rounded bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 shrink-0">Fijo</span>`
+                    : '';
+
                 const card = document.createElement('div');
                 card.className = "py-2.5 px-2 -mx-2 rounded-xl hover:bg-slate-50 relative transition-colors";
                 card.innerHTML = `
@@ -2665,6 +2899,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         <div class="min-w-0 flex-1 ${hasExpandableItems ? 'btn-toggle-bill-items cursor-pointer' : ''}">
                             <div class="flex items-center gap-1.5 min-w-0">
                                 <h4 class="font-bold text-sm text-slate-900 leading-snug truncate">${escapeHtml(gasto.comercio || 'Comercio')}</h4>
+                                ${fixedBadgeHtml}
                                 ${singleItemInline ? `<span class="hidden sm:inline text-xs text-slate-400 truncate">· ${escapeHtml(singleItemInline)}</span>` : ''}
                                 ${hasExpandableItems ? `<span class="text-[11px] font-semibold text-slate-500 shrink-0">· ${escapeHtml(summaryLabel)} <span class="bill-chevron inline-block text-[9px] transition-transform">▼</span></span>` : ''}
                             </div>
@@ -2794,17 +3029,43 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     }
                 });
 
-                // Listener para eliminar
+                // Listener para eliminar (y revertir ocurrencia de gasto fijo a PENDIENTE si aplica)
                 card.querySelector('.btn-delete-expense')?.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     card.querySelector('.bill-menu-popover')?.classList.add('hidden');
                     const id = (e.currentTarget).getAttribute('data-id');
+                    const targetObj = currentGastos.find((g) => g.id === id);
+                    const gastoUuid = targetObj?.uuid || id;
                     if (confirm("¿Deseas descartar esta factura? Se eliminará de tu cuenta y se sincronizará con tu teléfono.")) {
                         try {
+                            const nowIso = new Date().toISOString();
                             const docRef = doc(db, 'users', currentUser.uid, 'gastos', id);
                             await updateDoc(docRef, {
-                                eliminado_en: new Date().toISOString()
+                                eliminado_en: nowIso
                             });
+                            // Revertir ocurrencia de gasto fijo vinculada a PENDIENTE
+                            const linkedOccs = commitmentsOcurrencias.filter(
+                                (o) => !o.eliminado_en && o.estado === 'PAGADO' && o.gasto_uuid === gastoUuid
+                            );
+                            for (const occ of linkedOccs) {
+                                try {
+                                    await setDoc(
+                                        doc(db, 'users', currentUser.uid, 'gastos_fijos_ocurrencias', occ.clave),
+                                        {
+                                            clave: occ.clave,
+                                            plantilla_uuid: occ.plantilla_uuid,
+                                            fecha_programada: occ.fecha_programada,
+                                            estado: occ.estado,
+                                            gasto_uuid: null,
+                                            creado_en: occ.creado_en || nowIso,
+                                            actualizado_en: nowIso,
+                                            eliminado_en: nowIso,
+                                        }
+                                    );
+                                } catch (revErr) {
+                                    console.warn('No se pudo revertir ocurrencia fija:', revErr);
+                                }
+                            }
                             await loadDashboardData();
                         } catch (err) {
                             console.error("Error al eliminar gasto:", err);
@@ -4153,6 +4414,31 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 onChatQueueExpenseSaved(savedQueueId, gastoId);
             }
 
+            // Gastos Fijos (FIN-16): marcar ocurrencia como PAGADO al guardar desde Registrar pago
+            const commitCtx = pendingCommitmentPayment;
+            pendingCommitmentPayment = null;
+            if (commitCtx && currentUser && gastoId) {
+                try {
+                    const nowIso = new Date().toISOString();
+                    await setDoc(
+                        doc(db, 'users', currentUser.uid, 'gastos_fijos_ocurrencias', commitCtx.clave),
+                        {
+                            clave: commitCtx.clave,
+                            plantilla_uuid: commitCtx.plantillaUuid,
+                            fecha_programada: commitCtx.fechaProgramada,
+                            estado: 'PAGADO',
+                            gasto_uuid: gastoId,
+                            creado_en: nowIso,
+                            actualizado_en: nowIso,
+                            eliminado_en: null,
+                        }
+                    );
+                    showPanelToast('Pago registrado con éxito');
+                } catch (occErr) {
+                    console.warn('No se pudo marcar ocurrencia como PAGADO:', occErr);
+                }
+            }
+
             // Hábitos (RET-01): revocar "sin gasto" si existía en esa fecha y completar puesta al día si corresponde
             const savedFechaIso = String(fecha || '').trim();
             const catchupTarget = pendingHabitCatchupTargetIso;
@@ -4293,9 +4579,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 primaryCat = entries.reduce((a, b) => (b[1] >= a[1] ? b : a))[0] || 'Otros';
             } else if (finalItems.length > 0) {
                 primaryCat = normalizarCategoria(finalItems[0].categoria);
+            } else if (pendingCommitmentPayment?.categoria) {
+                primaryCat = normalizarCategoria(pendingCommitmentPayment.categoria);
             }
 
-            const gastoId = editingGastoId || (crypto.randomUUID ? crypto.randomUUID() : `web_${Date.now()}`);
+            const gastoId = editingGastoId || pendingCommitmentPayment?.deterministicGastoUuid || (crypto.randomUUID ? crypto.randomUUID() : `web_${Date.now()}`);
             const docRef = doc(db, 'users', currentUser.uid, 'gastos', gastoId);
 
             // A-09 y A-15: Allowlist de metadatos y confirmación de cambio de importe
@@ -5548,6 +5836,10 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     todayCaracasIso,
                     currentMessage: text,
                     previousUserMessage,
+                    compromisosResumen: buildCommitmentsAiSummary(
+                        currentCommitmentsResumen,
+                        activeLens || currentPresupuesto.moneda || 'USD'
+                    ),
                 });
                 const payloadMessages = sliceRecentChatMessages(chatMessages);
 
@@ -6409,6 +6701,545 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
         }
 
         initPanelLayoutCustomization();
+
+        // =========================================================================
+        // GASTOS FIJOS Y COMPROMISOS WEB (FIN-16 — Corte 2)
+        // =========================================================================
+        const modalCommitments = document.getElementById('modal-commitments');
+        const btnOpenCommitments = document.getElementById('btn-open-commitments');
+        const btnCloseCommitmentsModal = document.getElementById('btn-close-commitments-modal');
+        const btnNewCommitmentTemplate = document.getElementById('btn-new-commitment-template');
+        const btnCommitTabMonth = document.getElementById('btn-commitments-tab-month');
+        const btnCommitTabTemplates = document.getElementById('btn-commitments-tab-templates');
+        const commitTabMonthBody = document.getElementById('commitments-tab-month-body');
+        const commitTabTemplatesBody = document.getElementById('commitments-tab-templates-body');
+        const btnFilterFixedBills = document.getElementById('btn-filter-fixed-bills');
+        const urgentBannerBtn = document.getElementById('panel-commitments-urgent-banner');
+        const batCommitLineBtn = document.getElementById('battery-commitments-line');
+
+        const modalCommitTpl = document.getElementById('modal-commitment-template');
+        const formCommitTpl = document.getElementById('form-commitment-template');
+        const btnCloseCommitTpl = document.getElementById('btn-close-commitment-template');
+        const btnCancelCommitTpl = document.getElementById('btn-cancel-commitment-template');
+        const ctTitleEl = document.getElementById('modal-commitment-template-title');
+        const ctUuidEl = document.getElementById('ct-uuid');
+        const ctComercioEl = document.getElementById('ct-comercio');
+        const ctCategoriaEl = document.getElementById('ct-categoria');
+        const ctMontoEl = document.getElementById('ct-monto');
+        const ctFrecuenciaEl = document.getElementById('ct-frecuencia');
+        const ctDiaMesWrap = document.getElementById('ct-dia-mes-wrap');
+        const ctDiaMesEl = document.getElementById('ct-dia-mes');
+        const ctDiaSemanaWrap = document.getElementById('ct-dia-semana-wrap');
+        const ctDiaSemanaEl = document.getElementById('ct-dia-semana');
+        const ctMetodoWrap = document.getElementById('ct-metodo-wrap');
+        const ctMetodoButtons = document.getElementById('ct-metodo-buttons');
+        const ctFormError = document.getElementById('ct-form-error');
+
+        let ctSelectedMoneda = 'USD';
+        let ctSelectedMetodo = 'BS_BCV';
+
+        const METODO_LABELS = {
+            DIVISA: 'En divisa',
+            BS_BCV: 'En Bs. a tasa BCV',
+            BS_USDT: 'En Bs. a tasa USDT P2P',
+        };
+
+        function updateCtCurrencyAndMethodUI() {
+            document.querySelectorAll('.ct-moneda-btn').forEach((btn) => {
+                const m = btn.getAttribute('data-ct-moneda');
+                const active = m === ctSelectedMoneda;
+                btn.className = active
+                    ? 'ct-moneda-btn py-2 rounded-xl text-xs font-bold border border-[#FACC15] bg-[#FBF18F] text-slate-900 cursor-pointer'
+                    : 'ct-moneda-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 cursor-pointer';
+            });
+            const valid = validMethodsForCurrency(ctSelectedMoneda);
+            ctSelectedMetodo = normalizeMetodoForCurrency(ctSelectedMoneda, ctSelectedMetodo);
+            if (ctMetodoWrap) {
+                ctMetodoWrap.classList.toggle('hidden', valid.length <= 1);
+            }
+            if (ctMetodoButtons) {
+                ctMetodoButtons.innerHTML = valid.map((met) => {
+                    const active = met === ctSelectedMetodo;
+                    const cls = active
+                        ? 'ct-metodo-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#FACC15] bg-[#FBF18F] text-slate-900 cursor-pointer'
+                        : 'ct-metodo-btn px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 cursor-pointer';
+                    return `<button type="button" data-ct-metodo="${escapeHtml(met)}" class="${cls}">${escapeHtml(METODO_LABELS[met] || met)}</button>`;
+                }).join('');
+                ctMetodoButtons.querySelectorAll('.ct-metodo-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        ctSelectedMetodo = btn.getAttribute('data-ct-metodo') || valid[0];
+                        updateCtCurrencyAndMethodUI();
+                    });
+                });
+            }
+        }
+
+        function updateCtFrequencyUI() {
+            const isWeekly = ctFrecuenciaEl?.value === 'SEMANAL';
+            ctDiaMesWrap?.classList.toggle('hidden', isWeekly);
+            ctDiaSemanaWrap?.classList.toggle('hidden', !isWeekly);
+        }
+
+        document.querySelectorAll('.ct-moneda-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                ctSelectedMoneda = btn.getAttribute('data-ct-moneda') || 'USD';
+                ctSelectedMetodo = ctSelectedMoneda === 'VES' ? 'DIVISA' : (ctSelectedMoneda === 'USDT' ? 'BS_USDT' : 'BS_BCV');
+                updateCtCurrencyAndMethodUI();
+            });
+        });
+        ctFrecuenciaEl?.addEventListener('change', updateCtFrequencyUI);
+
+        function openCommitmentTemplateModal(existing = null) {
+            if (ctFormError) {
+                ctFormError.classList.add('hidden');
+                ctFormError.textContent = '';
+            }
+            if (existing) {
+                if (ctTitleEl) ctTitleEl.textContent = 'Editar gasto fijo';
+                if (ctUuidEl) ctUuidEl.value = existing.uuid || '';
+                if (ctComercioEl) ctComercioEl.value = existing.comercio || '';
+                if (ctCategoriaEl) ctCategoriaEl.value = normalizarCategoria(existing.categoria);
+                if (ctMontoEl) ctMontoEl.value = ((Number(existing.monto_estimado || 0)) / 100.0).toFixed(2).replace('.', ',');
+                ctSelectedMoneda = existing.moneda || 'USD';
+                ctSelectedMetodo = normalizeMetodoForCurrency(ctSelectedMoneda, existing.metodo_liquidacion || 'DIVISA');
+                if (ctFrecuenciaEl) ctFrecuenciaEl.value = existing.frecuencia || 'MENSUAL';
+                if (ctDiaMesEl) ctDiaMesEl.value = String(existing.dia_mes || 1);
+                if (ctDiaSemanaEl) ctDiaSemanaEl.value = String(existing.dia_semana || 1);
+            } else {
+                if (ctTitleEl) ctTitleEl.textContent = 'Nuevo gasto fijo';
+                if (ctUuidEl) ctUuidEl.value = '';
+                if (ctComercioEl) ctComercioEl.value = '';
+                if (ctCategoriaEl) ctCategoriaEl.value = 'Servicios';
+                if (ctMontoEl) ctMontoEl.value = '';
+                ctSelectedMoneda = 'USD';
+                ctSelectedMetodo = 'BS_BCV';
+                if (ctFrecuenciaEl) ctFrecuenciaEl.value = 'MENSUAL';
+                const todayDay = Number(getVenezuelaTodayIso().split('-')[2] || 1);
+                if (ctDiaMesEl) ctDiaMesEl.value = String(todayDay);
+                if (ctDiaSemanaEl) ctDiaSemanaEl.value = '1';
+            }
+            updateCtCurrencyAndMethodUI();
+            updateCtFrequencyUI();
+            modalCommitTpl?.classList.remove('hidden');
+            setTimeout(() => ctComercioEl?.focus(), 40);
+        }
+
+        function closeCommitmentTemplateModal() {
+            modalCommitTpl?.classList.add('hidden');
+        }
+
+        btnNewCommitmentTemplate?.addEventListener('click', () => openCommitmentTemplateModal(null));
+        btnCloseCommitTpl?.addEventListener('click', closeCommitmentTemplateModal);
+        btnCancelCommitTpl?.addEventListener('click', closeCommitmentTemplateModal);
+
+        formCommitTpl?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const comercio = String(ctComercioEl?.value || '').trim();
+            const montoParsed = parsePositiveAmount(ctMontoEl?.value || '');
+            if (!comercio) {
+                if (ctFormError) {
+                    ctFormError.textContent = 'Indica un nombre o comercio.';
+                    ctFormError.classList.remove('hidden');
+                }
+                return;
+            }
+            if (!montoParsed || montoParsed <= 0) {
+                if (ctFormError) {
+                    ctFormError.textContent = 'Ingresa un monto estimado mayor a 0.';
+                    ctFormError.classList.remove('hidden');
+                }
+                return;
+            }
+            const freq = ctFrecuenciaEl?.value === 'SEMANAL' ? 'SEMANAL' : 'MENSUAL';
+            const diaMes = freq === 'MENSUAL' ? Math.min(31, Math.max(1, parseInt(ctDiaMesEl?.value || '1', 10) || 1)) : null;
+            const diaSemana = freq === 'SEMANAL' ? Math.min(7, Math.max(1, parseInt(ctDiaSemanaEl?.value || '1', 10) || 1)) : null;
+
+            const existingUuid = String(ctUuidEl?.value || '').trim();
+            const existingObj = existingUuid ? commitmentsPlantillas.find((p) => p.uuid === existingUuid) : null;
+            const uuid = existingUuid || (crypto.randomUUID ? crypto.randomUUID() : `gf_${Date.now()}`);
+            const todayIso = getVenezuelaTodayIso();
+            const nowIso = new Date().toISOString();
+
+            const scheduleChanged = Boolean(
+                existingObj &&
+                (existingObj.frecuencia !== freq ||
+                    existingObj.dia_mes !== diaMes ||
+                    existingObj.dia_semana !== diaSemana)
+            );
+            const payload = {
+                uuid,
+                comercio,
+                categoria: normalizarCategoria(ctCategoriaEl?.value || 'Otros'),
+                moneda: ctSelectedMoneda,
+                metodo_liquidacion: normalizeMetodoForCurrency(ctSelectedMoneda, ctSelectedMetodo),
+                monto_estimado: Math.round(montoParsed * 100),
+                frecuencia: freq,
+                dia_mes: diaMes,
+                dia_semana: diaSemana,
+                fecha_inicio: existingObj?.fecha_inicio || todayIso,
+                vigente_desde: scheduleChanged ? todayIso : (existingObj?.vigente_desde || todayIso),
+                recordatorio_activo: existingObj ? (existingObj.recordatorio_activo !== false) : true,
+                activo: existingObj ? (existingObj.activo !== false) : true,
+                creado_en: existingObj?.creado_en || nowIso,
+                actualizado_en: nowIso,
+                eliminado_en: null,
+            };
+
+            try {
+                await setDoc(doc(db, 'users', currentUser.uid, 'gastos_fijos', uuid), payload);
+                closeCommitmentTemplateModal();
+                showPanelToast(`Gasto fijo "${comercio}" guardado`);
+                await loadDashboardData();
+            } catch (err) {
+                console.error('Error guardando plantilla de gasto fijo:', err);
+                if (ctFormError) {
+                    ctFormError.textContent = 'No se pudo guardar en la nube. Verifica que las reglas de Firestore estén publicadas.';
+                    ctFormError.classList.remove('hidden');
+                }
+            }
+        });
+
+        async function omitCommitmentOccurrence(item) {
+            if (!currentUser || !item) return;
+            const nowIso = new Date().toISOString();
+            try {
+                await setDoc(
+                    doc(db, 'users', currentUser.uid, 'gastos_fijos_ocurrencias', item.clave),
+                    {
+                        clave: item.clave,
+                        plantilla_uuid: item.plantillaUuid,
+                        fecha_programada: item.fechaProgramada,
+                        estado: 'OMITIDO',
+                        gasto_uuid: null,
+                        creado_en: nowIso,
+                        actualizado_en: nowIso,
+                        eliminado_en: null,
+                    }
+                );
+                showPanelToast(`"${item.comercio}" omitido este mes`);
+                await loadDashboardData();
+            } catch (err) {
+                console.error('Error omitiendo compromiso:', err);
+                showPanelToast('No se pudo omitir el pago');
+            }
+        }
+
+        async function revertCommitmentOccurrence(occ) {
+            if (!currentUser || !occ) return;
+            const nowIso = new Date().toISOString();
+            try {
+                await setDoc(
+                    doc(db, 'users', currentUser.uid, 'gastos_fijos_ocurrencias', occ.clave),
+                    {
+                        clave: occ.clave,
+                        plantilla_uuid: occ.plantilla_uuid,
+                        fecha_programada: occ.fecha_programada,
+                        estado: occ.estado,
+                        gasto_uuid: null,
+                        creado_en: occ.creado_en || nowIso,
+                        actualizado_en: nowIso,
+                        eliminado_en: nowIso,
+                    }
+                );
+                showPanelToast('Pago restaurado a pendiente');
+                await loadDashboardData();
+            } catch (err) {
+                console.error('Error restaurando ocurrencia:', err);
+            }
+        }
+
+        function startRegisterCommitmentPayment(item) {
+            const hadPrior = commitmentsOcurrencias.some((o) => o.clave === item.clave);
+            const deterministicUuid = hadPrior
+                ? (crypto.randomUUID ? crypto.randomUUID() : `web_${Date.now()}`)
+                : buildDeterministicGastoUuid(item.clave);
+
+            pendingCommitmentPayment = {
+                clave: item.clave,
+                plantillaUuid: item.plantillaUuid,
+                fechaProgramada: item.fechaProgramada,
+                categoria: item.categoria,
+                deterministicGastoUuid: deterministicUuid,
+            };
+
+            const montoNominal = (Number(item.montoCentavos || 0) / 100.0);
+            openExpenseModal({
+                __isExpensePrefill: true,
+                source: 'commitment',
+                comercio: item.comercio,
+                categoria: item.categoria,
+                fecha: getVenezuelaTodayIso(),
+                moneda: item.moneda,
+                metodoLiquidacion: item.metodoLiquidacion,
+                totalOriginal: montoNominal,
+                totalOriginalFixed: montoNominal.toFixed(2),
+                items: [],
+            });
+            const modalTitle = document.getElementById('modal-expense-title');
+            if (modalTitle) modalTitle.textContent = 'Registrar pago';
+        }
+
+        function renderCommitmentsModal() {
+            const resumen = currentCommitmentsResumen;
+            const displayCurrency = activeLens || currentPresupuesto.moneda || 'USD';
+            const mesNombre = MONTH_NAMES[selectedMonth - 1] || 'Mes';
+
+            const kpiPendingTitle = document.getElementById('commitments-kpi-pending-title');
+            const kpiPendingAmt = document.getElementById('commitments-kpi-pending-amount');
+            const kpiPendingSub = document.getElementById('commitments-kpi-pending-sub');
+            const kpiDoneCount = document.getElementById('commitments-kpi-done-count');
+            const kpiDoneSub = document.getElementById('commitments-kpi-done-sub');
+            const subtitleEl = document.getElementById('modal-commitments-subtitle');
+
+            if (subtitleEl) subtitleEl.textContent = `Compromisos de ${mesNombre} ${selectedYear}`;
+            if (kpiPendingTitle) kpiPendingTitle.textContent = `Por pagar en ${mesNombre}`;
+            const porPagarVal = resumen ? amountInLens(resumen.totales, displayCurrency) : 0;
+            const pendCount = resumen ? resumen.cantidadPendientes : 0;
+            if (kpiPendingAmt) kpiPendingAmt.textContent = formatMoneyView(porPagarVal, displayCurrency);
+            if (kpiPendingSub) kpiPendingSub.textContent = `${pendCount} ${pendCount === 1 ? 'pendiente' : 'pendientes'}`;
+
+            const resueltos = resumen?.resueltosMes || [];
+            const pagadosCount = resueltos.filter((o) => o.estado === 'PAGADO').length;
+            const omitidosCount = resueltos.filter((o) => o.estado === 'OMITIDO').length;
+            if (kpiDoneCount) kpiDoneCount.textContent = String(pagadosCount);
+            if (kpiDoneSub) kpiDoneSub.textContent = `${pagadosCount} registrados · ${omitidosCount} omitidos`;
+
+            // Tabs UI
+            const isMonth = commitmentsActiveTab === 'month';
+            commitTabMonthBody?.classList.toggle('hidden', !isMonth);
+            commitTabTemplatesBody?.classList.toggle('hidden', isMonth);
+            if (btnCommitTabMonth) {
+                btnCommitTabMonth.className = isMonth
+                    ? 'py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition-all cursor-pointer'
+                    : 'py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition-all cursor-pointer';
+            }
+            if (btnCommitTabTemplates) {
+                const activeTpls = commitmentsPlantillas.filter((p) => !p.eliminado_en);
+                btnCommitTabTemplates.textContent = `Plantillas (${activeTpls.length})`;
+                btnCommitTabTemplates.className = !isMonth
+                    ? 'py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition-all cursor-pointer'
+                    : 'py-1.5 rounded-lg text-slate-500 hover:text-slate-900 transition-all cursor-pointer';
+            }
+
+            // Vista Este mes
+            if (commitTabMonthBody) {
+                const pendientes = resumen?.pendientes || [];
+                const byId = new Map(commitmentsPlantillas.map((p) => [p.uuid, p]));
+                let html = '';
+
+                if (pendientes.length === 0) {
+                    html += `
+                        <div class="p-6 rounded-xl bg-slate-50 border border-slate-200/80 text-center space-y-1">
+                            <div class="text-sm font-bold text-slate-900">Al día en ${escapeHtml(mesNombre)}</div>
+                            <div class="text-xs text-slate-500">No tienes gastos fijos pendientes en este mes.</div>
+                        </div>
+                    `;
+                } else {
+                    html += `<div class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Por pagar (${pendientes.length})</div>`;
+                    for (const item of pendientes) {
+                        const amtLens = amountInLens(
+                            { usd: item.montoUsd, ves: item.montoVes, usdt: item.montoUsdt, eur: item.montoEur },
+                            displayCurrency
+                        );
+                        const dueChip = item.esVencido
+                            ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">Vencido</span>`
+                            : (item.diasRestantes === 0
+                                ? `<span class="px-1.5 py-0.5 rounded bg-[#FEF08A] text-slate-900 text-[10px] font-bold">Hoy</span>`
+                                : (item.diasRestantes === 1
+                                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Mañana</span>`
+                                    : `<span class="text-[11px] text-slate-400">${escapeHtml(item.fechaProgramada)}</span>`));
+
+                        html += `
+                            <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(item.comercio)}</span>
+                                        ${dueChip}
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                                        ${escapeHtml(item.subtituloOrigen)} · ${escapeHtml(item.categoria)}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="font-extrabold text-xs sm:text-sm text-slate-900 tabular-nums mr-1">${escapeHtml(formatMoneyView(amtLens, displayCurrency))}</span>
+                                    <button type="button" data-omit-key="${escapeHtml(item.clave)}" class="btn-commit-omit px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-600 cursor-pointer">Omitir</button>
+                                    <button type="button" data-pay-key="${escapeHtml(item.clave)}" class="btn-commit-pay px-3 py-1.5 rounded-lg bg-[#FACC15] hover:bg-[#EAB308] text-[11px] font-bold text-slate-900 cursor-pointer">Registrar</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+
+                if (resueltos.length > 0) {
+                    html += `<div class="pt-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Registrados y omitidos este mes (${resueltos.length})</div>`;
+                    for (const occ of resueltos) {
+                        const tpl = byId.get(occ.plantilla_uuid);
+                        const name = tpl?.comercio || 'Gasto fijo';
+                        const isPaid = occ.estado === 'PAGADO';
+                        html += `
+                            <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2 text-xs">
+                                <div class="min-w-0">
+                                    <div class="font-semibold text-slate-800 truncate">${escapeHtml(name)}</div>
+                                    <div class="text-[11px] text-slate-500">${escapeHtml(occ.fecha_programada)} · ${isPaid ? 'Registrado' : 'Omitido'}</div>
+                                </div>
+                                ${!isPaid ? `<button type="button" data-revert-key="${escapeHtml(occ.clave)}" class="btn-commit-revert px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700 cursor-pointer">Restaurar</button>` : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Pagado</span>`}
+                            </div>
+                        `;
+                    }
+                }
+
+                commitTabMonthBody.innerHTML = html;
+
+                commitTabMonthBody.querySelectorAll('.btn-commit-pay').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.getAttribute('data-pay-key');
+                        const target = pendientes.find((p) => p.clave === key);
+                        if (target) startRegisterCommitmentPayment(target);
+                    });
+                });
+                commitTabMonthBody.querySelectorAll('.btn-commit-omit').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.getAttribute('data-omit-key');
+                        const target = pendientes.find((p) => p.clave === key);
+                        if (target) omitCommitmentOccurrence(target);
+                    });
+                });
+                commitTabMonthBody.querySelectorAll('.btn-commit-revert').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const key = btn.getAttribute('data-revert-key');
+                        const target = resueltos.find((o) => o.clave === key);
+                        if (target) revertCommitmentOccurrence(target);
+                    });
+                });
+            }
+
+            // Vista Plantillas
+            if (commitTabTemplatesBody) {
+                const activeTpls = commitmentsPlantillas.filter((p) => !p.eliminado_en);
+                if (activeTpls.length === 0) {
+                    commitTabTemplatesBody.innerHTML = `
+                        <div class="p-6 rounded-xl bg-slate-50 border border-slate-200/80 text-center space-y-1">
+                            <div class="text-sm font-bold text-slate-900">Sin plantillas todavía</div>
+                            <div class="text-xs text-slate-500">Crea tu primer gasto fijo con el botón "+ Nuevo".</div>
+                        </div>
+                    `;
+                } else {
+                    commitTabTemplatesBody.innerHTML = activeTpls.map((tpl) => {
+                        const isPaused = tpl.activo === false || tpl.activo === 0;
+                        const freqLabel = tpl.frecuencia === 'SEMANAL'
+                            ? `Semanal · ${nombreDiaSemana(Number(tpl.dia_semana || 1))}`
+                            : `Mensual · Día ${Number(tpl.dia_mes || 1)}`;
+                        const montoStr = formatMoneyView((Number(tpl.monto_estimado || 0)) / 100.0, tpl.moneda || 'USD');
+                        return `
+                            <div class="p-3 rounded-xl border border-slate-200 bg-white flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 ${isPaused ? 'opacity-60' : ''}">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${escapeHtml(tpl.comercio)}</span>
+                                        ${isPaused ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px] font-bold">Pausado</span>' : ''}
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 truncate mt-0.5">
+                                        ${escapeHtml(freqLabel)} · ${escapeHtml(tpl.categoria || 'Otros')} · ${escapeHtml(METODO_LABELS[tpl.metodo_liquidacion] || tpl.metodo_liquidacion || 'Divisa')}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="font-extrabold text-xs sm:text-sm text-slate-900 tabular-nums mr-1">${escapeHtml(montoStr)}</span>
+                                    <button type="button" data-tpl-edit="${escapeHtml(tpl.uuid)}" class="btn-tpl-edit px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Editar</button>
+                                    <button type="button" data-tpl-toggle="${escapeHtml(tpl.uuid)}" class="btn-tpl-toggle px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">${isPaused ? 'Activar' : 'Pausar'}</button>
+                                    <button type="button" data-tpl-del="${escapeHtml(tpl.uuid)}" class="btn-tpl-del px-2 py-1 rounded-lg border border-rose-200 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer">Borrar</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    commitTabTemplatesBody.querySelectorAll('.btn-tpl-edit').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const id = btn.getAttribute('data-tpl-edit');
+                            const tpl = activeTpls.find((p) => p.uuid === id);
+                            if (tpl) openCommitmentTemplateModal(tpl);
+                        });
+                    });
+                    commitTabTemplatesBody.querySelectorAll('.btn-tpl-toggle').forEach((btn) => {
+                        btn.addEventListener('click', async () => {
+                            const id = btn.getAttribute('data-tpl-toggle');
+                            const tpl = activeTpls.find((p) => p.uuid === id);
+                            if (!tpl || !currentUser) return;
+                            const nextActive = !(tpl.activo !== false && tpl.activo !== 0);
+                            try {
+                                await setDoc(doc(db, 'users', currentUser.uid, 'gastos_fijos', tpl.uuid), {
+                                    ...tpl,
+                                    activo: nextActive,
+                                    actualizado_en: new Date().toISOString(),
+                                });
+                                showPanelToast(nextActive ? 'Gasto fijo reactivado' : 'Gasto fijo pausado');
+                                await loadDashboardData();
+                            } catch (err) {
+                                console.error('Error actualizando estado de plantilla:', err);
+                            }
+                        });
+                    });
+                    commitTabTemplatesBody.querySelectorAll('.btn-tpl-del').forEach((btn) => {
+                        btn.addEventListener('click', async () => {
+                            const id = btn.getAttribute('data-tpl-del');
+                            const tpl = activeTpls.find((p) => p.uuid === id);
+                            if (!tpl || !currentUser) return;
+                            if (!confirm(`¿Eliminar el gasto fijo "${tpl.comercio}"? Los pagos ya registrados en tu historial no se borran.`)) return;
+                            const nowIso = new Date().toISOString();
+                            try {
+                                await setDoc(doc(db, 'users', currentUser.uid, 'gastos_fijos', tpl.uuid), {
+                                    ...tpl,
+                                    activo: false,
+                                    eliminado_en: nowIso,
+                                    actualizado_en: nowIso,
+                                });
+                                showPanelToast('Gasto fijo eliminado');
+                                await loadDashboardData();
+                            } catch (err) {
+                                console.error('Error eliminando plantilla:', err);
+                            }
+                        });
+                    });
+                }
+            }
+        }
+
+        function openCommitmentsModal() {
+            renderCommitmentsModal();
+            modalCommitments?.classList.remove('hidden');
+        }
+
+        function closeCommitmentsModal() {
+            modalCommitments?.classList.add('hidden');
+        }
+
+        btnOpenCommitments?.addEventListener('click', openCommitmentsModal);
+        urgentBannerBtn?.addEventListener('click', openCommitmentsModal);
+        batCommitLineBtn?.addEventListener('click', openCommitmentsModal);
+        btnCloseCommitmentsModal?.addEventListener('click', closeCommitmentsModal);
+        modalCommitments?.addEventListener('click', (e) => {
+            if (e.target === modalCommitments) closeCommitmentsModal();
+        });
+        modalCommitTpl?.addEventListener('click', (e) => {
+            if (e.target === modalCommitTpl) closeCommitmentTemplateModal();
+        });
+
+        btnCommitTabMonth?.addEventListener('click', () => {
+            commitmentsActiveTab = 'month';
+            renderCommitmentsModal();
+        });
+        btnCommitTabTemplates?.addEventListener('click', () => {
+            commitmentsActiveTab = 'templates';
+            renderCommitmentsModal();
+        });
+
+        btnFilterFixedBills?.addEventListener('click', () => {
+            onlyFixedBillsFilter = !onlyFixedBillsFilter;
+            btnFilterFixedBills.setAttribute('aria-pressed', onlyFixedBillsFilter ? 'true' : 'false');
+            btnFilterFixedBills.className = onlyFixedBillsFilter
+                ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold border border-[#FACC15] bg-[#FBF18F] text-slate-900 transition-colors shrink-0 cursor-pointer'
+                : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors shrink-0 cursor-pointer';
+            renderBills(searchBills?.value || '');
+        });
 
     </script>
 </body>

@@ -6,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../providers/gasto_provider.dart';
+import '../../providers/commitments_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../data/models/gasto_model.dart';
 import '../../data/models/item_gasto_model.dart';
@@ -694,6 +695,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     Map<String, dynamic>? prevMonthComparisonOverride,
     List<Map<String, dynamic>>? expenseCandidates,
   }) {
+    CommitmentsProvider? commitmentsProvider;
+    try {
+      commitmentsProvider = Provider.of<CommitmentsProvider>(context, listen: false);
+    } on ProviderNotFoundException {
+      commitmentsProvider = null;
+    }
+
     return ChatContextBuilder.buildSemanticChatContext(
       gastos: gastoProvider.gastos,
       selectedYear: gastoProvider.selectedYear,
@@ -720,6 +728,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       historicalRangeSummary: historicalRangeSummary,
       prevMonthComparisonOverride: prevMonthComparisonOverride,
       expenseCandidates: expenseCandidates,
+      compromisosPorVenirMes: ChatContextBuilder.buildCommitmentsAiSummary(
+        commitmentsProvider?.resumen,
+        monedaLente: settings.monedaPrincipal,
+      ),
     );
   }
 

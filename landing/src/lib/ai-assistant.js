@@ -1131,6 +1131,7 @@ export function buildSemanticChatContext({
     currentMessage = null,
     previousUserMessage = '',
     selection = null,
+    compromisosResumen = null,
 }) {
     const list = Array.isArray(gastos) ? gastos.filter(Boolean) : [];
     const { monthTotals, monedaPresupuesto, snapshot } = buildSavingsHealthInBudgetCurrency({
@@ -1384,6 +1385,9 @@ export function buildSemanticChatContext({
     }
     if (effectiveSelection.includeTopComercios && topComercios.length > 0) {
         contextMap.top_comercios = topComercios;
+    }
+    if (compromisosResumen && compromisosResumen.cantidad_pendientes > 0) {
+        contextMap.compromisos_por_venir_mes = compromisosResumen;
     }
 
     if (Array.isArray(allGastos)) {

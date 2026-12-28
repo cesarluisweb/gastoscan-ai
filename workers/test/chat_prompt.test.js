@@ -193,4 +193,25 @@ describe("AI-11 Etapa 0 — Prompt de /chat-analyst por modo", () => {
     assert.equal(cfgLegacy.maxOutputTokens, 260);
     assert.deepEqual(cfgLegacy.responseSchema.required, ["consejo"]);
   });
+
+  test("FIN-16: prompt de chat e insight_inicio distinguen compromisos_por_venir_mes de dinero ya gastado", () => {
+    const ctx = {
+      fecha_hoy: "2026-12-28",
+      periodo_consultado: "2026-12",
+      total_usd: 193.53,
+      compromisos_por_venir_mes: {
+        cantidad_pendientes: 2,
+        total_por_pagar_usd: 60.0,
+        items_pendientes: [{ comercio: "Internet Fibex", monto_usd: 35.0 }]
+      }
+    };
+    const chatPrompt = buildChatSystemPrompt({
+      modo: "chat",
+      contextData: ctx,
+      defaultMoneda: "USD",
+      fechaReferenciaHoy: "2026-12-28"
+    });
+    assert.match(chatPrompt, /compromisos_por_venir_mes/);
+    assert.match(chatPrompt, /NUNCA los confundas con dinero ya gastado/);
+  });
 });

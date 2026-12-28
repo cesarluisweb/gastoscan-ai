@@ -12,10 +12,10 @@
 | `data/` | 20 | 7975 |
 | `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3418 |
-| `services/` | 28 | 12808 |
-| `ui/` | 44 | 36946 |
+| `services/` | 28 | 12855 |
+| `ui/` | 44 | 36958 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **70591** |
+| **Total** | **132** | **70650** |
 
 ## core/
 
@@ -103,7 +103,7 @@
 | `lib/services/ai_report_service.dart` | 131 | `AiReportException`, `AiReportService` | `chat_screen_test.dart`, `ai_report_service_test.dart` |
 | `lib/services/backup_zip_service.dart` | 867 | `BackupZipLimits`, `BackupExportResult`, `BackupInspectionResult`, `BackupZipService` | `backup_restore_screen_test.dart`, `backup_zip_service_test.dart` |
 | `lib/services/category_classifier_service.dart` | 283 | `CategoryClassifierService` | `category_classifier_service_test.dart` |
-| `lib/services/chat_context_builder.dart` | 797 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
+| `lib/services/chat_context_builder.dart` | 844 | `ChatContextBuilder` | `chat_screen_test.dart`, `chat_context_etapa0_test.dart` |
 | `lib/services/chat_expense_action_service.dart` | 687 | `ChatExpenseActionKind`, `ChatExpenseActionStatus`, `ChatExpensePatch`, `ChatExpenseActionProposal`, +1 | `chat_expense_action_service_test.dart`, `chat_expense_action_card_test.dart` |
 | `lib/services/chat_signal_selector.dart` | 701 | `ChatHistoryTarget`, `ChatHistoryRequest`, `ChatSignalSelection`, `ChatSignalSelector` | `chat_context_etapa0_test.dart`, `chat_expense_action_service_test.dart` |
 | `lib/services/connectivity_service.dart` | 86 | `ConnectivityService` | `scan_queue_provider_test.dart`, `settings_provider_rate_cache_test.dart`, `main_screen_launch_action_test.dart`, +9 |
@@ -134,7 +134,7 @@
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 1062 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/backup_restore_screen.dart` | 1421 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
-| `lib/ui/screens/chat_screen.dart` | 2443 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
+| `lib/ui/screens/chat_screen.dart` | 2455 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/commitments_screen.dart` | 1162 | `CommitmentsScreen` | - |
 | `lib/ui/screens/csv_import_screen.dart` | 1264 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
