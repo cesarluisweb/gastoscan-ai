@@ -920,7 +920,7 @@ class NotificationService {
         final dayBefore = dueDate.subtract(const Duration(days: 1));
         final whenPrev = DateTime(dayBefore.year, dayBefore.month, dayBefore.day, 9, 0);
         if (whenPrev.isAfter(now)) {
-          final keyPrev = RecurrenceEngine.toIsoDate(dayBefore);
+          final keyPrev = RecurrenceEngine.formatIsoDate(dayBefore);
           (byDay[keyPrev] ??= []).add((
             plantilla: plantilla,
             isDayBefore: true,
@@ -931,7 +931,7 @@ class NotificationService {
 
       final whenSame = DateTime(dueDate.year, dueDate.month, dueDate.day, 9, 0);
       if (whenSame.isAfter(now)) {
-        final keySame = RecurrenceEngine.toIsoDate(dueDate);
+        final keySame = RecurrenceEngine.formatIsoDate(dueDate);
         (byDay[keySame] ??= []).add((
           plantilla: plantilla,
           isDayBefore: false,
