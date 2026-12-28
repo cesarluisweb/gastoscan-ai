@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8239 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12711 |
-| `ui/` | 44 | 35502 |
+| `ui/` | 44 | 35433 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **68980** |
+| **Total** | **132** | **68911** |
 
 ## core/
 
@@ -133,16 +133,16 @@
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 1056 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
-| `lib/ui/screens/backup_restore_screen.dart` | 1338 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
+| `lib/ui/screens/backup_restore_screen.dart` | 1421 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
 | `lib/ui/screens/chat_screen.dart` | 2396 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/commitments_screen.dart` | 1134 | `CommitmentsScreen` | - |
-| `lib/ui/screens/csv_import_screen.dart` | 1291 | `CsvImportScreen` | `csv_import_screen_test.dart` |
+| `lib/ui/screens/csv_import_screen.dart` | 1264 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |
 | `lib/ui/screens/dashboard_screen.dart` | 1674 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
 | `lib/ui/screens/expense_history_screen.dart` | 1041 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 1152 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +2 |
-| `lib/ui/screens/more_screen.dart` | 2286 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
-| `lib/ui/screens/price_radar_screen.dart` | 1538 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen` | `price_radar_screen_test.dart` |
+| `lib/ui/screens/more_screen.dart` | 2194 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
+| `lib/ui/screens/price_radar_screen.dart` | 1505 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen` | `price_radar_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5374 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/scan_screen.dart` | 294 | `ScanScreen` | `scan_screen_test.dart` |

@@ -18,7 +18,6 @@ import '../../providers/chat_provider.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../providers/shopping_list_provider.dart';
 import '../../services/connectivity_service.dart';
-import '../../services/export_service.dart';
 import '../../services/profile_avatar_service.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/update_service.dart';
@@ -418,52 +417,6 @@ class MoreScreenState extends State<MoreScreen> {
     } catch (_) {
       return null;
     }
-  }
-
-  void _exportarCsv(BuildContext context) async {
-    final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
-    final gastosMes = gastoProvider.gastos;
-
-    if (gastosMes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No hay gastos en este mes para exportar.')),
-      );
-      return;
-    }
-
-    final csvContent = ExportService.generateCsvData(gastosMes);
-    final mes = DateFormatter.getMonthName(gastoProvider.selectedMonth);
-    final anio = gastoProvider.selectedYear;
-    final fileName = 'gastos_${mes}_$anio.csv';
-
-    await ExportService.exportAndShare(
-      content: csvContent,
-      filename: fileName,
-      mimeType: 'text/csv',
-    );
-  }
-
-  void _exportarMarkdown(BuildContext context) async {
-    final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
-    final gastosMes = gastoProvider.gastos;
-
-    if (gastosMes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No hay gastos en este mes para exportar.')),
-      );
-      return;
-    }
-
-    final mes = DateFormatter.getMonthName(gastoProvider.selectedMonth);
-    final anio = gastoProvider.selectedYear;
-    final mdContent = ExportService.generateMarkdownReport(gastosMes, periodo: '$mes $anio');
-    final fileName = 'reporte_${mes}_$anio.md';
-
-    await ExportService.exportAndShare(
-      content: mdContent,
-      filename: fileName,
-      mimeType: 'text/markdown',
-    );
   }
 
   Future<void> _abrirUrl(String url, String mensajeError) async {
@@ -1388,51 +1341,6 @@ class MoreScreenState extends State<MoreScreen> {
                             ],
                           );
                         },
-                      ),
-                      const Divider(height: 16, color: AppColors.border),
-                      const Text(
-                        'Exportar gastos del mes',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _exportarCsv(context);
-                              },
-                              icon: const Icon(Icons.table_chart_outlined, size: 16, color: AppColors.textPrimary),
-                              label: const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text('Excel (.csv)', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppColors.border),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                Navigator.pop(ctx);
-                                _exportarMarkdown(context);
-                              },
-                              icon: const Icon(Icons.description_outlined, size: 16, color: AppColors.textPrimary),
-                              label: const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text('Texto (.md)', style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold)),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppColors.border),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                       const Divider(height: 20, color: AppColors.border),
                       ListTile(

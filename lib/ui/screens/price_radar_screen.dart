@@ -329,49 +329,20 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   PreferredSizeWidget _buildAppBar(PriceRadarProductGroup? activeProduct) {
     final String title =
         activeProduct != null ? activeProduct.displayName : 'Radar de Precios';
-    final String subtitle = activeProduct != null
-        ? '${activeProduct.entries.length} ${activeProduct.entries.length == 1 ? 'compra' : 'compras'} · últimos $_windowDays días'
-        : 'Precios en USD · últimos $_windowDays días';
 
     return AppBar(
-      backgroundColor: AppColors.surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0.5,
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       leading: (widget.showBackButton || activeProduct != null)
           ? IconButton(
               key: const Key('price_radar_back_btn'),
-              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+              icon: const Icon(Icons.arrow_back),
               onPressed: _handleBack,
             )
           : null,
-      titleSpacing: (widget.showBackButton || activeProduct != null) ? 0 : 16,
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 12),
@@ -382,10 +353,6 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
           ),
         ),
       ],
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, thickness: 1, color: AppColors.border),
-      ),
     );
   }
 

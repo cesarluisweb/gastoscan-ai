@@ -10,12 +10,14 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/date_formatter.dart';
 import '../../domain/backup/backup_format.dart';
 import '../../domain/backup/backup_restore_plan.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/habitos_provider.dart';
 import '../../services/backup_zip_service.dart';
 import '../../services/device_file_saver.dart';
+import '../../services/export_service.dart';
 import '../../services/sync_coordinator.dart';
 import 'csv_import_screen.dart';
 
@@ -463,32 +465,75 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     );
   }
 
+  Future<void> _exportarMesCsv() async {
+    try {
+      final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
+      final gastosMes = gastoProvider.gastos;
+      if (gastosMes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No hay gastos en este mes para exportar.')),
+        );
+        return;
+      }
+      final csvContent = ExportService.generateCsvData(gastosMes);
+      final mes = DateFormatter.getMonthName(gastoProvider.selectedMonth);
+      final anio = gastoProvider.selectedYear;
+      await ExportService.exportAndShare(
+        content: csvContent,
+        filename: 'gastos_${mes}_$anio.csv',
+        mimeType: 'text/csv',
+      );
+    } catch (e) {
+      debugPrint('BackupRestoreScreen: Error exportando CSV mensual: $e');
+      if (!mounted) return;
+      _showError('No se pudo exportar el reporte CSV del mes.');
+    }
+  }
+
+  Future<void> _exportarMesMarkdown() async {
+    try {
+      final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
+      final gastosMes = gastoProvider.gastos;
+      if (gastosMes.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No hay gastos en este mes para exportar.')),
+        );
+        return;
+      }
+      final mes = DateFormatter.getMonthName(gastoProvider.selectedMonth);
+      final anio = gastoProvider.selectedYear;
+      final mdContent = ExportService.generateMarkdownReport(gastosMes, periodo: '$mes $anio');
+      await ExportService.exportAndShare(
+        content: mdContent,
+        filename: 'reporte_${mes}_$anio.md',
+        mimeType: 'text/markdown',
+      );
+    } catch (e) {
+      debugPrint('BackupRestoreScreen: Error exportando Markdown mensual: $e');
+      if (!mounted) return;
+      _showError('No se pudo exportar el reporte en texto del mes.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final String title;
-    final String? subtitle;
     switch (_step) {
       case _BackupStep.hub:
         title = 'Respaldo y restauración';
-        subtitle = 'Tus datos siempre en tu poder';
         break;
       case _BackupStep.preview:
         title = 'Vista previa del respaldo';
-        subtitle = _inspection != null ? p.basename(_inspection!.zipPath) : null;
         break;
       case _BackupStep.done:
         title = 'Restauración completada';
-        subtitle = null;
         break;
     }
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.textPrimary,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
+        title: Text(title),
         leading: _step == _BackupStep.done
             ? null
             : IconButton(
@@ -507,33 +552,6 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         }
                       },
               ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            if (subtitle != null)
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-          ],
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
-        ),
       ),
       body: Stack(
         children: [
@@ -870,6 +888,71 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     color: AppColors.textPrimary,
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Tarjeta Reportes del mes (Excel CSV / Texto MD)
+        _surfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Exportar reporte del mes',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Genera un resumen rápido del mes activo para abrir en Excel o compartir en texto.',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('backup_monthly_csv_btn'),
+                      onPressed: _isBusy ? null : _exportarMesCsv,
+                      icon: const Icon(Icons.table_chart_outlined, size: 16, color: AppColors.textPrimary),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Excel (.csv)',
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('backup_monthly_md_btn'),
+                      onPressed: _isBusy ? null : _exportarMesMarkdown,
+                      icon: const Icon(Icons.description_outlined, size: 16, color: AppColors.textPrimary),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Texto (.md)',
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
