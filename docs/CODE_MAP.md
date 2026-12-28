@@ -11,11 +11,11 @@
 | `core/` | 8 | 1013 |
 | `data/` | 20 | 7975 |
 | `domain/` | 23 | 8294 |
-| `providers/` | 7 | 3418 |
-| `services/` | 28 | 12855 |
+| `providers/` | 7 | 3419 |
+| `services/` | 28 | 12883 |
 | `ui/` | 44 | 36958 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **70650** |
+| **Total** | **132** | **70679** |
 
 ## core/
 
@@ -89,7 +89,7 @@
 |---|---|---|---|
 | `lib/providers/chat_provider.dart` | 175 | `ChatProvider` | `chat_provider_test.dart`, `chat_screen_test.dart`, `more_screen_test.dart`, +2 |
 | `lib/providers/commitments_provider.dart` | 254 | `CommitmentsProvider` | - |
-| `lib/providers/gasto_provider.dart` | 1162 | `PresupuestoPropuesto`, `GastoProvider` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +34 |
+| `lib/providers/gasto_provider.dart` | 1163 | `PresupuestoPropuesto`, `GastoProvider` | `database_helper_batch_and_async_test.dart`, `database_helper_frequent_commerces_test.dart`, `periodo_observado_test.dart`, +34 |
 | `lib/providers/habitos_provider.dart` | 290 | `HabitosProvider` | `habitos_provider_test.dart`, `dashboard_day_zero_ux_test.dart`, `habit_streak_card_test.dart` |
 | `lib/providers/scan_queue_provider.dart` | 620 | `ScanQueueProvider` | `scan_queue_provider_test.dart`, `analysis_screen_redesign_test.dart`, `currency_calculator_screen_test.dart`, +23 |
 | `lib/providers/settings_provider.dart` | 684 | `SettingsProvider` | `settings_provider_notifications_test.dart`, `settings_provider_rate_cache_test.dart`, `settings_provider_security_test.dart`, +29 |
@@ -124,7 +124,7 @@
 | `lib/services/semantic_validator.dart` | 94 | `SemanticValidator`, `SemanticValidationResult` | `semantic_validator_test.dart` |
 | `lib/services/sync_conflict_resolver.dart` | 132 | `AccionReconciliacion`, `ConflictoTombstoneRemoto`, `ConflictoEdicionConcurrente` | `sync_conflict_resolver_test.dart`, `sync_orchestration_test.dart` |
 | `lib/services/sync_coordinator.dart` | 400 | `SyncTrigger`, `SyncStatus`, `SyncState`, `SyncCoordinator` | `habitos_provider_test.dart`, `dashboard_screen_test.dart`, `main_screen_launch_action_test.dart`, +5 |
-| `lib/services/sync_service.dart` | 1858 | `SyncRunReport`, `SyncService` | `main_screen_launch_action_test.dart`, `backup_zip_service_test.dart`, `csv_import_service_test.dart`, +8 |
+| `lib/services/sync_service.dart` | 1886 | `SyncRunReport`, `SyncService` | `main_screen_launch_action_test.dart`, `backup_zip_service_test.dart`, `csv_import_service_test.dart`, +8 |
 | `lib/services/update_service.dart` | 233 | `UpdateInfo`, `UpdateService` | `more_screen_test.dart`, `update_service_test.dart` |
 | `lib/services/welcome_email_service.dart` | 228 | `WelcomeEmailService` | `welcome_email_service_test.dart` |
 

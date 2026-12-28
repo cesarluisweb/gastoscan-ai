@@ -46,6 +46,10 @@ class SyncRunReport {
   final int habitosPushed;
   final int habitosPullErrors;
   final int habitosPushErrors;
+  final int commitmentsPulled;
+  final int commitmentsPushed;
+  final int commitmentsPullErrors;
+  final int commitmentsPushErrors;
   final bool gastosPullAborted;
   final bool presupuestosPullAborted;
   final bool habitosPullAborted;
@@ -58,12 +62,16 @@ class SyncRunReport {
     this.presupuestosPushed = 0,
     this.habitosPulled = 0,
     this.habitosPushed = 0,
+    this.commitmentsPulled = 0,
+    this.commitmentsPushed = 0,
     this.gastosPullErrors = 0,
     this.gastosPushErrors = 0,
     this.presupuestosPullErrors = 0,
     this.presupuestosPushErrors = 0,
     this.habitosPullErrors = 0,
     this.habitosPushErrors = 0,
+    this.commitmentsPullErrors = 0,
+    this.commitmentsPushErrors = 0,
     this.gastosPullAborted = false,
     this.presupuestosPullAborted = false,
     this.habitosPullAborted = false,
@@ -76,7 +84,9 @@ class SyncRunReport {
       presupuestosPulled +
       presupuestosPushed +
       habitosPulled +
-      habitosPushed;
+      habitosPushed +
+      commitmentsPulled +
+      commitmentsPushed;
 
   int get totalErrors =>
       gastosPullErrors +
@@ -85,12 +95,16 @@ class SyncRunReport {
       presupuestosPushErrors +
       habitosPullErrors +
       habitosPushErrors +
+      commitmentsPullErrors +
+      commitmentsPushErrors +
       (gastosPullAborted ? 1 : 0) +
       (presupuestosPullAborted ? 1 : 0) +
       (habitosPullAborted ? 1 : 0);
 
-  int get pullErrors => gastosPullErrors + presupuestosPullErrors + habitosPullErrors;
-  int get pushErrors => gastosPushErrors + presupuestosPushErrors + habitosPushErrors;
+  int get pullErrors =>
+      gastosPullErrors + presupuestosPullErrors + habitosPullErrors + commitmentsPullErrors;
+  int get pushErrors =>
+      gastosPushErrors + presupuestosPushErrors + habitosPushErrors + commitmentsPushErrors;
 
   bool get hasErrors => totalErrors > 0;
   bool get isPermissionDenied => primaryErrorCode == 'permission-denied';
@@ -344,6 +358,10 @@ class SyncService {
     int habitosPushed = 0;
     int habitosPullErrors = 0;
     int habitosPushErrors = 0;
+    int commitmentsPulled = 0;
+    int commitmentsPushed = 0;
+    int commitmentsPullErrors = 0;
+    int commitmentsPushErrors = 0;
     bool gastosPullAborted = false;
     bool presupuestosPullAborted = false;
     bool habitosPullAborted = false;
@@ -452,9 +470,12 @@ class SyncService {
         bool commitmentsPullCompleted = false;
         try {
           final pullComRes = await _syncCommitmentsFromFirestoreWithReport(user);
+          commitmentsPulled = pullComRes.processed;
+          commitmentsPullErrors = pullComRes.errors;
           primaryErrorCode = _mergeErrorCode(primaryErrorCode, pullComRes.errorCode);
           commitmentsPullCompleted = true;
         } catch (e) {
+          commitmentsPullErrors++;
           primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
           debugPrint("SyncService: Error en pull completo de gastos fijos: $e");
         }
@@ -468,8 +489,11 @@ class SyncService {
         if (commitmentsPullCompleted && !dryRun) {
           try {
             final pushComRes = await _syncCommitmentsToFirestoreWithReport(user);
+            commitmentsPushed = pushComRes.processed;
+            commitmentsPushErrors = pushComRes.errors;
             primaryErrorCode = _mergeErrorCode(primaryErrorCode, pushComRes.errorCode);
           } catch (e) {
+            commitmentsPushErrors++;
             primaryErrorCode = _mergeErrorCode(primaryErrorCode, _extractErrorCode(e));
             debugPrint("SyncService: Error en push de gastos fijos a Firestore: $e");
           }
@@ -488,12 +512,16 @@ class SyncService {
       presupuestosPushed: presupuestosPushed,
       habitosPulled: habitosPulled,
       habitosPushed: habitosPushed,
+      commitmentsPulled: commitmentsPulled,
+      commitmentsPushed: commitmentsPushed,
       gastosPullErrors: gastosPullErrors,
       gastosPushErrors: gastosPushErrors,
       presupuestosPullErrors: presupuestosPullErrors,
       presupuestosPushErrors: presupuestosPushErrors,
       habitosPullErrors: habitosPullErrors,
       habitosPushErrors: habitosPushErrors,
+      commitmentsPullErrors: commitmentsPullErrors,
+      commitmentsPushErrors: commitmentsPushErrors,
       gastosPullAborted: gastosPullAborted,
       presupuestosPullAborted: presupuestosPullAborted,
       habitosPullAborted: habitosPullAborted,

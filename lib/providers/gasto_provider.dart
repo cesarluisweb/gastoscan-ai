@@ -843,6 +843,7 @@ class GastoProvider with ChangeNotifier {
 
   Future<void> sincronizarConFirestore() async {
     await _syncCoordinator.request(SyncTrigger.manual, forzar: true);
+    _dataMutationCount++;
     await cargarDatos();
   }
 

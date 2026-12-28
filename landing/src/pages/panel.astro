@@ -200,70 +200,64 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 →
                             </button>
                         </div>
-                        <button id="btn-today-month" class="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer">
+                        <button id="btn-today-month" class="hidden text-xs font-semibold text-slate-900 hover:bg-[#FEF08A] px-2.5 py-1.5 rounded-xl bg-[#FBF18F] border border-[#FACC15] transition-all cursor-pointer">
                             Hoy
                         </button>
                         <button
                             type="button"
                             id="btn-refresh-dashboard"
                             title="Actualizar datos desde la nube"
-                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
+                            aria-label="Actualizar datos desde la nube"
+                            class="w-8 h-8 inline-flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer shrink-0"
                         >
-                            <svg id="icon-refresh-dashboard" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg id="icon-refresh-dashboard" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
-                            <span class="hidden sm:inline">Actualizar</span>
                         </button>
                         <button
                             type="button"
                             id="btn-toggle-privacy"
                             aria-pressed="false"
                             title="Ocultar montos"
-                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
+                            aria-label="Ocultar o mostrar montos"
+                            class="w-8 h-8 inline-flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer shrink-0"
                         >
-                            <svg id="icon-privacy-visible" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg id="icon-privacy-visible" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                                 <circle cx="12" cy="12" r="3" />
                             </svg>
-                            <svg id="icon-privacy-hidden" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg id="icon-privacy-hidden" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
                                 <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
                                 <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
                                 <line x1="2" x2="22" y1="2" y2="22" />
                             </svg>
-                            <span class="hidden sm:inline" id="btn-toggle-privacy-label">Ocultar</span>
+                            <span class="sr-only" id="btn-toggle-privacy-label">Ocultar</span>
                         </button>
                         <button
                             type="button"
                             id="btn-toggle-customize-layout"
-                            title="Reordenar u ocultar tarjetas del panel"
-                            class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer"
+                            title="Personalizar orden de tarjetas"
+                            aria-label="Personalizar orden de tarjetas"
+                            class="w-8 h-8 inline-flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 transition-all cursor-pointer shrink-0 text-xs font-bold"
                         >
                             <span aria-hidden="true">⠿</span>
-                            <span class="hidden sm:inline" id="btn-toggle-customize-label">Personalizar</span>
+                            <span class="sr-only" id="btn-toggle-customize-label">Personalizar</span>
                         </button>
                     </div>
 
-                    <!-- Botones de Acción -->
+                    <!-- Botones de Acción (Calculadora, Gastos Fijos y Registrar gasto; listo para Radar de Precios) -->
                     <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <button type="button" id="btn-open-calculator" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all cursor-pointer">
+                            <span aria-hidden="true">🧮</span>
+                            <span>Calculadora</span>
+                        </button>
                         <button type="button" id="btn-open-commitments" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-[#FFFDF5] border border-slate-200 hover:border-[#FACC15] rounded-xl transition-all cursor-pointer">
                             <span aria-hidden="true">📅</span>
                             <span>Gastos Fijos</span>
                             <span id="btn-commitments-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#FEF08A] text-slate-900 text-[10px] font-bold tabular-nums">0</span>
                         </button>
-                        <button type="button" id="btn-open-calculator" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all cursor-pointer">
-                            <span aria-hidden="true">🧮</span>
-                            <span>Calculadora</span>
-                        </button>
-                        <button type="button" id="btn-open-chat" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all cursor-pointer">
-                            <span aria-hidden="true">✨</span>
-                            <span>Asistente IA</span>
-                        </button>
-                        <button type="button" id="btn-open-budget-modal" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all cursor-pointer">
-                            <span aria-hidden="true">✏️</span>
-                            <span>Presupuesto</span>
-                        </button>
-                        <button type="button" id="btn-open-expense-modal" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-900 bg-[#FACC15] hover:bg-[#EAB308] rounded-xl shadow-sm transition-all cursor-pointer">
+                        <button type="button" id="btn-open-expense-modal" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-900 bg-[#FBF18F] hover:bg-[#FEF08A] border border-[#FACC15] rounded-xl shadow-xs transition-all cursor-pointer">
                             <span aria-hidden="true">+</span>
                             <span>Registrar gasto</span>
                         </button>
@@ -439,10 +433,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 <!-- Columna Izquierda: Presupuestos por Categoría (5 cols) -->
                 <div data-panel-group="bot" data-panel-key="cats" class="lg:col-span-5 space-y-4">
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                        <div class="flex justify-between items-center mb-4">
+                        <div class="flex justify-between items-center mb-4 gap-2">
                             <h2 class="font-bold text-base text-slate-900">Categorías</h2>
-                            <button id="btn-edit-categories" class="text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-                                Ajustar
+                            <button id="btn-edit-categories" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-[#FEF08A]/60 border border-slate-200 hover:border-[#FACC15] transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+                                <span>Ajustar presupuesto</span>
                             </button>
                         </div>
 
@@ -491,7 +486,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h2 class="font-bold text-base text-slate-900">Facturas del mes</h2>
+                                    <h2 class="font-bold text-base text-slate-900">Gastos</h2>
                                     <span id="card-bills-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold tabular-nums">0</span>
                                 </div>
                                 <p id="card-bills-average" class="text-xs text-slate-400 mt-0.5">Desglose de compras y productos</p>
@@ -509,8 +504,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 <input 
                                     id="search-bills" 
                                     type="text" 
-                                    placeholder="Buscar comercio..." 
-                                    class="flex-1 sm:w-44 px-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FACC15] text-slate-800 caret-slate-900"
+                                    placeholder="Buscar comercio o producto..." 
+                                    class="flex-1 sm:w-52 px-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#FACC15] text-slate-800 caret-slate-900"
                                 />
                             </div>
                         </div>
@@ -522,6 +517,21 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     </div>
                 </div>
             </div>
+
+            <!-- Botón Flotante Blanco: Asistente IA (abajo a la derecha, z-[80]) -->
+            <button
+                type="button"
+                id="btn-open-chat"
+                title="Consultar al Asistente IA"
+                aria-label="Abrir Asistente IA"
+                class="fixed bottom-5 right-5 z-[80] inline-flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 rounded-full bg-white hover:bg-[#FFFDF5] text-slate-900 border border-slate-200 hover:border-[#FACC15] shadow-lg transition-all cursor-pointer"
+                style="z-index: 80;"
+            >
+                <svg class="w-5 h-5 text-slate-900 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l2.1 6.2L20 10l-5.9 1.8L12 18l-2.1-6.2L4 10l5.9-1.8L12 2zm7 12l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z" />
+                </svg>
+                <span class="hidden sm:inline text-xs font-bold tracking-tight">Asistente IA</span>
+            </button>
 
             <!-- Pie sutil: Compartir Rinde Más por WhatsApp (UX-17) -->
             <div class="mt-6 bg-white px-5 py-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -1783,6 +1793,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             if (chatSub) {
                 chatSub.textContent = `Analizando ${label}`;
             }
+            if (btnTodayMonth) {
+                const [vetY, vetM] = getVenezuelaTodayIso().split('-').map(Number);
+                const isCurrent = selectedYear === vetY && selectedMonth === vetM;
+                btnTodayMonth.classList.toggle('hidden', isCurrent);
+            }
         };
 
         btnPrevMonth?.addEventListener('click', async () => {
@@ -2779,26 +2794,42 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             }
         };
 
-        // Renderizado de Facturas (Con indicación exacta de moneda, tasa e insignia Fijo)
+        // Renderizado de Gastos (Con indicación exacta de moneda, tasa, insignia Fijo y búsqueda por comercio o artículo)
         const renderBills = (searchTerm = '') => {
             billsList.innerHTML = '';
 
             const fixedUuids = currentCommitmentsResumen?.fixedExpenseUuids || new Set();
-            const term = (searchTerm || '').trim().toLowerCase();
+            const normTerm = normalizarTexto(searchTerm || '');
             const filtered = currentGastos.filter(g => {
                 if (onlyFixedBillsFilter && !fixedUuids.has(g.uuid || g.id)) return false;
-                if (!term) return true;
-                return (g.comercio || '').toLowerCase().includes(term) || (g.categoria || '').toLowerCase().includes(term);
+                if (!normTerm) return true;
+                const matchHeader = normalizarTexto(g.comercio || '').includes(normTerm)
+                    || normalizarTexto(g.categoria || '').includes(normTerm);
+                if (matchHeader) return true;
+                const itemsArr = Array.isArray(g.items) ? g.items : [];
+                return itemsArr.some((it) => normalizarTexto(it.descripcion || '').includes(normTerm));
             });
 
             if (filtered.length === 0) {
                 billsList.innerHTML = `
                     <div class="text-center py-12 text-slate-400 text-sm">
-                        No se encontraron facturas registradas en este período.
+                        No se encontraron gastos en este período.
                     </div>
                 `;
                 return;
             }
+
+            const highlightMatchHtml = (rawText) => {
+                const safe = escapeHtml(rawText || '');
+                if (!normTerm) return safe;
+                const rawStr = String(rawText || '');
+                const idx = normalizarTexto(rawStr).indexOf(normTerm);
+                if (idx < 0) return safe;
+                const before = escapeHtml(rawStr.slice(0, idx));
+                const match = escapeHtml(rawStr.slice(idx, idx + searchTerm.trim().length));
+                const after = escapeHtml(rawStr.slice(idx + searchTerm.trim().length));
+                return `${before}<mark class="bg-[#FEF08A] text-slate-900 px-0.5 rounded font-semibold">${match}</mark>${after}`;
+            };
 
             filtered.forEach(gasto => {
                 const totalUsd = (Number(gasto.total_usd || 0) / 100.0);
@@ -2888,6 +2919,11 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 const fixedBadgeHtml = isFixedBill
                     ? `<span class="px-1.5 py-[1px] rounded bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-500 shrink-0">Fijo</span>`
                     : '';
+                const matchedItemInSearch = Boolean(
+                    normTerm &&
+                    hasExpandableItems &&
+                    items.some((it) => normalizarTexto(it.descripcion || '').includes(normTerm))
+                );
 
                 const card = document.createElement('div');
                 card.className = "py-2.5 px-2 -mx-2 rounded-xl hover:bg-slate-50 relative transition-colors";
@@ -2898,10 +2934,10 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                         </div>
                         <div class="min-w-0 flex-1 ${hasExpandableItems ? 'btn-toggle-bill-items cursor-pointer' : ''}">
                             <div class="flex items-center gap-1.5 min-w-0">
-                                <h4 class="font-bold text-sm text-slate-900 leading-snug truncate">${escapeHtml(gasto.comercio || 'Comercio')}</h4>
+                                <h4 class="font-bold text-sm text-slate-900 leading-snug truncate">${highlightMatchHtml(gasto.comercio || 'Comercio')}</h4>
                                 ${fixedBadgeHtml}
-                                ${singleItemInline ? `<span class="hidden sm:inline text-xs text-slate-400 truncate">· ${escapeHtml(singleItemInline)}</span>` : ''}
-                                ${hasExpandableItems ? `<span class="text-[11px] font-semibold text-slate-500 shrink-0">· ${escapeHtml(summaryLabel)} <span class="bill-chevron inline-block text-[9px] transition-transform">▼</span></span>` : ''}
+                                ${singleItemInline ? `<span class="hidden sm:inline text-xs text-slate-400 truncate">· ${highlightMatchHtml(singleItemInline)}</span>` : ''}
+                                ${hasExpandableItems ? `<span class="text-[11px] font-semibold text-slate-500 shrink-0">· ${escapeHtml(summaryLabel)} <span class="bill-chevron inline-block text-[9px] transition-transform" style="${matchedItemInSearch ? 'transform: rotate(180deg);' : ''}">▼</span></span>` : ''}
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
                                 <span>${escapeHtml(gasto.fecha || '')}</span>
@@ -2931,7 +2967,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     </div>
 
                     ${hasExpandableItems ? `
-                    <div class="bill-items-panel hidden mt-2 ml-12 pl-3 border-l-2 border-[#FACC15] space-y-1 text-slate-600">
+                    <div class="bill-items-panel ${matchedItemInSearch ? '' : 'hidden'} mt-2 ml-12 pl-3 border-l-2 border-[#FACC15] space-y-1 text-slate-600">
                         ${unpricedNote ? `<div class="px-2.5 py-1.5 mb-1.5 rounded-lg bg-slate-100 text-[11px] text-slate-500 font-medium">${escapeHtml(unpricedNote)}</div>` : ''}
                         ${items.map(it => {
                             const isItemUnpriced = hasExpenseTotal && Number(it.total || 0) <= 0 && Number(it.precio_unitario || 0) <= 0;
@@ -2959,7 +2995,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 
                             const labelHtml = isOtherMarker
                                 ? `<div class="truncate text-xs text-slate-500 italic font-medium">${escapeHtml(cleanDesc)}</div>`
-                                : `<div class="truncate text-xs text-slate-700 font-medium">${cantStr}x ${escapeHtml(cleanDesc)}</div>`;
+                                : `<div class="truncate text-xs text-slate-700 font-medium">${cantStr}x ${highlightMatchHtml(cleanDesc)}</div>`;
 
                             const rightHtml = allItemsUnpriced
                                 ? ''
