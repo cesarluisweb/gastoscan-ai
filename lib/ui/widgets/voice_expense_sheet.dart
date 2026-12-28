@@ -683,7 +683,10 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     return Row(
       key: const Key('voice_listening_status_row'),
       children: [
-        if (dotColor != null) ...[
+        if (_isListening) ...[
+          const _VoicePulsingDot(),
+          const SizedBox(width: 7),
+        ] else if (dotColor != null) ...[
           Container(
             key: const Key('voice_listening_dot'),
             width: 8,
@@ -784,6 +787,25 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                       const SizedBox(height: 10),
                       Row(
                         children: [
+                          Container(
+                            key: const Key('voice_header_icon'),
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: AppColors.primaryDark,
+                                width: 1,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.mic_none_outlined,
+                              color: AppColors.textPrimary,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                           const Expanded(
                             child: Text(
                               'Dictar gasto',
@@ -1133,6 +1155,53 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                     ],
                   ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VoicePulsingDot extends StatefulWidget {
+  const _VoicePulsingDot();
+
+  @override
+  State<_VoicePulsingDot> createState() => _VoicePulsingDotState();
+}
+
+class _VoicePulsingDotState extends State<_VoicePulsingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 850),
+    )..repeat(reverse: true);
+    _scale = Tween<double>(begin: 0.78, end: 1.18).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: Container(
+        key: const Key('voice_listening_dot'),
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+          color: AppColors.error,
+          shape: BoxShape.circle,
         ),
       ),
     );

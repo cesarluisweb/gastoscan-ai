@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12808 |
-| `ui/` | 44 | 36877 |
+| `ui/` | 44 | 36946 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **70522** |
+| **Total** | **132** | **70591** |
 
 ## core/
 
@@ -175,7 +175,7 @@
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
 | `lib/ui/widgets/summary_card.dart` | 858 | `SummaryCard` | `dashboard_category_budget_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +4 |
 | `lib/ui/widgets/update_dialog.dart` | 150 | `UpdateDialog` | - |
-| `lib/ui/widgets/voice_expense_sheet.dart` | 1141 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
+| `lib/ui/widgets/voice_expense_sheet.dart` | 1210 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
 
 ## (raiz)/
 

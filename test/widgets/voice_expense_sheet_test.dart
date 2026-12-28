@@ -222,6 +222,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
+      expect(find.byKey(const Key('voice_header_icon')), findsOneWidget);
       expect(find.text('Dictar gasto'), findsOneWidget);
       expect(find.byKey(const Key('voice_close_button')), findsOneWidget);
       expect(find.byKey(const Key('voice_listening_status_row')), findsOneWidget);
@@ -261,14 +262,20 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
+      expect(find.byKey(const Key('voice_header_icon')), findsOneWidget);
       expect(find.text('Pausar dictado'), findsOneWidget);
       expect(find.text('Revisar gasto'), findsOneWidget);
       expect(find.textContaining('Escuchando...', findRichText: true), findsOneWidget);
       expect(find.textContaining('texto editable', findRichText: true), findsOneWidget);
       final listeningDot = tester.widget<Container>(find.byKey(const Key('voice_listening_dot')));
       expect((listeningDot.decoration as BoxDecoration).color, equals(AppColors.error));
+      expect(
+        find.ancestor(of: find.byKey(const Key('voice_listening_dot')), matching: find.byType(ScaleTransition)),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
 
       // Pausar desde el botón inferior
@@ -279,11 +286,16 @@ void main() {
       expect(find.textContaining('texto editable', findRichText: true), findsOneWidget);
       final pausedDot = tester.widget<Container>(find.byKey(const Key('voice_listening_dot')));
       expect((pausedDot.decoration as BoxDecoration).color, equals(AppColors.textMuted));
+      expect(
+        find.ancestor(of: find.byKey(const Key('voice_listening_dot')), matching: find.byType(ScaleTransition)),
+        findsNothing,
+      );
       expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
 
       // Reanudar desde el botón inferior
       await tester.tap(find.byKey(const Key('voice_toggle_listening_button')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Pausar dictado'), findsOneWidget);
       expect(fakeSpeech.listenCallCount, 2);
       expect(tester.takeException(), isNull);
@@ -314,13 +326,15 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       await tester.enterText(
         find.byKey(const Key('voice_expense_input_field')),
         'Compré pan y queso en 5 dólares',
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Limpiar'), findsOneWidget);
       expect(find.text('Compré pan y queso en 5 dólares'), findsOneWidget);
@@ -609,7 +623,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       final inputFinder = find.byKey(const Key('voice_expense_input_field'));
       TextField field() => tester.widget<TextField>(inputFinder);
@@ -855,7 +870,8 @@ void main() {
 
       // Recupera conexion: entra a vista normal e inicializa microfono
       connController.add(true);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.byKey(const Key('voice_expense_input_field')), findsOneWidget);
       expect(fakeSpeech.initializeCallCount, 1);
       expect(fakeSpeech.listenCallCount, 1);
@@ -892,7 +908,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
       expect(find.byKey(const Key('voice_expense_input_field')), findsOneWidget);
 
       fakeSpeech.emitError('error_network');
@@ -924,7 +941,8 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
       await tester.enterText(
         find.byKey(const Key('voice_expense_input_field')),
