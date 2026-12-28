@@ -13,16 +13,16 @@
 | `domain/` | 23 | 8239 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12711 |
-| `ui/` | 44 | 35433 |
+| `ui/` | 44 | 35474 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **68911** |
+| **Total** | **132** | **68952** |
 
 ## core/
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/core/constants/app_colors.dart` | 69 | `AppColors` | `app_colors_budget_progress_test.dart`, `chat_screen_test.dart`, `dashboard_category_budget_test.dart`, +9 |
-| `lib/core/constants/app_constants.dart` | 297 | `AppConstants` | `categoria_model_test.dart`, `gasto_provider_rate_cache_test.dart`, `settings_provider_notifications_test.dart`, +13 |
+| `lib/core/constants/app_colors.dart` | 69 | `AppColors` | `app_colors_budget_progress_test.dart`, `chat_screen_test.dart`, `dashboard_category_budget_test.dart`, +10 |
+| `lib/core/constants/app_constants.dart` | 297 | `AppConstants` | `categoria_model_test.dart`, `gasto_provider_rate_cache_test.dart`, `settings_provider_notifications_test.dart`, +14 |
 | `lib/core/theme/app_theme.dart` | 168 | `AppTheme` | - |
 | `lib/core/utils/amount_parser.dart` | 98 | - | `amount_parser_test.dart` |
 | `lib/core/utils/currency_formatter.dart` | 210 | `CurrencyFormatter` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `category_chart_test.dart`, +3 |
@@ -155,7 +155,7 @@
 | `lib/ui/widgets/budget_bottom_sheet.dart` | 972 | `BudgetBottomSheet` | `budget_bottom_sheet_test.dart`, `sheet_geometry_test.dart` |
 | `lib/ui/widgets/category_chart.dart` | 747 | `CategoryChart` | `dashboard_screen_test.dart`, `category_chart_test.dart`, `currency_display_test.dart`, +2 |
 | `lib/ui/widgets/chat_expense_action_card.dart` | 844 | `ChatExpenseActionCard` | `chat_expense_action_card_test.dart` |
-| `lib/ui/widgets/commitment_template_sheet.dart` | 681 | `CommitmentTemplateSheet` | `commitments_ui_test.dart` |
+| `lib/ui/widgets/commitment_template_sheet.dart` | 722 | `CommitmentTemplateSheet` | `commitments_ui_test.dart` |
 | `lib/ui/widgets/commitment_urgent_banner.dart` | 133 | `CommitmentUrgentBanner` | `commitments_ui_test.dart` |
 | `lib/ui/widgets/currency_lens_dropdown.dart` | 132 | `CurrencyLensDropdown` | `analysis_screen_redesign_test.dart` |
 | `lib/ui/widgets/currency_radiography_card.dart` | 223 | `CurrencyRadiographyCard` | `privacy_mode_ux22_test.dart` |

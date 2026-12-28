@@ -319,6 +319,7 @@ class _CommitmentTemplateSheetState extends State<CommitmentTemplateSheet> {
                   Row(
                     children: [
                       Expanded(
+                        flex: 44,
                         child: TextField(
                           key: const Key('commitment_monto_field'),
                           controller: _montoCtrl,
@@ -332,20 +333,60 @@ class _CommitmentTemplateSheetState extends State<CommitmentTemplateSheet> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
+                        flex: 56,
                         child: DropdownButtonFormField<String>(
                           key: const Key('commitment_categoria_dropdown'),
-                          initialValue: _categoria,
+                          initialValue: AppConstants.categorias.contains(_categoria)
+                              ? _categoria
+                              : 'Otros',
                           isExpanded: true,
+                          icon: const Icon(
+                            Icons.arrow_drop_down,
+                            size: 20,
+                            color: Color(0xFF4B5563),
+                          ),
+                          dropdownColor: AppColors.surface,
+                          borderRadius: BorderRadius.circular(12),
                           decoration: InputDecoration(
                             labelText: 'Categoría',
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 14,
+                            ),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          items: AppConstants.categorias
-                              .map((c) => DropdownMenuItem(
-                                    value: c,
-                                    child: Text(c, overflow: TextOverflow.ellipsis),
-                                  ))
-                              .toList(),
+                          items: AppConstants.categorias.map((c) {
+                            final catColor =
+                                AppColors.categoryColors[c] ?? AppColors.textSecondary;
+                            final catIcon = AppConstants.getCategoryIcon(c);
+                            return DropdownMenuItem<String>(
+                              value: c,
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      color: catColor.withValues(alpha: 0.15),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(catIcon, size: 13, color: catColor),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      c,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
                           onChanged: (val) {
                             if (val != null) setState(() => _categoria = val);
                           },

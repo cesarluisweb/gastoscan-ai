@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gastoscan_ai/core/constants/app_colors.dart';
+import 'package:gastoscan_ai/core/constants/app_constants.dart';
 import 'package:gastoscan_ai/data/models/gasto_model.dart';
 import 'package:gastoscan_ai/domain/commitments/commitment_models.dart';
 import 'package:gastoscan_ai/domain/monetary/metodo_liquidacion.dart';
@@ -225,6 +227,43 @@ void main() {
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('expense_card_menu_make_fixed')), findsNothing);
+    });
+  });
+
+  group('CommitmentTemplateSheet desplegable de categorías con íconos', () {
+    testWidgets('muestra ícono y color oficial junto a la categoría en 360dp', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CommitmentTemplateSheet(currentDate: DateTime(2027, 1, 10)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final dropdownFinder = find.byKey(const Key('commitment_categoria_dropdown'));
+      expect(dropdownFinder, findsOneWidget);
+
+      final serviciosIconFinder = find.descendant(
+        of: dropdownFinder,
+        matching: find.byIcon(AppConstants.getCategoryIcon('Servicios')),
+      );
+      expect(serviciosIconFinder, findsOneWidget);
+      final serviciosIcon = tester.widget<Icon>(serviciosIconFinder);
+      expect(serviciosIcon.color, AppColors.categoryColors['Servicios']);
+
+      await tester.tap(dropdownFinder);
+      await tester.pumpAndSettle();
+
+      final saludIconFinder = find.byIcon(AppConstants.getCategoryIcon('Salud'));
+      expect(saludIconFinder, findsWidgets);
+      final saludIcon = tester.widget<Icon>(saludIconFinder.last);
+      expect(saludIcon.color, AppColors.categoryColors['Salud']);
     });
   });
 }
