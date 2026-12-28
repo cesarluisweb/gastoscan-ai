@@ -670,6 +670,7 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     } else if (isPreparing) {
       dotColor = AppColors.textMuted;
       primaryLabel = 'Preparando micrófono...';
+      secondaryLabel = ' · texto editable';
     } else if (isNoMic) {
       primaryLabel = 'Micrófono inactivo';
       secondaryLabel = ' · texto editable';
