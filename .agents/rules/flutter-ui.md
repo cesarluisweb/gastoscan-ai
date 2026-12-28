@@ -50,6 +50,11 @@ description: "Maquetación de widgets, resiliencia 360dp, hojas inferiores, diá
   3. Si se está en subvista de `Más`, volver al hub de `Más`.
   4. Si se está en secundaria (`Gastos`, `Análisis`, `Más`), volver a `Inicio`.
   5. En `Inicio`, exigir doble toque en 2s (*"Presiona de nuevo para salir"*), invocando `SystemNavigator.pop()` en el segundo toque.
+- **Un único `PopScope` por `ModalRoute` en subvistas embebidas (`MoreScreen`):** En Flutter, todos los `PopScope` activos dentro de la misma `ModalRoute` se disparan en el mismo evento de botón Atrás de Android. Cuando una pantalla se embebe en `MoreScreen` mediante `setState` (`onBack != null`, sin `Navigator.push`) y posee niveles o sub-estados internos (ej. tablero → detalle en `PriceRadarScreen`):
+  1. Prohibido activar un segundo `PopScope(canPop: false)` cuando `widget.onBack != null`; reservar el `PopScope` interno solo para el modo ruta independiente (`widget.onBack == null`, abierto con `Navigator.push`).
+  2. Exponer `bool handleBackPress()` en el `State` público (referenciado por `GlobalKey` desde `MoreScreenState`), retornando `true` si cerró un nivel interno y `false` si ya está en la raíz.
+  3. Invocar `handleBackPress()` al inicio de `MoreScreenState.handleSubViewBack()` antes de llamar `returnToHub()`.
+  4. Cubrir con un widget test usando `tester.binding.handlePopRoute()` dentro de un `PopScope` padre simulado (1.er Back cierra el nivel interno; 2.do Back sale al hub).
 - **Consistencia de AppBars y Selector de Mes (`AppBarMonthSelector`):** Las 4 pantallas principales (`Inicio`, `Gastos`, `Análisis`, `Más`) mantienen cabecera coherente:
   1. **Acciones (`AppBar.actions`):** Cápsula `AppBarMonthSelector` a la derecha, seguida de `AppBarPrivacyButton`, búsqueda y asistente IA (`[Mes, 4dp, 👁️ Privacidad, 4dp, 🔍 Buscar, 4dp, ✨ IA, 8dp]`). En `Gastos`, al buscar se ocultan el selector de mes y el botón de privacidad para ceder espacio al texto.
   2. **Título (`AppBar.title`):** A la izquierda con el título de la pantalla.
