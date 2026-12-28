@@ -149,10 +149,10 @@ flowchart TD
 
 ## 7. Guía de Pruebas en Dispositivo Físico y Panel Web
 
-- **Artefactos en CI verde (Corte 1 + Corte 2):**
-  - APK Android: `build 842` (`run 52324257030`, SHA `5b6287f`).
-  - Panel Web (`https://rindemas.cesarluis.com/panel`): `build 71` (`run 52324256857`, SHA `5b6287f`, 57/57 tests OK).
-  - Reglas de Firestore (emulador): `build 36` (`run 52324256833`, SHA `5b6287f`).
+- **Artefactos en CI verde (Corte 1 + Corte 2.1):**
+  - APK Android: `build 843` (`run 52356346231`, SHA `cf71be1`).
+  - Panel Web (`https://rindemas.cesarluis.com/panel`): `build 72` (`run 52356346083`, SHA `cf71be1`, 57/57 tests OK).
+  - Reglas de Firestore (emulador): `build 37` (`run 52356346196`, SHA `cf71be1`; publicadas en Firebase en `run 52330294670`).
   - Cloudflare Worker (`rindemas-gateway`): versión `16d43ff4-aacd-4f6f-b6ab-ad2234819083` (51/51 tests OK).
 - **Prerrequisito para probar sincronización en nube y Panel Web:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` en Firebase.
 
