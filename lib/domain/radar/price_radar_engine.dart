@@ -7,6 +7,12 @@ import 'price_radar_models.dart';
 /// - Agrupa presentaciones del mismo producto por nombre base sin medida.
 /// - Calcula mejor precio (priorizando 0–30 días), variación temporal y ordenamientos.
 class PriceRadarEngine {
+  /// Valor sentinela para consultar todo el historial sin corte de días (hasta el límite de SQLite).
+  static const int allTimeWindowDays = 0;
+
+  /// Antigüedad máxima (en días) para coronar un "Mejor precio" vigente o calcular variación reciente.
+  static const int maxRecentReferenceDays = 60;
+
   static final RegExp _leadingPosWeightPrefix = RegExp(
     r'^(?:[|Il1]?u\.?m\.?(?:\s*:\s*|\s+[-–—]\s+|\s+))?(kgs?|kilos?|grs?|gramos?)(?:\.\s+|\s*:\s*|\s+[-–—]\s+|\s+)',
     caseSensitive: false,
@@ -191,17 +197,23 @@ class PriceRadarEngine {
     return winner;
   }
 
-  /// Agrupa entradas dentro de la ventana [windowDays], aplica ajustes manuales
-  /// [measureOverrides] solo a entradas sin medida explícita (lo explícito gana)
+  /// Agrupa entradas dentro de la ventana [windowDays] (si es `<= 0` o `null`, incluye todo el historial),
+  /// aplica ajustes manuales [measureOverrides] solo a entradas sin medida explícita (lo explícito gana)
   /// y filtra opcionalmente por [query].
   static List<PriceRadarProductGroup> buildProductGroups(
     List<PriceRadarEntry> allEntries, {
-    int windowDays = 60,
+    int? windowDays = 60,
     String query = '',
     Map<String, RadarMeasureOverride> measureOverrides = const {},
   }) {
+    final bool isAllTime = windowDays == null || windowDays <= allTimeWindowDays;
     final inWindow = allEntries
-        .where((e) => e.ageDays >= 0 && e.ageDays <= windowDays && e.unitPriceUsd > 0)
+        .where(
+          (e) =>
+              e.ageDays >= 0 &&
+              (isAllTime || e.ageDays <= windowDays) &&
+              e.unitPriceUsd > 0,
+        )
         .toList();
 
     final grouped = <String, List<PriceRadarEntry>>{};
@@ -262,7 +274,13 @@ class PriceRadarEngine {
       final hasMixedSizes = _detectMixedSizes(entries, unitKind);
       final allWeighed = entries.isNotEmpty &&
           entries.every((e) => e.measure?.isWeighedPos == true);
-      final bestUnit = _pickBestEntry(entries, useNormalized: false, groupKind: unitKind);
+      final bool hasRecentBestPrice =
+          entries.any((e) => e.ageDays <= maxRecentReferenceDays);
+      final bestUnit = _pickBestEntry(
+        entries,
+        useNormalized: false,
+        groupKind: unitKind,
+      );
       final bestNorm = _pickBestEntry(
         entries,
         useNormalized: unitKind != RadarUnitKind.unit,
@@ -298,6 +316,7 @@ class PriceRadarEngine {
           entries: entries,
           bestByUnitPrice: bestUnit,
           bestByNormalizedPrice: bestNorm,
+          hasRecentBestPrice: hasRecentBestPrice,
           temporalVariation: variation,
           commerces: commerces,
           packLabels: packLabels,
@@ -305,12 +324,21 @@ class PriceRadarEngine {
       );
     }
 
-    // Orden por frecuencia de compra y recencia
-    groups.sort((a, b) {
-      final countCmp = b.entries.length.compareTo(a.entries.length);
-      if (countCmp != 0) return countCmp;
-      return a.entries.first.ageDays.compareTo(b.entries.first.ageDays);
-    });
+    if (isAllTime) {
+      // En ventana "Todo", ordena por compra más reciente para no enterrar compras esporádicas
+      groups.sort((a, b) {
+        final recencyCmp = _compareRecency(a.entries.first, b.entries.first);
+        if (recencyCmp != 0) return recencyCmp;
+        return b.entries.length.compareTo(a.entries.length);
+      });
+    } else {
+      // En 30 d y 60 d, ordena por frecuencia de compra y recencia
+      groups.sort((a, b) {
+        final countCmp = b.entries.length.compareTo(a.entries.length);
+        if (countCmp != 0) return countCmp;
+        return a.entries.first.ageDays.compareTo(b.entries.first.ageDays);
+      });
+    }
 
     return groups;
   }
@@ -485,8 +513,18 @@ class PriceRadarEngine {
     required bool useNormalized,
     required RadarUnitKind groupKind,
   }) {
+    // Escalera de 3 pasos:
+    // 1. Compras <= 30 días.
+    // 2. Si no hay, compras <= 60 días (evita que una compra de hace 250 d desplace a una de 45 d).
+    // 3. Si todas tienen > 60 días, no hay "Mejor precio" vigente: devuelve la compra más reciente.
     final recent30 = entries.where((e) => e.ageDays <= 30).toList();
-    var pool = recent30.isNotEmpty ? recent30 : entries;
+    final recent60 = recent30.isEmpty
+        ? entries.where((e) => e.ageDays <= maxRecentReferenceDays).toList()
+        : const <PriceRadarEntry>[];
+    if (recent30.isEmpty && recent60.isEmpty) {
+      return entries.first;
+    }
+    var pool = recent30.isNotEmpty ? recent30 : recent60;
 
     if (useNormalized && groupKind != RadarUnitKind.unit) {
       final normPool = pool
@@ -521,6 +559,12 @@ class PriceRadarEngine {
     if (sortedByRecency.length < 2) return null;
     final latest = sortedByRecency[0];
     final previous = sortedByRecency[1];
+
+    // Suprime variaciones viejas o brechas > 60 días para no contaminar "Cambios recientes".
+    if (latest.ageDays > maxRecentReferenceDays ||
+        previous.ageDays > maxRecentReferenceDays) {
+      return null;
+    }
 
     final bothNormalized = groupKind != RadarUnitKind.unit &&
         latest.measure?.kind == groupKind &&

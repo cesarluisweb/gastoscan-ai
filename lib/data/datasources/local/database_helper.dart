@@ -1754,8 +1754,9 @@ class DatabaseHelper {
   }
 
   /// [RADAR-01] Consulta todas las compras de artículos válidos dentro de la ventana [diasVentana]
-  /// (por defecto 60 días), calculando su precio unitario en USD ajustado a precio de anaquel
-  /// (`shelfPriceTaxFactor`) y extrayendo medidas físicas (`kg/g/L/ml`) de forma determinista.
+  /// (por defecto 60 días; si `<= 0` consulta todo el historial hasta `LIMIT 2000`), calculando su
+  /// precio unitario en USD ajustado a precio de anaquel (`shelfPriceTaxFactor`) y extrayendo
+  /// medidas físicas (`kg/g/L/ml`) de forma determinista.
   Future<List<PriceRadarEntry>> getPriceRadarEntries({
     int diasVentana = 60,
     DateTime? referenceDate,
@@ -1763,61 +1764,73 @@ class DatabaseHelper {
     final db = await instance.database;
     final ref = referenceDate ?? DateTime.now();
     final refUtc = DateTime.utc(ref.year, ref.month, ref.day);
-    final cutoffUtc = refUtc.subtract(Duration(days: diasVentana));
-    final fechaLimiteIso =
-        '${cutoffUtc.year.toString().padLeft(4, '0')}-${cutoffUtc.month.toString().padLeft(2, '0')}-${cutoffUtc.day.toString().padLeft(2, '0')}';
+    final bool isAllTime = diasVentana <= PriceRadarEngine.allTimeWindowDays;
+    final List<Object?> whereArgs = <Object?>[];
+    String dateFilterSql = '';
+    if (!isAllTime) {
+      final cutoffUtc = refUtc.subtract(Duration(days: diasVentana));
+      final fechaLimiteIso =
+          '${cutoffUtc.year.toString().padLeft(4, '0')}-${cutoffUtc.month.toString().padLeft(2, '0')}-${cutoffUtc.day.toString().padLeft(2, '0')}';
+      dateFilterSql = 'AND substr(g.fecha, 1, 10) >= ?';
+      whereArgs.add(fechaLimiteIso);
+    }
 
     final result = await db.rawQuery('''
       SELECT i.precio_unitario, i.cantidad, i.total, i.descripcion, i.descripcion_norm,
              g.id as gasto_id, g.fecha, g.moneda, g.total_original, g.total_usd, g.comercio, g.tasa_cambio,
-             (SELECT COALESCE(SUM(t.total), 0)
-                FROM items_gasto t
-               WHERE t.gasto_id = g.id
-                 AND (t.descripcion_norm = 'iva'
-                      OR t.descripcion_norm = 'impuesto'
-                      OR t.descripcion_norm = 'impuestos'
-                      OR t.descripcion_norm LIKE 'impuesto iva%'
-                      OR t.descripcion_norm LIKE 'iva %')
-                 AND t.descripcion_norm NOT LIKE '%igtf%') AS tax_cents,
-             (SELECT COALESCE(SUM(t.total), 0)
-                FROM items_gasto t
-               WHERE t.gasto_id = g.id
-                 AND UPPER(TRIM(t.descripcion)) LIKE '%(G)'
-                 AND t.descripcion_norm != 'iva'
-                 AND t.descripcion_norm != 'impuesto'
-                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
-                 AND t.descripcion_norm NOT LIKE 'iva %') AS g_cents,
-             (SELECT COUNT(1)
-                FROM items_gasto t
-               WHERE t.gasto_id = g.id
-                 AND UPPER(TRIM(t.descripcion)) LIKE '%(G)'
-                 AND t.descripcion_norm != 'iva'
-                 AND t.descripcion_norm != 'impuesto'
-                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
-                 AND t.descripcion_norm NOT LIKE 'iva %') AS g_count,
-             (SELECT COALESCE(SUM(t.total), 0)
-                FROM items_gasto t
-               WHERE t.gasto_id = g.id
-                 AND UPPER(TRIM(t.descripcion)) LIKE '%(R)'
-                 AND t.descripcion_norm != 'iva'
-                 AND t.descripcion_norm != 'impuesto'
-                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
-                 AND t.descripcion_norm NOT LIKE 'iva %') AS r_cents,
-             (SELECT COUNT(1)
-                FROM items_gasto t
-               WHERE t.gasto_id = g.id
-                 AND UPPER(TRIM(t.descripcion)) LIKE '%(R)'
-                 AND t.descripcion_norm != 'iva'
-                 AND t.descripcion_norm != 'impuesto'
-                 AND t.descripcion_norm NOT LIKE 'impuesto iva%'
-                 AND t.descripcion_norm NOT LIKE 'iva %') AS r_count
+             COALESCE(tax.tax_cents, 0) AS tax_cents,
+             COALESCE(tax.g_cents, 0) AS g_cents,
+             COALESCE(tax.g_count, 0) AS g_count,
+             COALESCE(tax.r_cents, 0) AS r_cents,
+             COALESCE(tax.r_count, 0) AS r_count
       FROM items_gasto i
       JOIN gastos g ON i.gasto_id = g.id
+      LEFT JOIN (
+        SELECT t.gasto_id,
+               COALESCE(SUM(CASE
+                 WHEN (t.descripcion_norm = 'iva'
+                       OR t.descripcion_norm = 'impuesto'
+                       OR t.descripcion_norm = 'impuestos'
+                       OR t.descripcion_norm LIKE 'impuesto iva%'
+                       OR t.descripcion_norm LIKE 'iva %')
+                  AND t.descripcion_norm NOT LIKE '%igtf%'
+                 THEN t.total ELSE 0 END), 0) AS tax_cents,
+               COALESCE(SUM(CASE
+                 WHEN UPPER(TRIM(t.descripcion)) LIKE '%(G)'
+                  AND t.descripcion_norm != 'iva'
+                  AND t.descripcion_norm != 'impuesto'
+                  AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                  AND t.descripcion_norm NOT LIKE 'iva %'
+                 THEN t.total ELSE 0 END), 0) AS g_cents,
+               COALESCE(SUM(CASE
+                 WHEN UPPER(TRIM(t.descripcion)) LIKE '%(G)'
+                  AND t.descripcion_norm != 'iva'
+                  AND t.descripcion_norm != 'impuesto'
+                  AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                  AND t.descripcion_norm NOT LIKE 'iva %'
+                 THEN 1 ELSE 0 END), 0) AS g_count,
+               COALESCE(SUM(CASE
+                 WHEN UPPER(TRIM(t.descripcion)) LIKE '%(R)'
+                  AND t.descripcion_norm != 'iva'
+                  AND t.descripcion_norm != 'impuesto'
+                  AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                  AND t.descripcion_norm NOT LIKE 'iva %'
+                 THEN t.total ELSE 0 END), 0) AS r_cents,
+               COALESCE(SUM(CASE
+                 WHEN UPPER(TRIM(t.descripcion)) LIKE '%(R)'
+                  AND t.descripcion_norm != 'iva'
+                  AND t.descripcion_norm != 'impuesto'
+                  AND t.descripcion_norm NOT LIKE 'impuesto iva%'
+                  AND t.descripcion_norm NOT LIKE 'iva %'
+                 THEN 1 ELSE 0 END), 0) AS r_count
+        FROM items_gasto t
+        GROUP BY t.gasto_id
+      ) tax ON tax.gasto_id = g.id
       WHERE g.eliminado_en IS NULL
-        AND substr(g.fecha, 1, 10) >= ?
+        $dateFilterSql
       ORDER BY g.fecha DESC, g.id DESC
       LIMIT 2000
-    ''', [fechaLimiteIso]);
+    ''', whereArgs);
 
     final entries = <PriceRadarEntry>[];
     for (final row in result) {

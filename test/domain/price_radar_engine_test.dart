@@ -349,4 +349,143 @@ void main() {
       expect(miss, isNull);
     });
   });
+
+  group('Ventana Todo: escalera 3 pasos, Ultima referencia y variacion', () {
+    test('escalera 3 pasos: compra de 45 d vence a compra barata de 250 d', () {
+      final entries = [
+        _entry(
+          gastoId: 301,
+          descripcion: 'Cafe Molido 500g',
+          comercio: 'Excelsior Gama',
+          comercioNorm: 'excelsiorgama',
+          ageDays: 45,
+          unitPriceUsd: 4.20,
+        ),
+        _entry(
+          gastoId: 302,
+          descripcion: 'Cafe Molido 500g',
+          comercio: 'Bodegon Express',
+          comercioNorm: 'bodegonexpress',
+          ageDays: 250,
+          unitPriceUsd: 2.50,
+        ),
+      ];
+
+      final groups = PriceRadarEngine.buildProductGroups(
+        entries,
+        windowDays: PriceRadarEngine.allTimeWindowDays,
+      );
+      expect(groups.length, 1);
+      final cafe = groups.first;
+      expect(cafe.hasRecentBestPrice, isTrue);
+      expect(cafe.bestByUnitPrice.gastoId, 301);
+      expect(cafe.bestByNormalizedPrice.gastoId, 301);
+      // Brecha > 60 d entre compras: sin variacion reciente
+      expect(cafe.temporalVariation, isNull);
+    });
+
+    test('solo compras > 60 d: hasRecentBestPrice=false, usa la mas reciente y abre en Recientes', () {
+      final entries = [
+        _entry(
+          gastoId: 501,
+          descripcion: 'Detergente Liquido 2L',
+          comercio: 'Farmatodo',
+          comercioNorm: 'farmatodo',
+          ageDays: 240,
+          unitPriceUsd: 8.90,
+        ),
+        _entry(
+          gastoId: 502,
+          descripcion: 'Detergente Liquido 2L',
+          comercio: 'Gama Plus',
+          comercioNorm: 'gamaplus',
+          ageDays: 410,
+          unitPriceUsd: 7.20,
+        ),
+      ];
+
+      final groups = PriceRadarEngine.buildProductGroups(
+        entries,
+        windowDays: PriceRadarEngine.allTimeWindowDays,
+      );
+      expect(groups.length, 1);
+      final det = groups.first;
+      expect(det.hasRecentBestPrice, isFalse);
+      expect(det.latestEntry.gastoId, 501);
+      expect(det.bestByUnitPrice.gastoId, 501);
+      expect(det.bestByNormalizedPrice.gastoId, 501);
+      expect(det.defaultSortMode, RadarSortMode.recent);
+      expect(det.temporalVariation, isNull);
+      expect(PriceRadarEngine.recentChanges(groups), isEmpty);
+    });
+
+    test('brecha temporal (5 d vs 280 d) no contamina Cambios recientes', () {
+      final entries = [
+        _entry(
+          gastoId: 401,
+          descripcion: 'Filtro de agua',
+          comercio: 'EPA',
+          comercioNorm: 'epa',
+          ageDays: 5,
+          unitPriceUsd: 14.50,
+        ),
+        _entry(
+          gastoId: 402,
+          descripcion: 'Filtro de agua',
+          comercio: 'EPA',
+          comercioNorm: 'epa',
+          ageDays: 280,
+          unitPriceUsd: 9.00,
+        ),
+      ];
+
+      final groups = PriceRadarEngine.buildProductGroups(
+        entries,
+        windowDays: PriceRadarEngine.allTimeWindowDays,
+      );
+      expect(groups.length, 1);
+      expect(groups.first.hasRecentBestPrice, isTrue);
+      expect(groups.first.bestByUnitPrice.gastoId, 401);
+      expect(groups.first.temporalVariation, isNull);
+      expect(PriceRadarEngine.recentChanges(groups), isEmpty);
+    });
+
+    test('en ventana Todo ordena por compra mas reciente y no por frecuencia', () {
+      final entries = [
+        _entry(
+          gastoId: 1,
+          descripcion: 'Harina PAN 1kg',
+          ageDays: 20,
+          unitPriceUsd: 1.20,
+        ),
+        _entry(
+          gastoId: 2,
+          descripcion: 'Harina PAN 1kg',
+          ageDays: 30,
+          unitPriceUsd: 1.15,
+        ),
+        _entry(
+          gastoId: 3,
+          descripcion: 'Harina PAN 1kg',
+          ageDays: 40,
+          unitPriceUsd: 1.10,
+        ),
+        _entry(
+          gastoId: 4,
+          descripcion: 'Filtro de agua',
+          ageDays: 2,
+          unitPriceUsd: 14.00,
+        ),
+      ];
+
+      final groups60 = PriceRadarEngine.buildProductGroups(entries, windowDays: 60);
+      expect(groups60.first.baseKey, 'harina pan');
+
+      final groupsAll = PriceRadarEngine.buildProductGroups(
+        entries,
+        windowDays: PriceRadarEngine.allTimeWindowDays,
+      );
+      expect(groupsAll.first.baseKey, 'filtro de agua');
+    });
+  });
 }

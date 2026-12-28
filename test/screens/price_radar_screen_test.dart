@@ -359,5 +359,109 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('ventana Todo carga bajo demanda con cache, muestra Ultima referencia y rescata busqueda', (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final recentEntries = _sampleEntries();
+      final oldEntries = [
+        ...recentEntries,
+        PriceRadarEntry(
+          gastoId: 501,
+          descripcion: 'Detergente Liquido 2L',
+          descripcionNorm: 'detergente liquido 2l',
+          baseKey: 'detergente liquido',
+          comercio: 'Farmatodo',
+          comercioNorm: 'farmatodo',
+          fecha: '2026-04-26',
+          ageDays: 240,
+          cantidad: 1.0,
+          unitPriceUsd: 8.90,
+          measure: PriceRadarEngine.parsePackageMeasure('Detergente Liquido 2L'),
+        ),
+        PriceRadarEntry(
+          gastoId: 502,
+          descripcion: 'Detergente Liquido 2L',
+          descripcionNorm: 'detergente liquido 2l',
+          baseKey: 'detergente liquido',
+          comercio: 'Gama Plus',
+          comercioNorm: 'gamaplus',
+          fecha: '2025-11-07',
+          ageDays: 410,
+          cantidad: 1.0,
+          unitPriceUsd: 7.20,
+          measure: PriceRadarEngine.parsePackageMeasure('Detergente Liquido 2L'),
+        ),
+      ];
+
+      final calledWindows = <int>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PriceRadarScreen(
+            currentDate: DateTime(2026, 12, 22),
+            entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async {
+              calledWindows.add(diasVentana);
+              return diasVentana <= PriceRadarEngine.allTimeWindowDays
+                  ? oldEntries
+                  : recentEntries;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Solo cargo 60 d inicialmente y sin overflow en 360 dp
+      expect(calledWindows, [60]);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('price_radar_window_all')), findsOneWidget);
+
+      // Buscar producto antiguo en 60 d -> boton de rescate "Buscar en todo el historial"
+      await tester.enterText(
+        find.byKey(const Key('price_radar_search_field')),
+        'detergente',
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('price_radar_empty_search_expand_all')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('price_radar_empty_search_expand_all')));
+      await tester.pumpAndSettle();
+
+      // Cargo Todo bajo demanda (diasVentana == 0) y ahora aparece el producto
+      expect(calledWindows, [60, 0]);
+      expect(find.byKey(const ValueKey('radar_freq_detergente liquido')), findsOneWidget);
+      expect(find.text('Ref. vieja'), findsOneWidget);
+      expect(find.textContaining('Hace 8 meses', findRichText: true), findsOneWidget);
+
+      // Abrir detalle del producto antiguo (> 60 d): Ultima referencia sin estrella ni ▲
+      await tester.tap(find.byKey(const ValueKey('radar_freq_detergente liquido')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Última referencia'), findsOneWidget);
+      expect(find.text('★ Mejor precio registrado'), findsNothing);
+      expect(find.text('Más reciente'), findsOneWidget);
+      expect(find.text('Mejor precio'), findsNothing);
+      expect(find.textContaining('▲'), findsNothing);
+      expect(find.textContaining('Hace 1 año'), findsOneWidget);
+
+      // Volver al tablero, limpiar busqueda y verificar cache de Todo (no vuelve a consultar)
+      await tester.tap(find.byKey(const Key('price_radar_back_btn')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('price_radar_clear_search')));
+      await tester.pumpAndSettle();
+      expect(find.text('TODO TU HISTORIAL'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('price_radar_window_60d')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('price_radar_window_all')));
+      await tester.pumpAndSettle();
+      expect(calledWindows, [60, 0]);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

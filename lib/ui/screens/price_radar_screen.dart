@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 import '../../data/datasources/local/database_helper.dart';
@@ -59,8 +60,10 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
 
   int _windowDays = 60;
   bool _isLoading = true;
+  bool _isLoadingAll = false;
   String? _loadError;
   List<PriceRadarEntry> _allEntries60 = const [];
+  List<PriceRadarEntry>? _allEntriesAll;
   Map<String, RadarMeasureOverride> _measureOverrides = const {};
   String _searchQuery = '';
   String? _selectedProductBaseKey;
@@ -68,6 +71,19 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   RadarSortMode _sortMode = RadarSortMode.lowestPrice;
   String? _selectedCommerceNorm;
   int _loadGeneration = 0;
+
+  bool get _isAllTime => _windowDays <= PriceRadarEngine.allTimeWindowDays;
+
+  List<PriceRadarEntry> get _activeEntries =>
+      _isAllTime ? (_allEntriesAll ?? _allEntries60) : _allEntries60;
+
+  PriceRadarEntriesLoader get _entriesLoader =>
+      widget.entriesLoader ??
+      ({required int diasVentana, DateTime? referenceDate}) =>
+          DatabaseHelper.instance.getPriceRadarEntries(
+            diasVentana: diasVentana,
+            referenceDate: referenceDate,
+          );
 
   @override
   void initState() {
@@ -97,30 +113,34 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     if (mounted) {
       setState(() {
         _isLoading = true;
+        _isLoadingAll = false;
         _loadError = null;
       });
     }
     try {
-      final loader = widget.entriesLoader ??
-          ({required int diasVentana, DateTime? referenceDate}) =>
-              DatabaseHelper.instance.getPriceRadarEntries(
-                diasVentana: diasVentana,
-                referenceDate: referenceDate,
-              );
+      final loader = _entriesLoader;
       final store = widget.overrideStore ?? const PriceRadarOverrideStore();
-      final entries = await loader(
+      final entries60 = await loader(
         diasVentana: 60,
         referenceDate: widget.currentDate,
       );
+      List<PriceRadarEntry>? entriesAll;
+      if (_isAllTime) {
+        entriesAll = await loader(
+          diasVentana: PriceRadarEngine.allTimeWindowDays,
+          referenceDate: widget.currentDate,
+        );
+      }
       final loadedOverrides = await store.loadOverrides();
       if (!mounted || gen != _loadGeneration) return;
 
+      final activeList = _isAllTime ? (entriesAll ?? entries60) : entries60;
       String? resolvedSelectedKey = _selectedProductBaseKey;
       RadarSortMode resolvedSort = _sortMode;
 
       if (resolvedSelectedKey != null) {
         final groups = PriceRadarEngine.buildProductGroups(
-          entries,
+          activeList,
           windowDays: _windowDays,
           measureOverrides: loadedOverrides,
         );
@@ -137,7 +157,8 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
       }
 
       setState(() {
-        _allEntries60 = entries;
+        _allEntries60 = entries60;
+        _allEntriesAll = entriesAll;
         _measureOverrides = loadedOverrides;
         _selectedProductBaseKey = resolvedSelectedKey;
         _sortMode = resolvedSort;
@@ -148,9 +169,110 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
       if (!mounted || gen != _loadGeneration) return;
       setState(() {
         _isLoading = false;
+        _isLoadingAll = false;
         _loadError = 'No pudimos cargar tu historial de precios.';
       });
     }
+  }
+
+  Future<void> _selectWindow(int days) async {
+    if (_windowDays == days && !_isLoadingAll) return;
+
+    final bool wantsAll = days <= PriceRadarEngine.allTimeWindowDays;
+    if (wantsAll && _allEntriesAll == null) {
+      final gen = ++_loadGeneration;
+      setState(() {
+        _windowDays = days;
+        _isLoadingAll = true;
+        _loadError = null;
+        _selectedCommerceNorm = null;
+      });
+      try {
+        final loadedAll = await _entriesLoader(
+          diasVentana: PriceRadarEngine.allTimeWindowDays,
+          referenceDate: widget.currentDate,
+        );
+        if (!mounted || gen != _loadGeneration) return;
+
+        String? nextSelectedKey = _selectedProductBaseKey;
+        bool nextOpenedDirectly = _openedDirectlyToProduct;
+        RadarSortMode nextSort = _sortMode;
+        if (nextSelectedKey != null) {
+          final nextGroups = PriceRadarEngine.buildProductGroups(
+            loadedAll,
+            windowDays: days,
+            measureOverrides: _measureOverrides,
+          );
+          final match = nextGroups.cast<PriceRadarProductGroup?>().firstWhere(
+                (g) => g!.baseKey == nextSelectedKey,
+                orElse: () => null,
+              );
+          if (match != null) {
+            nextSort = match.defaultSortMode;
+          } else {
+            nextSelectedKey = null;
+            nextOpenedDirectly = false;
+          }
+        }
+
+        setState(() {
+          _allEntriesAll = loadedAll;
+          _isLoadingAll = false;
+          _selectedProductBaseKey = nextSelectedKey;
+          _openedDirectlyToProduct = nextOpenedDirectly;
+          _sortMode = nextSort;
+        });
+      } catch (e, stackTrace) {
+        debugPrint('Error en PriceRadarScreen._selectWindow(Todo): $e\n$stackTrace');
+        if (!mounted || gen != _loadGeneration) return;
+        setState(() {
+          _isLoadingAll = false;
+          _windowDays = 60;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No pudimos cargar todo el historial.',
+              style: TextStyle(color: Colors.black),
+            ),
+            backgroundColor: AppColors.primaryDark,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    final List<PriceRadarEntry> nextSource =
+        wantsAll ? (_allEntriesAll ?? _allEntries60) : _allEntries60;
+    String? nextSelectedKey = _selectedProductBaseKey;
+    bool nextOpenedDirectly = _openedDirectlyToProduct;
+    RadarSortMode nextSort = _sortMode;
+    if (nextSelectedKey != null) {
+      final nextGroups = PriceRadarEngine.buildProductGroups(
+        nextSource,
+        windowDays: days,
+        measureOverrides: _measureOverrides,
+      );
+      final match = nextGroups.cast<PriceRadarProductGroup?>().firstWhere(
+            (g) => g!.baseKey == nextSelectedKey,
+            orElse: () => null,
+          );
+      if (match != null) {
+        nextSort = match.defaultSortMode;
+      } else {
+        nextSelectedKey = null;
+        nextOpenedDirectly = false;
+      }
+    }
+    setState(() {
+      _windowDays = days;
+      _isLoadingAll = false;
+      _selectedCommerceNorm = null;
+      _selectedProductBaseKey = nextSelectedKey;
+      _openedDirectlyToProduct = nextOpenedDirectly;
+      _sortMode = nextSort;
+    });
   }
 
   void _openProductDetail(PriceRadarProductGroup group) {
@@ -240,7 +362,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     if (!mounted) return;
 
     final refreshedGroups = PriceRadarEngine.buildProductGroups(
-      _allEntries60,
+      _activeEntries,
       windowDays: _windowDays,
       measureOverrides: updated,
     );
@@ -275,13 +397,19 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   String _formatAge(int days) {
     if (days <= 0) return 'Hoy';
     if (days == 1) return 'Hace 1 día';
-    return 'Hace $days días';
+    if (days < 60) return 'Hace $days días';
+    if (days < 365) {
+      final int months = math.max(2, days ~/ 30);
+      return 'Hace $months meses';
+    }
+    final int years = days ~/ 365;
+    return years == 1 ? 'Hace 1 año' : 'Hace $years años';
   }
 
   @override
   Widget build(BuildContext context) {
     final allGroups = PriceRadarEngine.buildProductGroups(
-      _allEntries60,
+      _activeEntries,
       windowDays: _windowDays,
       measureOverrides: _measureOverrides,
     );
@@ -329,14 +457,20 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   PreferredSizeWidget _buildAppBar(PriceRadarProductGroup? activeProduct) {
     final String title =
         activeProduct != null ? activeProduct.displayName : 'Radar de Precios';
+    final bool hasLeading = widget.showBackButton || activeProduct != null;
 
     return AppBar(
+      titleSpacing: hasLeading ? 0 : null,
       title: Text(
         title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.bold,
+        ),
       ),
-      leading: (widget.showBackButton || activeProduct != null)
+      leading: hasLeading
           ? IconButton(
               key: const Key('price_radar_back_btn'),
               icon: const Icon(Icons.arrow_back),
@@ -345,7 +479,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
           : null,
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.only(right: 10),
           child: Center(
             child: (activeProduct != null && activeProduct.canEditManualMeasure)
                 ? _buildMeasureButton(activeProduct)
@@ -407,14 +541,23 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildWindowChip(30, '30 d'),
-          _buildWindowChip(60, '60 d'),
+          _buildWindowChip(30, '30 d', keyName: 'price_radar_window_30d'),
+          _buildWindowChip(60, '60 d', keyName: 'price_radar_window_60d'),
+          _buildWindowChip(
+            PriceRadarEngine.allTimeWindowDays,
+            'Todo',
+            keyName: 'price_radar_window_all',
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildWindowChip(int days, String label) {
+  Widget _buildWindowChip(
+    int days,
+    String label, {
+    required String keyName,
+  }) {
     final bool selected = _windowDays == days;
     return Material(
       color: selected ? AppColors.primaryLight : Colors.transparent,
@@ -426,32 +569,10 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        key: Key('price_radar_window_${days}d'),
-        onTap: () {
-          if (_windowDays == days) return;
-          String? nextSelectedKey = _selectedProductBaseKey;
-          bool nextOpenedDirectly = _openedDirectlyToProduct;
-          if (nextSelectedKey != null) {
-            final nextGroups = PriceRadarEngine.buildProductGroups(
-              _allEntries60,
-              windowDays: days,
-              measureOverrides: _measureOverrides,
-            );
-            final stillExists = nextGroups.any((g) => g.baseKey == nextSelectedKey);
-            if (!stillExists) {
-              nextSelectedKey = null;
-              nextOpenedDirectly = false;
-            }
-          }
-          setState(() {
-            _windowDays = days;
-            _selectedCommerceNorm = null;
-            _selectedProductBaseKey = nextSelectedKey;
-            _openedDirectlyToProduct = nextOpenedDirectly;
-          });
-        },
+        key: Key(keyName),
+        onTap: () => _selectWindow(days),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
           child: Text(
             label,
             style: TextStyle(
@@ -510,164 +631,245 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   }
 
   Widget _buildBoardView(List<PriceRadarProductGroup> allGroups) {
-    final filteredGroups = _searchQuery.trim().isEmpty
+    final bool hasQuery = _searchQuery.trim().isNotEmpty;
+    final filteredGroups = !hasQuery
         ? allGroups
         : PriceRadarEngine.buildProductGroups(
-            _allEntries60,
+            _activeEntries,
             windowDays: _windowDays,
             query: _searchQuery,
             measureOverrides: _measureOverrides,
           );
 
-    final changes = _searchQuery.trim().isEmpty
+    final changes = !hasQuery
         ? PriceRadarEngine.recentChanges(allGroups, limit: 3)
         : const <PriceRadarProductGroup>[];
 
     final quickChips = allGroups.take(6).map((g) => g.displayName).toList();
 
-    return ListView(
+    final String sectionTitle = hasQuery
+        ? 'RESULTADOS (${filteredGroups.length})'
+        : (_isAllTime ? 'TODO TU HISTORIAL' : 'TUS PRODUCTOS FRECUENTES');
+    final String sectionTrailing = hasQuery
+        ? 'Toca para comparar'
+        : (_isAllTime ? 'Más recientes primero' : 'Toca para comparar');
+
+    return CustomScrollView(
       key: const Key('price_radar_board_list'),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-      children: [
-        // Barra de filtro rápido (Key explícita para proteger EditableTextState)
-        Container(
-          key: const Key('price_radar_search_bar_container'),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _searchQuery.isNotEmpty
-                  ? AppColors.primaryDark
-                  : AppColors.border,
-              width: _searchQuery.isNotEmpty ? 1.5 : 1,
+      slivers: [
+        if (_isLoadingAll)
+          const SliverToBoxAdapter(
+            child: LinearProgressIndicator(
+              key: Key('price_radar_loading_all_bar'),
+              minHeight: 2,
+              backgroundColor: AppColors.primaryLight,
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryDark),
             ),
           ),
-          child: TextField(
-            key: const Key('price_radar_search_field'),
-            controller: _searchCtrl,
-            focusNode: _searchFocusNode,
-            textCapitalization: TextCapitalization.sentences,
-            cursorColor: AppColors.textPrimary,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.textPrimary,
-            ),
-            onChanged: (value) {
-              setState(() => _searchQuery = value);
-            },
-            decoration: InputDecoration(
-              hintText: 'Consultar producto (ej. harina, aceite)...',
-              hintStyle: const TextStyle(
-                fontSize: 13.5,
-                color: AppColors.textMuted,
-              ),
-              prefixIcon: const Icon(
-                Icons.search,
-                size: 20,
-                color: AppColors.textSecondary,
-              ),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
-                      key: const Key('price_radar_clear_search'),
-                      icon: const Icon(
-                        Icons.close,
-                        size: 18,
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Barra de filtro rápido (Key explícita para proteger EditableTextState)
+                Container(
+                  key: const Key('price_radar_search_bar_container'),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _searchQuery.isNotEmpty
+                          ? AppColors.primaryDark
+                          : AppColors.border,
+                      width: _searchQuery.isNotEmpty ? 1.5 : 1,
+                    ),
+                  ),
+                  child: TextField(
+                    key: const Key('price_radar_search_field'),
+                    controller: _searchCtrl,
+                    focusNode: _searchFocusNode,
+                    textCapitalization: TextCapitalization.sentences,
+                    cursorColor: AppColors.textPrimary,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textPrimary,
+                    ),
+                    onChanged: (value) {
+                      setState(() => _searchQuery = value);
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'Consultar producto (ej. harina, aceite)...',
+                      hintStyle: const TextStyle(
+                        fontSize: 13.5,
+                        color: AppColors.textMuted,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        size: 20,
                         color: AppColors.textSecondary,
                       ),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 12,
-              ),
-            ),
-          ),
-        ),
-
-        if (quickChips.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          SizedBox(
-            key: const Key('price_radar_quick_chips_row'),
-            height: 32,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: quickChips.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (context, index) {
-                final label = quickChips[index];
-                return Material(
-                  color: AppColors.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () {
-                      _searchCtrl.text = label;
-                      _searchCtrl.selection = TextSelection.collapsed(
-                        offset: label.length,
-                      );
-                      setState(() => _searchQuery = label);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Center(
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              key: const Key('price_radar_clear_search'),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _searchQuery = '');
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
                       ),
                     ),
                   ),
-                );
-              },
+                ),
+
+                if (quickChips.isNotEmpty && !_isLoadingAll) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    key: const Key('price_radar_quick_chips_row'),
+                    height: 32,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: quickChips.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, index) {
+                        final label = quickChips[index];
+                        return Material(
+                          color: AppColors.surface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () {
+                              _searchCtrl.text = label;
+                              _searchCtrl.selection = TextSelection.collapsed(
+                                offset: label.length,
+                              );
+                              setState(() => _searchQuery = label);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Center(
+                                child: Text(
+                                  label,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+              ],
             ),
           ),
-        ],
-
-        const SizedBox(height: 16),
-
-        if (allGroups.isEmpty)
-          _buildEmptyGlobalState()
-        else if (filteredGroups.isEmpty)
-          _buildEmptySearchState()
-        else ...[
-          if (changes.isNotEmpty) ...[
-            _buildSectionHeader(
-              'CAMBIOS RECIENTES',
-              trailing: 'Última vs. anterior',
-            ),
-            const SizedBox(height: 8),
-            ...changes.map(
-              (g) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _buildBoardProductCard(g, keyPrefix: 'change'),
+        ),
+        if (_isLoadingAll)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    Text(
+                      'Consultando todo el historial...',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-          ],
-          _buildSectionHeader(
-            _searchQuery.trim().isNotEmpty
-                ? 'RESULTADOS (${filteredGroups.length})'
-                : 'TUS PRODUCTOS FRECUENTES',
-            trailing: 'Toca para comparar',
+          )
+        else if (allGroups.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverToBoxAdapter(child: _buildEmptyGlobalState()),
+          )
+        else if (filteredGroups.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverToBoxAdapter(child: _buildEmptySearchState()),
+          )
+        else ...[
+          if (changes.isNotEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildSectionHeader(
+                      'CAMBIOS RECIENTES',
+                      trailing: 'Última vs. anterior',
+                    ),
+                    const SizedBox(height: 8),
+                    ...changes.map(
+                      (g) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: _buildBoardProductCard(g, keyPrefix: 'change'),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ),
+              ),
+            ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSectionHeader(sectionTitle, trailing: sectionTrailing),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          ...filteredGroups.map(
-            (g) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: _buildBoardProductCard(g, keyPrefix: 'freq'),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverList.builder(
+              itemCount: filteredGroups.length,
+              itemBuilder: (context, index) {
+                final g = filteredGroups[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _buildBoardProductCard(g, keyPrefix: 'freq'),
+                );
+              },
             ),
           ),
         ],
@@ -711,8 +913,10 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     required String keyPrefix,
   }) {
     final bool useNorm = group.canNormalize;
-    final PriceRadarEntry best =
-        useNorm ? group.bestByNormalizedPrice : group.bestByUnitPrice;
+    final bool hasBest = group.hasRecentBestPrice;
+    final PriceRadarEntry best = hasBest
+        ? (useNorm ? group.bestByNormalizedPrice : group.bestByUnitPrice)
+        : group.latestEntry;
     final double bestVal =
         useNorm ? best.normalizedPriceUsd : best.unitPriceUsd;
     final String suffix = useNorm ? group.unitSuffix : '/ud';
@@ -762,12 +966,14 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                               color: AppColors.textSecondary,
                             ),
                             children: [
-                              const TextSpan(text: 'Mejor: '),
+                              TextSpan(text: hasBest ? 'Mejor: ' : 'Última: '),
                               TextSpan(
                                 text: best.comercio,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
+                                  color: hasBest
+                                      ? AppColors.textPrimary
+                                      : AppColors.textSecondary,
                                 ),
                               ),
                               TextSpan(text: ' · ${_formatAge(best.ageDays)}'),
@@ -817,6 +1023,31 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                           _buildVariationPill(
                             isIncrease: delta.isIncrease,
                             amountUsd: delta.absDiffUsd,
+                          ),
+                        ] else if (!hasBest) ...[
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.cardLighter,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'Ref. vieja',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ],
@@ -899,8 +1130,16 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     final bool useNorm = group.usesNormalizedDisplay(activeSort);
     final String suffix = useNorm ? group.unitSuffix : '/ud';
 
-    final PriceRadarEntry bestGlobal = group.bestForSort(activeSort);
-    final double bestGlobalVal = group.bestValueForSort(activeSort);
+    final bool hasRecentBest = group.hasRecentBestPrice;
+    final PriceRadarEntry bestGlobal =
+        hasRecentBest ? group.bestForSort(activeSort) : group.latestEntry;
+    final double bestGlobalVal = hasRecentBest
+        ? group.bestValueForSort(activeSort)
+        : (useNorm &&
+                bestGlobal.measure?.kind == group.unitKind &&
+                bestGlobal.hasNormalizedPrice
+            ? bestGlobal.normalizedPriceUsd
+            : bestGlobal.unitPriceUsd);
 
     final List<PriceRadarEntry> filtered = _selectedCommerceNorm == null
         ? group.entries
@@ -927,14 +1166,17 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
       key: const Key('price_radar_detail_list'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
       children: [
-        // Tarjeta destacada: Mejor precio registrado
+        // Tarjeta destacada: Mejor precio registrado (<= 60 d) o Última referencia (> 60 d)
         Container(
           key: const Key('price_radar_best_price_card'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFDF5),
+            color: hasRecentBest ? const Color(0xFFFFFDF5) : AppColors.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.primaryDark, width: 1.5),
+            border: Border.all(
+              color: hasRecentBest ? AppColors.primaryDark : AppColors.border,
+              width: hasRecentBest ? 1.5 : 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,17 +1190,23 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryLight,
+                        color: hasRecentBest
+                            ? AppColors.primaryLight
+                            : AppColors.cardLighter,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
-                        '★ Mejor precio registrado',
+                      child: Text(
+                        hasRecentBest
+                            ? '★ Mejor precio registrado'
+                            : 'Última referencia',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                          color: hasRecentBest
+                              ? AppColors.textPrimary
+                              : AppColors.markerNeutral,
                         ),
                       ),
                     ),
@@ -1040,10 +1288,19 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                   ),
                 ],
               ),
-              if (bestGlobal.ageDays > 30) ...[
+              if (!hasRecentBest) ...[
                 const SizedBox(height: 6),
                 const Text(
-                  'Referencia histórica (> 30 días, sin compras más recientes).',
+                  'Sin compras en los últimos 60 días. Mostramos la más reciente para no comparar contra precios desactualizados.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ] else if (bestGlobal.ageDays > 30) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Sin compras en los últimos 30 días. Referencia vigente (≤ 60 días).',
                   style: TextStyle(
                     fontSize: 11,
                     color: AppColors.textSecondary,
@@ -1125,12 +1382,16 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
           final double displayPrice =
               entryUseNorm ? entry.normalizedPriceUsd : entry.unitPriceUsd;
           final String entrySuffix = entryUseNorm ? group.unitSuffix : '/ud';
-          final bool isWinner = identical(entry, bestGlobal);
+          final bool isWinner = hasRecentBest && identical(entry, bestGlobal);
+          final bool isLatestOld = !hasRecentBest && identical(entry, group.latestEntry);
           final double diffFromBest = displayPrice - bestGlobalVal;
-          final bool showDiff = !isWinner &&
+          final bool showDiff = hasRecentBest &&
+              !isWinner &&
               entrySuffix == suffix &&
               diffFromBest >= 0.01;
+          final bool isOlder60 = entry.ageDays > PriceRadarEngine.maxRecentReferenceDays;
           final bool isOlder30 = entry.ageDays > 30;
+          final String ageSuffix = isOlder60 ? ' · Hist.' : (isOlder30 ? ' · Ref.' : '');
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -1190,6 +1451,26 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                                             fontSize: 10,
                                             fontWeight: FontWeight.bold,
                                             color: AppColors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    if (isLatestOld)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.cardLighter,
+                                          borderRadius:
+                                              BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'Más reciente',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.markerNeutral,
                                           ),
                                         ),
                                       ),
@@ -1290,7 +1571,7 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              '${_formatAge(entry.ageDays)}${isOlder30 ? ' · Ref.' : ''}',
+                              '${_formatAge(entry.ageDays)}$ageSuffix',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1436,7 +1717,9 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Escanea tus facturas o registra compras con artículos en los últimos $_windowDays días para detectar el mejor precio y variaciones.',
+            _isAllTime
+                ? 'Escanea tus facturas o registra compras con artículos para detectar el mejor precio y variaciones.'
+                : 'Escanea tus facturas o registra compras con artículos en los últimos $_windowDays días para detectar el mejor precio y variaciones.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 12,
@@ -1449,6 +1732,8 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
   }
 
   Widget _buildEmptySearchState() {
+    final bool canExpandTo60 = _windowDays == 30;
+    final bool canExpandToAll = _windowDays == 60;
     return Container(
       key: const Key('price_radar_empty_search'),
       padding: const EdgeInsets.all(24),
@@ -1470,16 +1755,18 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            _windowDays == 30
+            canExpandTo60
                 ? 'Prueba con otro término o amplía la ventana a 60 días.'
-                : 'Prueba con otro nombre de producto o comercio.',
+                : canExpandToAll
+                    ? 'No aparece en los últimos 60 días. Puedes revisar todo tu historial.'
+                    : 'Prueba con otro nombre de producto o comercio.',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 12,
               color: AppColors.textSecondary,
             ),
           ),
-          if (_windowDays == 30) ...[
+          if (canExpandTo60) ...[
             const SizedBox(height: 12),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -1490,9 +1777,27 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              onPressed: () => setState(() => _windowDays = 60),
+              onPressed: () => _selectWindow(60),
               child: const Text(
                 'Buscar en últimos 60 días',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ] else if (canExpandToAll) ...[
+            const SizedBox(height: 12),
+            ElevatedButton(
+              key: const Key('price_radar_empty_search_expand_all'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () => _selectWindow(PriceRadarEngine.allTimeWindowDays),
+              child: const Text(
+                'Buscar en todo el historial',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
             ),

@@ -278,6 +278,10 @@ class PriceRadarProductGroup {
   final List<PriceRadarEntry> entries;
   final PriceRadarEntry bestByUnitPrice;
   final PriceRadarEntry bestByNormalizedPrice;
+
+  /// `true` si existe al menos una compra en los últimos 60 días capaz de sostener un "Mejor precio".
+  /// Cuando es `false` (solo compras > 60 d en ventana `Todo`), el producto muestra "Última referencia".
+  final bool hasRecentBestPrice;
   final PriceRadarVariation? temporalVariation;
   final List<String> commerces;
   final List<String> packLabels;
@@ -294,10 +298,14 @@ class PriceRadarProductGroup {
     required this.entries,
     required this.bestByUnitPrice,
     required this.bestByNormalizedPrice,
+    this.hasRecentBestPrice = true,
     required this.temporalVariation,
     required this.commerces,
     required this.packLabels,
   });
+
+  /// Compra más reciente del grupo (las entradas llegan ordenadas por recencia).
+  PriceRadarEntry get latestEntry => entries.first;
 
   bool get canNormalize =>
       unitKind == RadarUnitKind.mass || unitKind == RadarUnitKind.volume;
@@ -305,11 +313,14 @@ class PriceRadarProductGroup {
   bool get canEditManualMeasure =>
       entriesWithoutExplicitMeasure > 0 || hasManualOverride;
 
-  /// En grupos con tamaños mixtos o 100% pesados, el orden por defecto es `Por kg/L`.
-  RadarSortMode get defaultSortMode =>
-      ((hasMixedSizes || allWeighed) && canNormalize)
-          ? RadarSortMode.perUnit
-          : RadarSortMode.lowestPrice;
+  /// En grupos sin compras recientes (> 60 d), abre en `Recientes`.
+  /// En grupos recientes con tamaños mixtos o 100% pesados, abre en `Por kg/L`.
+  RadarSortMode get defaultSortMode {
+    if (!hasRecentBestPrice) return RadarSortMode.recent;
+    return ((hasMixedSizes || allWeighed) && canNormalize)
+        ? RadarSortMode.perUnit
+        : RadarSortMode.lowestPrice;
+  }
 
   String get unitSuffix {
     switch (unitKind) {

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
 import 'package:gastoscan_ai/data/models/item_gasto_model.dart';
+import 'package:gastoscan_ai/domain/radar/price_radar_engine.dart';
 import 'package:gastoscan_ai/domain/radar/price_radar_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../helpers/test_database_harness.dart';
@@ -191,6 +192,97 @@ void main() {
       expect(queso.cantidad, closeTo(0.45, 0.001));
       // 3.38 / 0.45 = 7.5111 USD/kg (nunca 7.51 / 500 = 0.01)
       expect(queso.unitPriceUsd, closeTo(7.51, 0.02));
+    });
+
+    test('diasVentana=0 (Todo) incluye compras > 60 dias y mantiene filtro de eliminados e IVA', () async {
+      await harness.insertGastoFixture(
+        uuid: 'radar-all-recent',
+        fecha: '2026-12-17',
+        comercio: 'Farmatodo',
+        moneda: 'USD',
+        totalOriginal: 1160,
+        totalUsd: 1160,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Cafe Molido 500g (G)',
+            cantidad: 1.0,
+            precioUnitario: 1000,
+            total: 1000,
+            categoria: 'Alimentación',
+          ),
+          ItemGastoModel(
+            descripcion: 'Impuesto IVA',
+            cantidad: 1.0,
+            precioUnitario: 160,
+            total: 160,
+            categoria: 'Alimentación',
+          ),
+        ],
+      );
+
+      await harness.insertGastoFixture(
+        uuid: 'radar-all-old',
+        fecha: '2026-03-10',
+        comercio: 'Unicasa',
+        moneda: 'USD',
+        totalOriginal: 890,
+        totalUsd: 890,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Detergente Liquido 2L',
+            cantidad: 1.0,
+            precioUnitario: 890,
+            total: 890,
+            categoria: 'Higiene',
+          ),
+        ],
+      );
+
+      final deletedId = await harness.insertGastoFixture(
+        uuid: 'radar-all-del',
+        fecha: '2026-02-01',
+        comercio: 'Unicasa',
+        moneda: 'USD',
+        totalOriginal: 500,
+        totalUsd: 500,
+        tasaCambio: 50.0,
+        items: [
+          ItemGastoModel(
+            descripcion: 'Jabon 1kg',
+            cantidad: 1.0,
+            precioUnitario: 500,
+            total: 500,
+            categoria: 'Higiene',
+          ),
+        ],
+      );
+      await harness.db.update(
+        'gastos',
+        {'eliminado_en': '2026-02-02T10:00:00'},
+        where: 'id = ?',
+        whereArgs: [deletedId],
+      );
+
+      final entries60 = await DatabaseHelper.instance.getPriceRadarEntries(
+        diasVentana: 60,
+        referenceDate: refDate,
+      );
+      expect(entries60.length, 1);
+
+      final entriesAll = await DatabaseHelper.instance.getPriceRadarEntries(
+        diasVentana: PriceRadarEngine.allTimeWindowDays,
+        referenceDate: refDate,
+      );
+      expect(entriesAll.length, 2);
+
+      final cafe = entriesAll.firstWhere((e) => e.baseKey == 'cafe molido');
+      expect(cafe.unitPriceUsd, closeTo(11.60, 0.01));
+
+      final det = entriesAll.firstWhere((e) => e.baseKey == 'detergente liquido');
+      expect(det.unitPriceUsd, closeTo(8.90, 0.01));
+      expect(det.ageDays, greaterThan(200));
     });
   });
 }
