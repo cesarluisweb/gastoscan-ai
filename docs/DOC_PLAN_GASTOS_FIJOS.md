@@ -147,11 +147,14 @@ flowchart TD
 
 ---
 
-## 7. Guía de Pruebas en Dispositivo Físico (Corte 1)
+## 7. Guía de Pruebas en Dispositivo Físico y Panel Web
 
-- **Artefacto en CI verde:** APK `build 839` (`run 52314692731`, SHA `69ac1b7`, incluye Corte 1 + pulidos 1.1, 1.2 y 1.3).
-- **Reglas de Firestore en CI verde:** `build 33` (`run 52100371373`, SHA `25a9b0e`).
-- **Prerrequisito para probar sincronización en nube:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` antes de sincronizar con cuenta Google.
+- **Artefactos en CI verde (Corte 1 + Corte 2):**
+  - APK Android: `build 842` (`run 52324257030`, SHA `5b6287f`).
+  - Panel Web (`https://rindemas.cesarluis.com/panel`): `build 71` (`run 52324256857`, SHA `5b6287f`, 57/57 tests OK).
+  - Reglas de Firestore (emulador): `build 36` (`run 52324256833`, SHA `5b6287f`).
+  - Cloudflare Worker (`rindemas-gateway`): versión `16d43ff4-aacd-4f6f-b6ab-ad2234819083` (51/51 tests OK).
+- **Prerrequisito para probar sincronización en nube y Panel Web:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` en Firebase.
 
 ### Recorrido de validación paso a paso
 
@@ -179,3 +182,8 @@ flowchart TD
 6. **Atajo `Hacer fijo` en gasto indexado y switch global de recordatorios:**
    - En **`Gastos`**, abre el menú `⋮` de un gasto normal liquidado en `Bs. a tasa BCV` y toca **`Hacer fijo`** (`lib/ui/widgets/expense_card.dart:486`): verifica que prellena `USD` + `En Bs. a tasa BCV` (no `VES` fijos).
    - En **`Más → Notificaciones`**, verifica el interruptor **`Recordatorios de pagos`** (`lib/ui/screens/more_screen.dart:2190`).
+7. **Validación en Panel Web (`https://rindemas.cesarluis.com/panel`) y Asistente IA (Corte 2):**
+   - Inicia sesión en `/panel` con tu cuenta sincronizada y verifica el botón **`📅 Gastos Fijos`** con contador, el **banner superior urgente** (si hay vencidos/hoy/mañana), el KPI **`Disponible`** / **`Margen por día`** en Modelo B y la **Batería General** con banda amarilla sólida (`#FACC15`) + línea clicable **`Por pagar este mes`**.
+   - Abre **`Gastos Fijos`**, prueba **`+ Nuevo`**, **`Omitir`** y **`Registrar`** (abre `#modal-expense` prellenado y al guardar marca `PAGADO` y actualiza el disponible).
+   - En **`Facturas del mes`**, verifica la insignia **`Fijo`**, el filtro **`Fijos`** y que eliminar una factura fija devuelve su ocurrencia a `PENDIENTE`.
+   - En el **Asistente IA** (App y Panel Web), pregunta *"¿cuánto me queda libre este mes?"* o *"¿qué pagos fijos tengo pendientes?"* y verifica que toma en cuenta `compromisos_por_venir_mes` sin confundirlo con dinero ya gastado.
