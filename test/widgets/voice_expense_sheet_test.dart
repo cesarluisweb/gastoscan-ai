@@ -217,15 +217,106 @@ void main() {
       );
     }
 
-    testWidgets('renders title, input field, mic button and cancel button', (tester) async {
+    testWidgets('renders redesigned title, status bar, input field, close and review buttons', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      expect(find.text('Dictar Gasto'), findsOneWidget);
+      expect(find.text('Dictar gasto'), findsOneWidget);
+      expect(find.byKey(const Key('voice_close_button')), findsOneWidget);
+      expect(find.byKey(const Key('voice_mic_status_bar')), findsOneWidget);
       expect(find.byKey(const Key('voice_expense_input_field')), findsOneWidget);
-      expect(find.byIcon(Icons.mic_none), findsOneWidget);
+      expect(find.byKey(const Key('voice_toggle_listening_button')), findsOneWidget);
       expect(find.text('Cancelar'), findsOneWidget);
-      expect(find.text('Procesar Gasto'), findsOneWidget);
+      expect(find.text('Revisar gasto'), findsOneWidget);
+    });
+
+    testWidgets('pausa y reanuda dictado desde botón inferior y franja en 360dp sin desbordes', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final fakeSpeech = FakeSpeechToText();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
+            ChangeNotifierProvider<GastoProvider>.value(value: fakeGastoProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: fakeSettingsProvider),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: VoiceExpenseSheet(
+                geminiService: fakeGeminiService,
+                speechToText: fakeSpeech,
+                connectivityService: ConnectivityService(testConnected: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pausar dictado'), findsOneWidget);
+      expect(find.text('Revisar gasto'), findsOneWidget);
+      expect(find.textContaining('Escuchando...', findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // Pausar desde el botón inferior
+      await tester.tap(find.byKey(const Key('voice_toggle_listening_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Seguir dictando'), findsOneWidget);
+      expect(find.textContaining('En pausa', findRichText: true), findsOneWidget);
+      expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
+
+      // Reanudar desde el botón inferior
+      await tester.tap(find.byKey(const Key('voice_toggle_listening_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pausar dictado'), findsOneWidget);
+      expect(fakeSpeech.listenCallCount, 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('resiste teclado abierto en 360x640dp sin desbordes ni pérdida de texto', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<ScanQueueProvider>.value(value: scanQueueProvider),
+            ChangeNotifierProvider<GastoProvider>.value(value: fakeGastoProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: fakeSettingsProvider),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: VoiceExpenseSheet(
+                geminiService: fakeGeminiService,
+                speechToText: FakeSpeechToText(),
+                connectivityService: ConnectivityService(testConnected: true),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('voice_expense_input_field')),
+        'Compré pan y queso en 5 dólares',
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Limpiar'), findsOneWidget);
+      expect(find.text('Compré pan y queso en 5 dólares'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('allows editing text in TextField and enables process button', (tester) async {

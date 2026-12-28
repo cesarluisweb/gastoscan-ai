@@ -10,12 +10,12 @@
 |---|---|---|
 | `core/` | 8 | 1013 |
 | `data/` | 20 | 7960 |
-| `domain/` | 23 | 8239 |
+| `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12711 |
-| `ui/` | 44 | 35476 |
+| `ui/` | 44 | 35789 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **68954** |
+| **Total** | **132** | **69322** |
 
 ## core/
 
@@ -80,8 +80,8 @@
 | `lib/domain/monetary/rate_market.dart` | 85 | `RateMarket`, `EstadoTasaMoneda`, `RateSourceId` | `recurrence_engine_test.dart`, `build_new_expense_tuple_test.dart`, `rate_market_test.dart`, +2 |
 | `lib/domain/monetary/rate_quote_input.dart` | 129 | `QuoteValidationError`, `RateQuoteInput` | `recurrence_engine_test.dart`, `build_new_expense_tuple_test.dart`, `rate_quote_input_test.dart` |
 | `lib/domain/monetary/resumen_lente_monetario.dart` | 78 | `ResumenLenteMonetario` | `resumen_lente_monetario_test.dart` |
-| `lib/domain/radar/price_radar_engine.dart` | 610 | `PriceRadarEngine` | `price_radar_engine_test.dart`, `price_radar_screen_test.dart`, `radar_integrations_test.dart` |
-| `lib/domain/radar/price_radar_models.dart` | 344 | `RadarUnitKind`, `RadarSortMode`, `RadarMeasureOverrideMode`, `RadarMeasureOverride`, +4 | `database_helper_price_radar_test.dart`, `price_radar_engine_test.dart`, `price_radar_screen_test.dart`, +2 |
+| `lib/domain/radar/price_radar_engine.dart` | 654 | `PriceRadarEngine` | `price_radar_engine_test.dart`, `price_radar_screen_test.dart`, `radar_integrations_test.dart` |
+| `lib/domain/radar/price_radar_models.dart` | 355 | `RadarUnitKind`, `RadarSortMode`, `RadarMeasureOverrideMode`, `RadarMeasureOverride`, +4 | `database_helper_price_radar_test.dart`, `price_radar_engine_test.dart`, `price_radar_screen_test.dart`, +2 |
 
 ## providers/
 
@@ -175,7 +175,7 @@
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
 | `lib/ui/widgets/summary_card.dart` | 858 | `SummaryCard` | `dashboard_category_budget_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +4 |
 | `lib/ui/widgets/update_dialog.dart` | 150 | `UpdateDialog` | - |
-| `lib/ui/widgets/voice_expense_sheet.dart` | 961 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
+| `lib/ui/widgets/voice_expense_sheet.dart` | 1274 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
 
 ## (raiz)/
 
