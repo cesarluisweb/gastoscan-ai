@@ -54,15 +54,15 @@ class AppColors {
 
   // Paleta de Categoría Gráficos (Paleta armónica independiente de semáforos)
   static const Map<String, Color> categoryColors = {
-    'Alimentación': Color(0xFF0D9488), // Teal elegante
-    'Educación': Color(0xFF4F46E5),    // Índigo moderno
-    'Salud': Color(0xFFE11D48),        // Frambuesa / Rose cálido
-    'Hogar': Color(0xFFD97706),        // Ámbar tostado
-    'Higiene': Color(0xFF06B6D4),      // Cyan fresco
-    'Servicios': Color(0xFF7C3AED),    // Violeta balanceado
-    'Transporte': Color(0xFF2563EB),   // Azul cobalto
-    'Ropa': Color(0xFFEC4899),         // Magenta / Rosa elegante
-    'Entretenimiento': Color(0xFFF97316), // Naranja vibrante
-    'Otros': Color(0xFF64748B),        // Gris pizarra
+    'Alimentación': Color(0xFF128C7E), // Teal sereno
+    'Educación': Color(0xFF7476D2),    // Índigo suave
+    'Salud': Color(0xFF0284C7),        // Celeste médico
+    'Hogar': Color(0xFF6A994E),        // Verde salvia
+    'Higiene': Color(0xFF2EC4B6),      // Aguamarina fresca
+    'Servicios': Color(0xFF845EF7),    // Lavanda / violeta suave
+    'Transporte': Color(0xFF3B6FD8),   // Azul cobalto suave
+    'Ropa': Color(0xFFC86D88),         // Rosa antiguo
+    'Entretenimiento': Color(0xFFE07A5F), // Coral terracota suave
+    'Otros': Color(0xFF78716C),        // Piedra neutra
   };
 }
