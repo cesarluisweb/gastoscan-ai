@@ -149,7 +149,7 @@ flowchart TD
 
 ## 7. Guía de Pruebas en Dispositivo Físico (Corte 1)
 
-- **Artefacto en CI verde:** APK `build 833` (`run 52215038774`, SHA `30aa3c0`, impl `b8116e8`, incluye Corte 1 + pulidos 1.1 y 1.2).
+- **Artefacto en CI verde:** APK `build 839` (`run 52314692731`, SHA `69ac1b7`, incluye Corte 1 + pulidos 1.1, 1.2 y 1.3).
 - **Reglas de Firestore en CI verde:** `build 33` (`run 52100371373`, SHA `25a9b0e`).
 - **Prerrequisito para probar sincronización en nube:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` antes de sincronizar con cuenta Google.
 
@@ -167,11 +167,11 @@ flowchart TD
 3. **Flujo `Registrar` (reutilizando `ReviewExpenseScreen` prellenada) y continuidad sin salto:**
    - Toca la línea `Por pagar este mes` (o el banner superior) para abrir `CommitmentsScreen`.
    - Expande el grupo semanal y toca **`Registrar`** (`lib/ui/screens/commitments_screen.dart:715` / `857`).
-   - Verifica que se abre `ReviewExpenseScreen` con título **`Registrar pago`**, prellenada con comercio, fecha, **selector general de `Categoría`** (`general_category_dropdown` en Información General, conservando la categoría de la plantilla), monto, moneda, liquidación y tasas de hoy, **sin la tarjeta de artículos** (`hideItemsSection: true`), permitiendo cambiar entre las 4 monedas (`USD | VES | USDT | EUR`), editar Bs. o adjuntar comprobante.
+   - Verifica que se abre `ReviewExpenseScreen` con título **`Registrar pago`**, prellenada con comercio, fecha, **selector general de `Categoría` limpio** (`general_category_dropdown` en Información General sin ícono prefijo, mostrando solo ícono de color + nombre de la categoría de la plantilla), monto, moneda, liquidación y tasas de hoy, **sin la tarjeta de artículos** (`hideItemsSection: true`), permitiendo cambiar entre las 4 monedas (`USD | VES | USDT | EUR`), editar Bs. o adjuntar comprobante.
    - Toca **`Guardar Gasto`**. Verifica el aviso **`Pago registrado con éxito`** (no `"Gasto duplicado con éxito"`). Regresa a `Inicio` y verifica que en `USDT P2P` el **`Disponible` se mantuvo estable** (sin salto por brecha cambiaria).
 4. **Insignia `Fijo`, filtro en `Gastos` y `ExpenseCard` en `Gastos fijos`:**
    - En **`Inicio`** y **`Gastos`**, verifica que el gasto recién registrado muestra la insignia discreta **`Fijo`** en gris neutro (`lib/ui/widgets/expense_card.dart:362`) y no muestra `Hacer fijo` en su menú `⋮`.
-   - En **`Gastos`** (vista mensual normal, con al menos 1 pago fijo pendiente), verifica el chip de filtro **`Fijos`** (`lib/ui/screens/expense_history_screen.dart:763`, recalcula el total superior) y la franja compacta **`Por pagar en <Mes>`** (`lib/ui/screens/expense_history_screen.dart:338`) debajo de los filtros, tocable hacia `Gastos fijos`.
+   - En **`Gastos`**, verifica: (a) el **buscador integrado siempre visible** arriba de los filtros (`lib/ui/screens/expense_history_screen.dart:387`), enfocado al tocar la lupa 🔍 del `AppBar`, separando resultados en **`En <Mes>`** y **`En otros meses`** + atajo a Radar de Precios; (b) el chip de filtro **`Fijos`** (`lib/ui/screens/expense_history_screen.dart:833`); y (c) la **card resumen de ancho completo debajo de los filtros** (`lib/ui/screens/expense_history_screen.dart:689`) en 2 columnas sin línea (`Total gastado` + pastilla tocable `Por pagar (N) ›`, o 1 sola fila de ancho completo cuando no hay pendientes).
    - En **`Gastos fijos`**, expande **`Registrados y omitidos este mes`** (`lib/ui/screens/commitments_screen.dart:515`): verifica que el pago usa la misma `ExpenseCard` oficial con menú `⋮` (`Editar`, `Duplicar`, `Eliminar`).
 5. **Acción `Omitir` con `Deshacer` y reversión al borrar gasto:**
    - En `CommitmentsScreen`, toca **`Omitir`** y verifica el `SnackBar` amarillo con `Deshacer` y el aumento del `Disponible`.
