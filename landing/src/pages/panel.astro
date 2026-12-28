@@ -252,7 +252,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                             <span aria-hidden="true">🧮</span>
                             <span>Calculadora</span>
                         </button>
-                        <button type="button" id="btn-open-commitments" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-[#FFFDF5] border border-slate-200 hover:border-[#FACC15] rounded-xl transition-all cursor-pointer">
+                        <button type="button" id="btn-open-commitments" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-all cursor-pointer">
                             <span aria-hidden="true">📅</span>
                             <span>Gastos Fijos</span>
                             <span id="btn-commitments-badge" class="hidden px-1.5 py-0.5 rounded-full bg-[#FEF08A] text-slate-900 text-[10px] font-bold tabular-nums">0</span>
@@ -268,27 +268,29 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                 <div class="pt-3 border-t border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2.5">
                         <span class="text-xs font-semibold text-slate-500">Ver en:</span>
-                        <div id="panel-lens-selector" class="flex p-0.5 bg-slate-50 border border-slate-200 rounded-xl gap-0.5 w-full sm:w-auto">
-                            <button type="button" data-lens="USD" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-[#FACC15] text-slate-900 shadow-xs cursor-pointer">USD BCV</button>
-                            <button type="button" data-lens="VES" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 cursor-pointer">VES</button>
-                            <button type="button" data-lens="USDT" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 cursor-pointer">USDT</button>
-                            <button type="button" data-lens="EUR" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 cursor-pointer">EUR</button>
+                        <div id="panel-lens-selector" class="flex p-0.5 bg-slate-100/80 border border-slate-200 rounded-xl gap-0.5 w-full sm:w-auto">
+                            <button type="button" data-lens="USD" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-slate-900 border border-[#FACC15] shadow-xs cursor-pointer">USD BCV</button>
+                            <button type="button" data-lens="VES" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 border border-transparent cursor-pointer">VES</button>
+                            <button type="button" data-lens="USDT" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 border border-transparent cursor-pointer">USDT</button>
+                            <button type="button" data-lens="EUR" class="panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 border border-transparent cursor-pointer">EUR</button>
                         </div>
                     </div>
 
-                    <div id="live-rates-bar" class="flex flex-wrap items-center gap-2 text-xs font-mono font-bold">
-                        <button type="button" data-open-calc-rate="dolarBcv" title="Abrir Dólar BCV en la Calculadora Cambiaria" class="rate-pill-trigger inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-[#FEF08A] text-emerald-900 hover:text-slate-900 border border-emerald-200/80 hover:border-[#FACC15] transition-colors cursor-pointer">
-                            <span class="font-sans text-[11px] font-semibold text-emerald-700">BCV $</span>
-                            <span id="rate-usd-val">Bs. --</span>
-                        </button>
-                        <button type="button" data-open-calc-rate="euroBcv" title="Abrir Euro BCV en la Calculadora Cambiaria" class="rate-pill-trigger inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-[#FEF08A] text-sky-900 hover:text-slate-900 border border-sky-200/80 hover:border-[#FACC15] transition-colors cursor-pointer">
-                            <span class="font-sans text-[11px] font-semibold text-sky-700">BCV €</span>
-                            <span id="rate-eur-val">Bs. --</span>
-                        </button>
-                        <button type="button" data-open-calc-rate="usdtBinance" title="Abrir USDT P2P en la Calculadora Cambiaria" class="rate-pill-trigger inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-[#FEF08A] text-violet-900 hover:text-slate-900 border border-violet-200/80 hover:border-[#FACC15] transition-colors cursor-pointer">
-                            <span class="font-sans text-[11px] font-semibold text-violet-700">P2P</span>
-                            <span id="rate-usdt-val">Bs. --</span>
-                        </button>
+                    <div id="live-rates-bar" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                        <span class="inline-flex items-center gap-1">
+                            <span class="text-[11px] font-medium text-slate-400">BCV $</span>
+                            <span id="rate-usd-val" class="font-mono font-semibold text-slate-700 tabular-nums">Bs. --</span>
+                        </span>
+                        <span class="text-slate-300 select-none" aria-hidden="true">·</span>
+                        <span class="inline-flex items-center gap-1">
+                            <span class="text-[11px] font-medium text-slate-400">BCV €</span>
+                            <span id="rate-eur-val" class="font-mono font-semibold text-slate-700 tabular-nums">Bs. --</span>
+                        </span>
+                        <span class="text-slate-300 select-none" aria-hidden="true">·</span>
+                        <span class="inline-flex items-center gap-1">
+                            <span class="text-[11px] font-medium text-slate-400">P2P</span>
+                            <span id="rate-usdt-val" class="font-mono font-semibold text-slate-700 tabular-nums">Bs. --</span>
+                        </span>
                     </div>
                 </div>
             </section>
@@ -435,8 +437,8 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                         <div class="flex justify-between items-center mb-4 gap-2">
                             <h2 class="font-bold text-base text-slate-900">Categorías</h2>
-                            <button id="btn-edit-categories" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-[#FEF08A]/60 border border-slate-200 hover:border-[#FACC15] transition-colors cursor-pointer">
-                                <svg class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>
+                            <button id="btn-edit-categories" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer">
+                                <span aria-hidden="true">✏️</span>
                                 <span>Ajustar presupuesto</span>
                             </button>
                         </div>
@@ -451,7 +453,7 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
                                 <div id="progress-savings-zone-tint" class="hidden absolute top-0 bottom-0 left-0 bg-rose-100 z-0"></div>
                                 <div id="progress-bar-fill" class="relative z-[5] bg-emerald-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
                                 <div id="progress-savings-band" class="hidden absolute top-0 bottom-0 left-0 bg-emerald-800 z-[6]"></div>
-                                <div id="progress-commitments-band" class="hidden absolute top-0 bottom-0 bg-[#FACC15] z-[7] transition-all duration-500"></div>
+                                <div id="progress-commitments-band" class="hidden absolute top-0 bottom-0 bg-[#FACC15] rounded-r-full z-[7] transition-all duration-500"></div>
                                 <div id="progress-commitments-sep" class="hidden absolute top-0 bottom-0 w-[2px] bg-white z-[8] transition-all duration-500"></div>
                                 <div id="progress-savings-marker" class="hidden absolute top-0 bottom-0 w-1.5 -translate-x-1/2 bg-white z-10 flex items-center justify-center" title="Reserva de meta de ahorro">
                                     <span id="progress-savings-marker-line" class="w-0.5 h-full bg-slate-600 rounded-full"></span>
@@ -1277,9 +1279,9 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
             buttons.forEach(btn => {
                 const l = btn.getAttribute('data-lens');
                 if (l === current) {
-                    btn.className = "panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-[#FACC15] text-slate-900 shadow-xs cursor-pointer";
+                    btn.className = "panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-slate-900 border border-[#FACC15] shadow-xs cursor-pointer";
                 } else {
-                    btn.className = "panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 cursor-pointer";
+                    btn.className = "panel-lens-btn flex-1 sm:flex-none px-3 py-1.5 text-xs font-medium rounded-lg transition-all text-slate-600 hover:text-slate-900 border border-transparent cursor-pointer";
                 }
             });
         };
