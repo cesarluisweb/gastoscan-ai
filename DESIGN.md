@@ -27,6 +27,23 @@ Los colores de la aplicación están definidos en `lib/core/constants/app_colors
 | `AppColors.savingsReserve` | `#065F46` | Reserva protegida de ahorro en el tanque de presupuesto (Emerald 800). |
 | `AppColors.textSpent` | `#475569` | Monto de contexto "Gastado" sobre la barra de presupuesto (Slate 600). |
 
+### 1.1 Paleta Oficial de Categorías (App + Panel Web)
+
+Las 10 categorías canónicas de `AppConstants.categorias` usan tonos serenos de saturación moderada, sincronizados 1:1 entre `AppColors.categoryColors` (`lib/core/constants/app_colors.dart`) y `CATEGORIA_BAR_COLORS` (`landing/src/pages/panel.astro`). **Prohibido** asignar a categorías tonos del semáforo financiero (`#EF4444` / `#DC2626` / `#E11D48` rojo, `#D97706` ámbar de precaución, `#F97316` naranja alerta) o el amarillo de marca (`#FACC15`).
+
+| Categoría | Hex Oficial |
+| :--- | :--- |
+| Alimentación | `#19766B` |
+| Salud | `#0284C7` |
+| Higiene | `#2EB1C2` |
+| Educación | `#5456C0` |
+| Hogar | `#6A994E` |
+| Servicios | `#816EB9` |
+| Transporte | `#A18C5E` |
+| Ropa | `#D2708D` |
+| Entretenimiento | `#DD765A` |
+| Otros | `#78716C` |
+
 ---
 
 ## 2. Reglas de Contraste Estricto y Jerarquía Cromática
@@ -236,9 +253,15 @@ AlertDialog(
    - **Mini-selectores secundarios dentro del ítem (ej. alícuota fiscal `G · 16% ▾`):** Replican el lenguaje de los campos del formulario: fondo blanco (`AppColors.surface`), borde gris (`AppColors.border`, `1 dp`), `BorderRadius.circular(10)`, texto negro (`AppColors.textPrimary`) e indicador `▾` de interactividad. Prohibido usar `StadiumBorder` o tonos marrones/vinotinto fuera de `AppColors` (`#78350F`, `#92400E`).
    - **Controles reversibles sin desaparecer:** Si el usuario cambia a mano un estado secundario en una tarjeta (p. ej. pasar un artículo gravado a `Exento`), nunca ocultar el control bajo su dedo: conservar un indicador discreto (`Exento ▾`) solo en los ítems modificados manualmente y ofrecer `SnackBar` con `Deshacer` (4 s).
    - **Separadores y botón de agregar:** Separar tarjetas de artículos con `Divider(height: 12, thickness: 1, color: AppColors.border)`, el bloque de resumen fiscal con `Divider(height: 16)` y el botón `Agregar otro artículo` con `Divider(height: 24)`. El botón `Agregar otro artículo` usa fondo blanco (`AppColors.surface`), borde amarillo (`AppColors.primaryDark`, `1.5 dp`), texto negro e ícono `+` amarillo (`AppColors.primaryDark`).
-10. **Contenedor de Icono de Marca (Herramientas y Menús de Acción):**
-    - Usar caja cuadrada con esquinas redondeadas sobre fondo `AppColors.primaryLight` (`#FEF08A`), borde de `1 dp` en `AppColors.primaryDark` (`#FACC15`) e icono de línea fina (*outlined*) en `AppColors.textPrimary` (`#111827`).
-    - **Escala según contexto:** `32×32` (radio `10`, icono `18`) en tarjetas compactas de grilla (`MoreToolsGrid`); `40×40` (radio `12`, icono `20`) en filas de lista vertical con título y subtítulo (`MainScreen.showAddMenu`).
+10. **Contenedor de Icono de Marca (Herramientas, Menús y Botones de Acción):**
+    - Usar caja cuadrada con esquinas redondeadas sobre fondo `AppColors.primaryLight` (`#FEF08A`, o al 65 % en filas de `Más`), borde de `1 dp` en `AppColors.primaryDark` (`#FACC15`) e icono de línea fina (*outlined*) en `AppColors.textPrimary` (`#111827`).
+    - **Escala según contexto:**
+      - `28×28` (radio `8`, icono `16`): filas en tarjetas del hub de `Más` (`Recomienda Rinde Más`, `Preferencias y datos`, `Soporte y comunidad`, `Sobre Rinde Más`), más compactas que las herramientas.
+      - `32×32` (radio `10`, icono `18`): tarjetas compactas de grilla (`MoreToolsGrid`).
+      - `34×34` (radio `10`, icono `18`): filas dentro de hojas inferiores de configuración (`Preferencias y datos`, `Soporte y comunidad`, `Sobre Rinde Más`), con altura uniforme (`minHeight: 76`) y divisores `Divider(height: 1)`.
+      - `40×40` (radio `12`, icono `20`): filas de menú de acción principal (`MainScreen.showAddMenu`).
+      - `48×48` (radio `12`, fondo `AppColors.primary`, borde `AppColors.primaryDark`, icono `Icons.add_rounded` de `24` en `AppColors.textPrimary`): botón `+` junto a campos de texto (ej. `ShoppingListScreen`). Prohibido `Icons.add_circle` (cruz blanca sobre amarillo).
+    - **Encabezados de tarjetas informativas:** omitir íconos decorativos junto al título (ej. `Tasas de Cambio` en `MoreRatesCard`).
 11. **Anatomía de Menús en Hoja Inferior (`showModalBottomSheet`):**
     - Esquinas superiores redondeadas en `24 dp` y barrita superior centrada (`40×4`, `AppColors.border`, radio `2`) como indicador de cierre por arrastre.
     - Omitir el botón `X` en menús de selección rápida para que el título respire en una sola línea en pantallas de `360 dp` (el cierre ocurre deslizando, tocando fuera o con Atrás).
