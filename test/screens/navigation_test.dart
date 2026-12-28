@@ -269,12 +269,13 @@ void main() {
       await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('expense_history_search_field')), findsOneWidget);
+      expect(find.byKey(const Key('expense_history_clear_search')), findsOneWidget);
 
       final dynamic widgetsAppState = tester.state(find.byType(WidgetsApp));
       await widgetsAppState.didPopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('expense_history_search_field')), findsNothing);
+      expect(find.byKey(const Key('expense_history_clear_search')), findsNothing);
       expect(find.text('Gastos'), findsWidgets);
     });
 

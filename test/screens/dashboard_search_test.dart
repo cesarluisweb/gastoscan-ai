@@ -162,24 +162,23 @@ void main() {
       );
     }
 
-    testWidgets('tapping search icon reveals search text field with hint', (tester) async {
+    testWidgets('search field is always visible and tapping search icon focuses it', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      // Initially app title is shown, search field is not shown
+      // Title and always-visible integrated search field are both shown
       expect(find.text('Gastos'), findsOneWidget);
-      expect(find.byKey(const Key('expense_history_search_field')), findsNothing);
-      expect(find.byIcon(Icons.search), findsOneWidget);
-
-      // Tap search icon
-      await tester.tap(find.byIcon(Icons.search));
-      await tester.pumpAndSettle();
-
-      // Search field is revealed with hint text and close icon is present
       expect(find.byKey(const Key('expense_history_search_field')), findsOneWidget);
       expect(find.text('Buscar por comercio o producto...'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
-      expect(find.text('Gastos'), findsNothing);
+      expect(find.byKey(const Key('expense_history_search_toggle')), findsOneWidget);
+
+      // Tap search icon in AppBar to focus search field
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('expense_history_search_field')), findsOneWidget);
+      expect(find.byKey(const Key('expense_history_clear_search')), findsOneWidget);
+      expect(find.text('Gastos'), findsOneWidget);
     });
 
     testWidgets('entering search query immediately filters out non-matching expenses', (tester) async {
@@ -192,7 +191,7 @@ void main() {
       expect(find.text('Automercados Plaza'), findsOneWidget);
 
       // Open search and enter query
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('expense_history_search_field')), 'Cafe');
@@ -209,7 +208,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('expense_history_search_field')), 'Venezuela');
@@ -224,7 +223,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       // Search for product 'Aspirina' sold at Farmatodo
@@ -248,7 +247,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('expense_history_search_field')), 'Arroz');
@@ -257,12 +256,12 @@ void main() {
       expect(find.text('Automercados Plaza'), findsOneWidget);
       expect(find.text('Farmatodo'), findsNothing);
 
-      // Tap close button in AppBar
-      await tester.tap(find.byIcon(Icons.close));
+      // Tap close button in search field
+      await tester.tap(find.byKey(const Key('expense_history_clear_search')));
       await tester.pumpAndSettle();
 
-      // Search field closed, all expenses restored
-      expect(find.byKey(const Key('expense_history_search_field')), findsNothing);
+      // Search query cleared, field stays visible, all expenses restored
+      expect(find.byKey(const Key('expense_history_search_field')), findsOneWidget);
       expect(find.text('Café Venezuela'), findsOneWidget);
       expect(find.text('Farmatodo'), findsOneWidget);
       expect(find.text('Automercados Plaza'), findsOneWidget);
@@ -272,7 +271,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('expense_history_search_field')), 'Arroz');
@@ -295,7 +294,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -317,7 +316,7 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byKey(const Key('expense_history_search_toggle')));
       await tester.pumpAndSettle();
 
       // Uppercase CAFE

@@ -37,19 +37,25 @@ class ExpenseHistoryScreen extends StatefulWidget {
 
 class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
   bool _isSearching = false;
-  bool get isSearching => _isSearching;
+  bool get isSearching => _isSearching || _searchQuery.trim().isNotEmpty || _searchFocusNode.hasFocus;
 
   void activateSearch() {
     if (!_isSearching) {
       setState(() {
         _isSearching = true;
-        _cargarTodosLosGastos();
       });
     }
+    _cargarTodosLosGastos();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _searchFocusNode.requestFocus();
+      }
+    });
   }
 
   void closeSearch() {
-    if (_isSearching) {
+    _searchFocusNode.unfocus();
+    if (_isSearching || _searchQuery.isNotEmpty || _searchCtrl.text.isNotEmpty) {
       setState(() {
         _isSearching = false;
         _searchCtrl.clear();
@@ -62,12 +68,35 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
   bool _onlyFixed = false;
   String? _selectedCategory;
   final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
   List<GastoModel>? _allGastos;
   bool _isLoadingAll = false;
 
   @override
+  void initState() {
+    super.initState();
+    _searchFocusNode.addListener(_onSearchFocusChanged);
+  }
+
+  void _onSearchFocusChanged() {
+    if (!mounted) return;
+    if (_searchFocusNode.hasFocus) {
+      if (!_isSearching) {
+        setState(() => _isSearching = true);
+      }
+      _cargarTodosLosGastos();
+    } else if (_searchQuery.trim().isEmpty && _isSearching) {
+      setState(() => _isSearching = false);
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
+    _searchFocusNode.removeListener(_onSearchFocusChanged);
+    _searchFocusNode.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -137,7 +166,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
 
     // Filtrar gastos por búsqueda, comprobante, fijos y categoría seleccionada
     final query = _normalizeText(_searchQuery.trim());
-    final isSearchingGlobal = _isSearching && query.isNotEmpty;
+    final isSearchingGlobal = query.isNotEmpty;
     final baseGastos = (isSearchingGlobal && _allGastos != null)
         ? _allGastos!
         : gastoProvider.gastos;
@@ -219,79 +248,105 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
       }
     }
 
-    // Ordenar descendente y agrupar por fecha
+    // Ordenar descendente y agrupar por fecha (al buscar, separa mes actual vs. otros meses)
     final allGastos = [...pendingGastos, ...filteredGastos];
     final sortedGastos = List<GastoModel>.from(allGastos)
       ..sort((a, b) => b.fecha.compareTo(a.fecha));
 
-    final Map<String, List<GastoModel>> groupedGastos = {};
-    for (final gasto in sortedGastos) {
-      final header = _getGroupHeader(gasto.fecha);
-      groupedGastos.putIfAbsent(header, () => []).add(gasto);
-    }
-
     final List<_HistoryRowItem> flatHistoryItems = [];
-    for (final entry in groupedGastos.entries) {
-      flatHistoryItems.add(_HistoryHeaderRow(entry.key));
-      for (final gasto in entry.value) {
-        flatHistoryItems.add(_HistoryGastoRow(gasto));
+    if (isSearchingGlobal) {
+      final selectedYmPrefix =
+          '${gastoProvider.selectedYear.toString().padLeft(4, '0')}-${gastoProvider.selectedMonth.toString().padLeft(2, '0')}';
+      final mesNombre = DateFormatter.getMonthName(gastoProvider.selectedMonth);
+
+      final currentMonthMatches = <GastoModel>[];
+      final otherMonthsMatches = <GastoModel>[];
+      for (final g in sortedGastos) {
+        if (g.fecha.startsWith(selectedYmPrefix)) {
+          currentMonthMatches.add(g);
+        } else {
+          otherMonthsMatches.add(g);
+        }
+      }
+
+      if (currentMonthMatches.isNotEmpty) {
+        flatHistoryItems.add(_HistorySectionRow('En $mesNombre (${currentMonthMatches.length})'));
+        final Map<String, List<GastoModel>> groupedCurrent = {};
+        for (final g in currentMonthMatches) {
+          groupedCurrent.putIfAbsent(_getGroupHeader(g.fecha), () => []).add(g);
+        }
+        for (final entry in groupedCurrent.entries) {
+          flatHistoryItems.add(_HistoryHeaderRow(entry.key));
+          for (final g in entry.value) {
+            flatHistoryItems.add(_HistoryGastoRow(g));
+          }
+        }
+      } else if (otherMonthsMatches.isNotEmpty) {
+        flatHistoryItems.add(
+          _HistoryInfoRow('Sin coincidencias en $mesNombre · mostrando otros meses'),
+        );
+      }
+
+      if (otherMonthsMatches.isNotEmpty) {
+        flatHistoryItems.add(_HistorySectionRow('En otros meses (${otherMonthsMatches.length})'));
+        final Map<String, List<GastoModel>> groupedOthers = {};
+        for (final g in otherMonthsMatches) {
+          groupedOthers.putIfAbsent(_getGroupHeader(g.fecha), () => []).add(g);
+        }
+        for (final entry in groupedOthers.entries) {
+          flatHistoryItems.add(_HistoryHeaderRow(entry.key));
+          for (final g in entry.value) {
+            flatHistoryItems.add(_HistoryGastoRow(g));
+          }
+        }
+      }
+    } else {
+      final Map<String, List<GastoModel>> groupedGastos = {};
+      for (final gasto in sortedGastos) {
+        final header = _getGroupHeader(gasto.fecha);
+        groupedGastos.putIfAbsent(header, () => []).add(gasto);
+      }
+      for (final entry in groupedGastos.entries) {
+        flatHistoryItems.add(_HistoryHeaderRow(entry.key));
+        for (final gasto in entry.value) {
+          flatHistoryItems.add(_HistoryGastoRow(gasto));
+        }
       }
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: _isSearching
-            ? TextField(
-                key: const Key('expense_history_search_field'),
-                controller: _searchCtrl,
-                autofocus: true,
-                style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
-                decoration: const InputDecoration(
-                  hintText: 'Buscar por comercio o producto...',
-                  hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14),
-                  border: InputBorder.none,
-                ),
-                onChanged: (val) {
-                  if (_allGastos == null) {
-                    _cargarTodosLosGastos();
-                  }
-                  setState(() {
-                    _searchQuery = val;
-                  });
-                },
-              )
-            : const Text('Gastos'),
+        title: const Text('Gastos'),
         actions: [
-          if (!_isSearching) ...[
-            const AppBarMonthSelector(keyPrefix: 'expense_history_'),
-            const SizedBox(width: 4),
-            const AppBarPrivacyButton(keyPrefix: 'expense_history_'),
-            const SizedBox(width: 4),
-          ],
+          const AppBarMonthSelector(keyPrefix: 'expense_history_'),
+          const SizedBox(width: 4),
+          const AppBarPrivacyButton(keyPrefix: 'expense_history_'),
+          const SizedBox(width: 4),
           IconButton(
             key: const Key('expense_history_search_toggle'),
-            icon: Icon(
-              _isSearching ? Icons.close : Icons.search,
+            icon: const Icon(
+              Icons.search,
               size: 19,
               color: AppColors.textPrimary,
             ),
-            tooltip: _isSearching ? 'Cerrar búsqueda' : 'Buscar',
+            tooltip: 'Buscar',
             style: IconButton.styleFrom(
-              backgroundColor: AppColors.surface,
-              side: const BorderSide(color: AppColors.border, width: 1),
+              backgroundColor: (_searchFocusNode.hasFocus || _searchQuery.isNotEmpty)
+                  ? AppColors.primaryLight
+                  : AppColors.surface,
+              side: BorderSide(
+                color: (_searchFocusNode.hasFocus || _searchQuery.isNotEmpty)
+                    ? AppColors.primaryDark
+                    : AppColors.border,
+                width: 1,
+              ),
               shape: const CircleBorder(),
               minimumSize: const Size(34, 34),
               maximumSize: const Size(34, 34),
               padding: EdgeInsets.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            onPressed: () {
-              if (_isSearching) {
-                closeSearch();
-              } else {
-                activateSearch();
-              }
-            },
+            onPressed: activateSearch,
           ),
           const SizedBox(width: 4),
           IconButton(
@@ -319,90 +374,93 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
       body: Column(
         children: [
           const GlobalScanQueueBanner(),
-          // Selector de Mes o indicador de búsqueda global
-          if (!isSearchingGlobal) ...[
-            _buildMonthlySummaryStrip(gastoProvider, settings, filteredGastos),
-            _buildFilterChipsRow(),
-            if (commitmentsProvider != null &&
-                commitmentsProvider.resumen.tienePendientes) ...[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Material(
-                  key: const Key('expense_history_commitments_strip'),
-                  color: AppColors.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: const BorderSide(color: AppColors.border),
+          // Buscador integrado siempre visible (estilo Radar de Precios)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            child: Container(
+              key: const Key('expense_history_search_bar_container'),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: (_searchQuery.isNotEmpty || _searchFocusNode.hasFocus)
+                      ? AppColors.primaryDark
+                      : AppColors.border,
+                  width: (_searchQuery.isNotEmpty || _searchFocusNode.hasFocus) ? 1.5 : 1.0,
+                ),
+              ),
+              child: TextField(
+                key: const Key('expense_history_search_field'),
+                controller: _searchCtrl,
+                focusNode: _searchFocusNode,
+                textCapitalization: TextCapitalization.sentences,
+                cursorColor: AppColors.textPrimary,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
+                ),
+                onChanged: (val) {
+                  if (_allGastos == null) {
+                    _cargarTodosLosGastos();
+                  }
+                  setState(() {
+                    _searchQuery = val;
+                    _isSearching = val.trim().isNotEmpty || _searchFocusNode.hasFocus;
+                  });
+                },
+                decoration: InputDecoration(
+                  hintText: 'Buscar por comercio o producto...',
+                  hintStyle: const TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.textMuted,
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () {
-                      if (widget.onNavigateToCommitments != null) {
-                        widget.onNavigateToCommitments!();
-                        return;
-                      }
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
-                      );
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primaryDark,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Por pagar en ${DateFormatter.getMonthName(gastoProvider.selectedMonth)}: '
-                              '${CurrencyFormatter.formatAmountMaybeMasked(commitmentsProvider.resumen.totalEnLente(settings.monedaPrincipal), settings.monedaPrincipal, hideAmounts: settings.modoPrivacidad)} '
-                              '(${commitmentsProvider.resumen.cantidadPendientes})',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textPrimary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Text(
-                            'Ver',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            size: 16,
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 20,
+                    color: AppColors.textSecondary,
+                  ),
+                  suffixIcon: (_searchQuery.isNotEmpty || _isSearching)
+                      ? IconButton(
+                          key: const Key('expense_history_clear_search'),
+                          icon: const Icon(
+                            Icons.close,
+                            size: 18,
                             color: AppColors.textSecondary,
                           ),
-                        ],
-                      ),
-                    ),
+                          tooltip: 'Limpiar búsqueda',
+                          onPressed: closeSearch,
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
                   ),
                 ),
               ),
-            ],
-            const SizedBox(height: 6),
+            ),
+          ),
+          // Chips de filtro
+          KeyedSubtree(
+            key: const Key('expense_history_filter_chips_box'),
+            child: _buildFilterChipsRow(),
+          ),
+          // Card resumen ancho completo (debajo de los filtros) o indicadores de búsqueda global
+          if (!isSearchingGlobal) ...[
+            _buildMonthlySummaryCard(
+              gastoProvider,
+              settings,
+              filteredGastos,
+              commitmentsProvider,
+            ),
+            const SizedBox(height: 4),
           ] else ...[
             Padding(
               key: const Key('expense_history_search_status_padding'),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
               child: Row(
                 children: [
-                  const Icon(Icons.travel_explore, size: 16, color: AppColors.textSecondary),
+                  const Icon(Icons.travel_explore, size: 15, color: AppColors.textSecondary),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -422,7 +480,7 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
             if (_searchQuery.trim().length >= 2)
               Padding(
                 key: const Key('expense_history_radar_shortcut_padding'),
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                 child: Material(
                   color: const Color(0xFFFFFDF5),
                   shape: RoundedRectangleBorder(
@@ -488,11 +546,6 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                   ),
                 ),
               ),
-            KeyedSubtree(
-              key: const Key('expense_history_filter_chips_box'),
-              child: _buildFilterChipsRow(),
-            ),
-            const SizedBox(height: 6),
           ],
 
           // Lista de Gastos agrupada por fecha
@@ -508,6 +561,32 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
                         itemCount: flatHistoryItems.length,
                         itemBuilder: (context, index) {
                           final rowItem = flatHistoryItems[index];
+                          if (rowItem is _HistorySectionRow) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 12, bottom: 2),
+                              child: Text(
+                                rowItem.title,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            );
+                          }
+                          if (rowItem is _HistoryInfoRow) {
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8, bottom: 2),
+                              child: Text(
+                                rowItem.message,
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            );
+                          }
                           if (rowItem is _HistoryHeaderRow) {
                             return Padding(
                               padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -661,7 +740,12 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
     );
   }
 
-  Widget _buildMonthlySummaryStrip(GastoProvider gastoProvider, SettingsProvider settings, List<GastoModel> currentGastos) {
+  Widget _buildMonthlySummaryCard(
+    GastoProvider gastoProvider,
+    SettingsProvider settings,
+    List<GastoModel> currentGastos,
+    CommitmentsProvider? commitmentsProvider,
+  ) {
     final double tasa = settings.tasaCambioVesUsd > 0 ? settings.tasaCambioVesUsd : 1.0;
 
     final double sumUsd;
@@ -694,43 +778,169 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
 
     final int count = currentGastos.length;
     final String countStr = count == 1 ? '1 compra' : '$count compras';
+    final bool hasPending =
+        commitmentsProvider != null && commitmentsProvider.resumen.tienePendientes;
 
-    return Center(
-      child: Container(
+    if (!hasPending) {
+      return Container(
         key: const Key('expense_history_monthly_summary_strip'),
-        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.cardLighter,
-          borderRadius: BorderRadius.circular(16),
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(color: AppColors.border),
         ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.receipt_long_outlined, size: 16, color: AppColors.textSecondary),
-              const SizedBox(width: 6),
-              Text(
-                'Total gastado ($countStr): ',
+        child: Row(
+          children: [
+            const Icon(Icons.receipt_long_outlined, size: 16, color: AppColors.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Total gastado ($countStr)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 12,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
-                primaryFormatted,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              primaryFormatted,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final resumen = commitmentsProvider.resumen;
+    final String pendingFormatted = CurrencyFormatter.formatAmountMaybeMasked(
+      resumen.totalEnLente(settings.monedaPrincipal),
+      settings.monedaPrincipal,
+      hideAmounts: settings.modoPrivacidad,
+    );
+
+    return Container(
+      key: const Key('expense_history_monthly_summary_strip'),
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Total gastado · $countStr',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  primaryFormatted,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Material(
+            key: const Key('expense_history_commitments_strip'),
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(10),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                if (widget.onNavigateToCommitments != null) {
+                  widget.onNavigateToCommitments!();
+                  return;
+                }
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CommitmentsScreen()),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppColors.primaryDark,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Por pagar (${resumen.cantidadPendientes})',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          pendingFormatted,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1036,6 +1246,16 @@ class ExpenseHistoryScreenState extends State<ExpenseHistoryScreen> {
 
 abstract class _HistoryRowItem {
   const _HistoryRowItem();
+}
+
+class _HistorySectionRow extends _HistoryRowItem {
+  final String title;
+  const _HistorySectionRow(this.title);
+}
+
+class _HistoryInfoRow extends _HistoryRowItem {
+  final String message;
+  const _HistoryInfoRow(this.message);
 }
 
 class _HistoryHeaderRow extends _HistoryRowItem {

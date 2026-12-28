@@ -3702,7 +3702,6 @@ class _ReviewExpenseScreenState extends State<ReviewExpenseScreen> {
                       borderRadius: BorderRadius.circular(12),
                       decoration: const InputDecoration(
                         labelText: 'Categoría',
-                        prefixIcon: Icon(Icons.category_outlined, color: AppColors.textSecondary),
                       ),
                       items: AppConstants.categorias.map((cat) {
                         final catColor = AppColors.categoryColors[cat] ?? AppColors.textSecondary;
