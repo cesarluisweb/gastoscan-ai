@@ -2160,7 +2160,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         primaryMode = 'mic';
         primaryIcon = Icons.mic_none;
         primaryTooltip = 'Hablar por micrófono';
-        primaryBg = AppColors.primaryDark;
+        primaryBg = AppColors.primary;
         primaryFg = AppColors.textPrimary;
         primaryOnTap = _toggleListening;
       }
@@ -2175,7 +2175,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       primaryMode = 'send';
       primaryIcon = Icons.send;
       primaryTooltip = 'Enviar mensaje';
-      primaryBg = AppColors.primaryDark;
+      primaryBg = AppColors.primary;
       primaryFg = AppColors.textPrimary;
       primaryOnTap = _sendMessage;
     } else {
@@ -2190,11 +2190,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final String voiceToggleMode = _isListening ? 'pause' : 'resume_mic';
     final IconData voiceToggleIcon = _isListening ? Icons.pause_rounded : Icons.mic_none;
     final String voiceToggleTooltip = _isListening ? 'Pausar micrófono' : 'Seguir dictando';
-    final Color voiceToggleBg = _isListening ? AppColors.errorTint : AppColors.cardLighter;
-    final Color voiceToggleBorder = _isListening ? AppColors.errorBorder : AppColors.border;
-    final Color voiceToggleFg = _isListening
-        ? AppColors.errorStrong
-        : (isLoading ? AppColors.textMuted : AppColors.textPrimary);
+    const Color voiceToggleBg = AppColors.cardLighter;
+    final Color voiceToggleBorder = _isListening ? AppColors.trackBorder : AppColors.border;
+    final Color voiceToggleFg = isLoading ? AppColors.textMuted : AppColors.textPrimary;
     final VoidCallback? voiceToggleOnTap = isLoading ? null : _toggleListening;
 
     return Container(
@@ -2220,6 +2218,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               focusNode: _focusNode,
               minLines: 1,
               maxLines: 5,
+              textAlignVertical: TextAlignVertical.center,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
               onTap: () {
@@ -2239,13 +2238,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 }
               },
               decoration: InputDecoration(
-                hintText: _isListening ? 'Escuchando... habla ahora' : 'Pregunta o pídeme algo...',
-                hintStyle: TextStyle(
-                  color: _isListening ? AppColors.errorStrong : AppColors.textMuted,
+                constraints: const BoxConstraints(minHeight: 44),
+                hintText: _isListening ? 'Escuchando...' : 'Pregunta o pídeme algo...',
+                hintStyle: const TextStyle(
+                  color: AppColors.textMuted,
                   fontSize: 14,
                 ),
                 filled: true,
-                fillColor: _isListening ? AppColors.errorTint : AppColors.cardLighter,
+                fillColor: AppColors.cardLighter,
                 isDense: true,
                 contentPadding: EdgeInsets.only(
                   left: _isListening ? 4 : 14,
@@ -2271,7 +2271,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                       )
                     : null,
-                prefixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 24),
+                prefixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 44),
                 suffixIcon: showInlineClear
                     ? Tooltip(
                         message: 'Limpiar texto',
@@ -2295,23 +2295,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                       )
                     : null,
-                suffixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: 44),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
                   borderSide: BorderSide(
-                    color: _isListening ? AppColors.errorBorder : AppColors.border,
+                    color: _isListening ? AppColors.primaryDark : AppColors.border,
+                    width: _isListening ? 1.5 : 1.0,
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
                   borderSide: BorderSide(
-                    color: _isListening ? AppColors.errorBorder : AppColors.border,
+                    color: _isListening ? AppColors.primaryDark : AppColors.border,
+                    width: _isListening ? 1.5 : 1.0,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: BorderSide(
-                    color: _isListening ? AppColors.error : AppColors.primaryDark,
+                  borderSide: const BorderSide(
+                    color: AppColors.primaryDark,
                     width: 1.5,
                   ),
                 ),

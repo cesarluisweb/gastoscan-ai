@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8239 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12711 |
-| `ui/` | 44 | 35474 |
+| `ui/` | 44 | 35476 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **68952** |
+| **Total** | **132** | **68954** |
 
 ## core/
 
@@ -134,7 +134,7 @@
 |---|---|---|---|
 | `lib/ui/screens/analysis_screen.dart` | 1056 | `AnalysisScreen` | `analysis_screen_redesign_test.dart`, `dashboard_category_budget_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/backup_restore_screen.dart` | 1421 | `BackupRestoreScreen` | `backup_restore_screen_test.dart` |
-| `lib/ui/screens/chat_screen.dart` | 2396 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
+| `lib/ui/screens/chat_screen.dart` | 2398 | `ChatSuggestion`, `ChatScreen` | `chat_screen_test.dart` |
 | `lib/ui/screens/commitments_screen.dart` | 1134 | `CommitmentsScreen` | - |
 | `lib/ui/screens/csv_import_screen.dart` | 1264 | `CsvImportScreen` | `csv_import_screen_test.dart` |
 | `lib/ui/screens/currency_calculator_screen.dart` | 970 | `TipoTasaCalculadora`, `CurrencyCalculatorScreen` | `currency_calculator_screen_test.dart`, `main_screen_launch_action_test.dart` |

@@ -310,12 +310,24 @@ void main() {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
-      // Estado inicial vacio: muestra solo el boton de microfono y oculta enviar y limpiar
+      // Estado inicial vacio: muestra solo el boton de microfono (AppColors.primary) y misma altura 44dp que la caja
       expect(find.byTooltip('Hablar por micrófono'), findsOneWidget);
       expect(find.byIcon(Icons.mic_none), findsOneWidget);
       expect(find.byIcon(Icons.send), findsNothing);
       expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
       expect(find.byKey(const Key('chat_clear_draft_button')), findsNothing);
+
+      final primaryMaterialIdle = tester.widget<Material>(
+        find.ancestor(
+          of: find.byKey(const Key('chat_dynamic_action_button')),
+          matching: find.byType(Material),
+        ).first,
+      );
+      expect(primaryMaterialIdle.color, AppColors.primary);
+      final inputHeightIdle = tester.getSize(find.byKey(const Key('chat_input_textfield'))).height;
+      final buttonHeightIdle = tester.getSize(find.byKey(const Key('chat_dynamic_action_button'))).height;
+      expect(inputHeightIdle, closeTo(buttonHeightIdle, 1.0));
+      expect(inputHeightIdle, greaterThanOrEqualTo(44.0));
 
       // Al enfocar y escribir texto: aparece Seguir dictando + Enviar + limpiar sin cerrar teclado
       final inputFinder = find.byKey(const Key('chat_input_textfield'));
@@ -350,7 +362,7 @@ void main() {
       expect(find.byIcon(Icons.send), findsNothing);
       expect(find.byKey(const Key('chat_voice_toggle_button')), findsNothing);
 
-      // Al iniciar dictado: muestra indicador inline rojo + boton Pausar + boton Enviar deshabilitado sin texto
+      // Al iniciar dictado: indicador rojo discreto, caja neutra sin fondo rojo, boton Pausar y Enviar deshabilitado
       await tester.tap(find.byKey(const Key('chat_dynamic_action_button')));
       await tester.pumpAndSettle();
 
@@ -359,6 +371,9 @@ void main() {
       expect(find.byKey(const Key('chat_listening_indicator')), findsOneWidget);
       expect(find.byKey(const Key('chat_voice_toggle_button')), findsOneWidget);
       expect(find.byIcon(Icons.send), findsOneWidget);
+
+      final listeningField = tester.widget<TextField>(inputFinder);
+      expect(listeningField.decoration?.fillColor, AppColors.cardLighter);
 
       final disabledSendInkWell = tester.widget<InkWell>(
         find.byKey(const Key('chat_dynamic_action_button')),
