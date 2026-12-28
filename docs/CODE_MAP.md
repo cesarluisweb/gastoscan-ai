@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12808 |
-| `ui/` | 44 | 36473 |
+| `ui/` | 44 | 36494 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **70118** |
+| **Total** | **132** | **70139** |
 
 ## core/
 
@@ -141,8 +141,8 @@
 | `lib/ui/screens/dashboard_screen.dart` | 1683 | `DashboardScreen` | `dashboard_screen_test.dart`, `dashboard_day_zero_ux_test.dart`, `periodo_observado_ui_test.dart`, +1 |
 | `lib/ui/screens/expense_history_screen.dart` | 1050 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 1180 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `navigation_test.dart`, +2 |
-| `lib/ui/screens/more_screen.dart` | 2307 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
-| `lib/ui/screens/price_radar_screen.dart` | 1810 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen` | `price_radar_screen_test.dart` |
+| `lib/ui/screens/more_screen.dart` | 2316 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
+| `lib/ui/screens/price_radar_screen.dart` | 1822 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceRadarScreen`, `PriceRadarScreenState` | `price_radar_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5440 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/scan_screen.dart` | 294 | `ScanScreen` | `scan_screen_test.dart` |

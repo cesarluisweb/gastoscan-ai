@@ -463,5 +463,50 @@ void main() {
       expect(calledWindows, [60, 0]);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('boton atras Android desde detalle vuelve al tablero del Radar y no salta a Mas', (tester) async {
+      final radarKey = GlobalKey<PriceRadarScreenState>();
+      int exitedToMoreCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) return;
+              if (radarKey.currentState?.handleBackPress() ?? false) {
+                return;
+              }
+              exitedToMoreCount++;
+            },
+            child: PriceRadarScreen(
+              key: radarKey,
+              currentDate: DateTime(2026, 12, 22),
+              onBack: () => exitedToMoreCount++,
+              entriesLoader: ({required int diasVentana, DateTime? referenceDate}) async =>
+                  _sampleEntries(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Abrir detalle de Harina PAN
+      await tester.tap(find.byKey(const ValueKey('radar_freq_harina pan')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('price_radar_detail_list')), findsOneWidget);
+
+      // 1er Back de Android: debe volver al tablero del Radar (exitedToMoreCount sigue en 0)
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('price_radar_board_list')), findsOneWidget);
+      expect(find.byKey(const Key('price_radar_detail_list')), findsNothing);
+      expect(exitedToMoreCount, 0);
+
+      // 2do Back de Android estando en el tablero: ahora si sale a Mas
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(exitedToMoreCount, 1);
+    });
   });
 }

@@ -74,6 +74,8 @@ class MoreScreen extends StatefulWidget {
 class MoreScreenState extends State<MoreScreen> {
   MoreSubView _currentSubView = MoreSubView.hub;
   VoidCallback? _customSubViewBack;
+  final GlobalKey<PriceRadarScreenState> _priceRadarKey =
+      GlobalKey<PriceRadarScreenState>();
   bool get isSubViewOpen => _currentSubView != MoreSubView.hub;
   bool _isLinkingGoogle = false;
   bool _isSharingApp = false;
@@ -393,6 +395,10 @@ class MoreScreenState extends State<MoreScreen> {
   }
 
   void handleSubViewBack() {
+    if (_currentSubView == MoreSubView.priceRadar &&
+        (_priceRadarKey.currentState?.handleBackPress() ?? false)) {
+      return;
+    }
     final override = _customSubViewBack;
     _customSubViewBack = null;
     if (override != null) {
@@ -544,10 +550,13 @@ class MoreScreenState extends State<MoreScreen> {
         ),
       );
     } else if (_currentSubView == MoreSubView.priceRadar) {
-      currentWidget = PriceRadarScreen(
+      currentWidget = KeyedSubtree(
         key: const ValueKey('more_subview_price_radar'),
-        showBackButton: true,
-        onBack: () => setState(() => _currentSubView = MoreSubView.hub),
+        child: PriceRadarScreen(
+          key: _priceRadarKey,
+          showBackButton: true,
+          onBack: () => setState(() => _currentSubView = MoreSubView.hub),
+        ),
       );
     } else if (_currentSubView == MoreSubView.commitments) {
       currentWidget = PopScope(

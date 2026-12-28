@@ -51,10 +51,10 @@ class PriceRadarScreen extends StatefulWidget {
   });
 
   @override
-  State<PriceRadarScreen> createState() => _PriceRadarScreenState();
+  State<PriceRadarScreen> createState() => PriceRadarScreenState();
 }
 
-class _PriceRadarScreenState extends State<PriceRadarScreen> {
+class PriceRadarScreenState extends State<PriceRadarScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
 
@@ -284,15 +284,23 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     });
   }
 
-  void _handleBack() {
+  /// Maneja una pulsación de retroceso interna (ej. desde `MoreScreenState.handleSubViewBack`).
+  /// Retorna `true` si cerró un nivel interno (vista detalle → tablero del Radar)
+  /// y `false` si ya está en la raíz del Radar y corresponde salir a la pantalla anterior.
+  bool handleBackPress() {
     FocusScope.of(context).unfocus();
     if (_selectedProductBaseKey != null && !_openedDirectlyToProduct) {
       setState(() {
         _selectedProductBaseKey = null;
         _selectedCommerceNorm = null;
       });
-      return;
+      return true;
     }
+    return false;
+  }
+
+  void _handleBack() {
+    if (handleBackPress()) return;
     if (widget.onBack != null) {
       widget.onBack!();
     } else if (Navigator.canPop(context)) {
@@ -425,15 +433,19 @@ class _PriceRadarScreenState extends State<PriceRadarScreen> {
     }
 
     final bool inDetail = activeProduct != null;
+    // Si está embebido dentro de MainScreen/MoreScreen (widget.onBack != null),
+    // el único PopScope de esa ModalRoute es el de MainScreen, que delega a
+    // MoreScreenState.handleSubViewBack() -> PriceRadarScreenState.handleBackPress().
+    // Declarar un segundo PopScope en la misma ModalRoute dispara ambos callbacks en el mismo Back.
     final bool interceptPop =
-        (inDetail && !_openedDirectlyToProduct) || widget.onBack != null;
+        widget.onBack == null && inDetail && !_openedDirectlyToProduct;
 
     return PopScope(
       canPop: !interceptPop,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         if (interceptPop) {
-          _handleBack();
+          handleBackPress();
         }
       },
       child: Scaffold(

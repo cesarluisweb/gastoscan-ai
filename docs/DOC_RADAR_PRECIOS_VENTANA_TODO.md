@@ -1,6 +1,6 @@
 # Radar de Precios — Ventana `Todo` y Guardarraíl de Referencia Histórica
 
-- **Estado:** `Implementada 🔧` (pendiente de CI y validación en dispositivo `🧪`)
+- **Estado:** `Pendiente de validación 🧪` (27/12/2026; CI verde: APK build `829`, run `52206581877`, SHA `0e77102`, impl `7de06cd`)
 - **Alcance:** App Flutter (`PriceRadarEngine`, `PriceRadarModels`, `DatabaseHelper`, `PriceRadarScreen`). Sin cambios de esquema SQLite ni en consumidores de 60 días (`PriceRadarHighlightsCard`, `ShoppingListScreen`).
 
 ## 1. Resumen del cambio
