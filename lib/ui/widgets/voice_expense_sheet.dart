@@ -139,7 +139,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
   bool _segmentFinalized = false;
   bool _manualStopRequested = false;
   DateTime? _lastResultAt;
-  double _soundLevel = 0.0;
 
   @override
   void initState() {
@@ -255,7 +254,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
           }
           setState(() {
             _isListening = false;
-            _soundLevel = 0.0;
           });
         },
         onStatus: (status) {
@@ -272,7 +270,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
             }
             setState(() {
               _isListening = false;
-              _soundLevel = 0.0;
             });
           }
         },
@@ -309,7 +306,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
       if (mounted) {
         setState(() {
           _isListening = false;
-          _soundLevel = 0.0;
         });
       }
     }
@@ -324,7 +320,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     _currentSegmentText = '';
     _segmentFinalized = false;
     _lastResultAt = null;
-    _soundLevel = 0.0;
 
     setState(() {
       _isListening = true;
@@ -334,15 +329,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     try {
       await _speech.listen(
         localeId: _spanishLocaleId,
-        onSoundLevelChange: (level) {
-          if (!mounted || !_isListening || _manualStopRequested || _isProcessing || _isOffline) return;
-          final normalized = ((level + 2.0) / 12.0).clamp(0.0, 1.0);
-          if ((normalized - _soundLevel).abs() >= 0.08) {
-            setState(() {
-              _soundLevel = normalized;
-            });
-          }
-        },
         onResult: (val) {
           if (!mounted || _manualStopRequested || _isProcessing || !_isListening || _isOffline) return;
 
@@ -392,7 +378,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
       if (mounted) {
         setState(() {
           _isListening = false;
-          _soundLevel = 0.0;
         });
       }
     }
@@ -401,7 +386,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
   Future<void> _stopListening() async {
     _manualStopRequested = true;
     _isListening = false;
-    _soundLevel = 0.0;
     _committedText = _textCtrl.text.trim();
     _currentSegmentText = '';
     _segmentFinalized = false;
@@ -485,7 +469,6 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     _focusNode.unfocus();
     setState(() {
       _isListening = false;
-      _soundLevel = 0.0;
       _isProcessing = true;
       _serviceErrorMessage = null;
     });
@@ -670,164 +653,94 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     );
   }
 
-  Widget _buildMicStatusBar(bool hasText) {
+  Widget _buildFieldStatusHeader(bool hasText) {
     final bool isNoMic = _speechInitCompleted && !_speechAvailable;
     final bool isPreparing = !_speechInitCompleted && !_isListening && !_speechAvailable;
 
-    late final Color badgeBg;
-    Color? badgeBorder;
-    late final IconData badgeIcon;
-    late final Color badgeIconColor;
+    Color? dotColor;
     late final String primaryLabel;
-    late final String secondaryLabel;
+    String secondaryLabel = '';
 
     if (_isProcessing) {
-      badgeBg = AppColors.primaryLight;
-      badgeBorder = AppColors.primaryDark;
-      badgeIcon = Icons.mic;
-      badgeIconColor = AppColors.textPrimary;
       primaryLabel = 'Analizando tu gasto...';
-      secondaryLabel = '';
     } else if (_isListening) {
-      badgeBg = AppColors.primaryDark;
-      badgeBorder = null;
-      badgeIcon = Icons.mic;
-      badgeIconColor = AppColors.textPrimary;
+      dotColor = AppColors.error;
       primaryLabel = 'Escuchando...';
-      secondaryLabel = ' · toca para pausar';
+      secondaryLabel = ' · texto editable';
     } else if (isPreparing) {
-      badgeBg = AppColors.surface;
-      badgeBorder = AppColors.border;
-      badgeIcon = Icons.mic_none_outlined;
-      badgeIconColor = AppColors.textSecondary;
+      dotColor = AppColors.textMuted;
       primaryLabel = 'Preparando micrófono...';
-      secondaryLabel = '';
     } else if (isNoMic) {
-      badgeBg = AppColors.surface;
-      badgeBorder = AppColors.border;
-      badgeIcon = Icons.mic_off_outlined;
-      badgeIconColor = AppColors.textSecondary;
       primaryLabel = 'Micrófono inactivo';
-      secondaryLabel = ' · escribe abajo';
+      secondaryLabel = ' · texto editable';
     } else {
-      badgeBg = AppColors.surface;
-      badgeBorder = AppColors.border;
-      badgeIcon = Icons.mic_none_outlined;
-      badgeIconColor = AppColors.textPrimary;
+      dotColor = AppColors.textMuted;
       primaryLabel = 'En pausa';
-      secondaryLabel = hasText ? ' · edita o sigue dictando' : ' · toca para dictar';
+      secondaryLabel = ' · texto editable';
     }
 
-    final VoidCallback? onTapBar = _isProcessing
-        ? null
-        : (_isListening
-            ? _stopListening
-            : (_speechAvailable ? _startListening : null));
-
-    const baseHeights = <double>[8, 15, 19, 13, 7];
-    final List<double> barHeights;
-    final Color barColor;
-    if (_isListening) {
-      final boost = _soundLevel * 6.0;
-      barHeights = [
-        (baseHeights[0] + boost * 0.6).clamp(5.0, 20.0),
-        (baseHeights[1] + boost * 0.9).clamp(6.0, 22.0),
-        (baseHeights[2] + boost).clamp(8.0, 22.0),
-        (baseHeights[3] + boost * 0.85).clamp(6.0, 21.0),
-        (baseHeights[4] + boost * 0.55).clamp(5.0, 19.0),
-      ];
-      barColor = AppColors.textPrimary;
-    } else if (isNoMic) {
-      barHeights = const [4, 4, 4, 4, 4];
-      barColor = AppColors.trackBorder;
-    } else {
-      barHeights = const [5, 5, 5, 5, 5];
-      barColor = AppColors.textMuted;
-    }
-
-    return Material(
-      key: const Key('voice_mic_status_bar'),
-      color: AppColors.cardLighter,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTapBar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: badgeBg,
-                  border: badgeBorder != null ? Border.all(color: badgeBorder) : null,
-                ),
-                child: Icon(
-                  badgeIcon,
-                  size: 18,
-                  color: badgeIconColor,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: primaryLabel,
-                        style: const TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      if (secondaryLabel.isNotEmpty)
-                        TextSpan(
-                          text: secondaryLabel,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.normal,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                    ],
+    return Row(
+      key: const Key('voice_listening_status_row'),
+      children: [
+        if (dotColor != null) ...[
+          Container(
+            key: const Key('voice_listening_dot'),
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 7),
+        ],
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: primaryLabel,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _isListening || _isProcessing
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                height: 22,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    for (int i = 0; i < barHeights.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 3),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 120),
-                        width: 2.5,
-                        height: barHeights[i],
-                        decoration: BoxDecoration(
-                          color: barColor,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
+                if (secondaryLabel.isNotEmpty)
+                  TextSpan(
+                    text: secondaryLabel,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.normal,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-      ),
+        if (hasText && !_isProcessing)
+          InkWell(
+            key: const Key('voice_expense_clear_button'),
+            onTap: _clearText,
+            borderRadius: BorderRadius.circular(6),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                'Limpiar',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -837,6 +750,7 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final serviceError = _serviceErrorMessage;
     final bool isNoMic = _speechInitCompleted && !_speechAvailable;
+    final bool isInputHighlighted = _isListening || _focusNode.hasFocus;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
@@ -906,10 +820,8 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                           height: 1.38,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      _buildMicStatusBar(hasText),
                       if (serviceError != null) ...[
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 12),
                         Container(
                           key: const Key('voice_service_error_banner'),
                           width: double.infinity,
@@ -947,54 +859,8 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                         ),
                       ],
                       const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Tu gasto',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: ' · texto editable',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.normal,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (hasText && !_isProcessing)
-                            InkWell(
-                              key: const Key('voice_expense_clear_button'),
-                              onTap: _clearText,
-                              borderRadius: BorderRadius.circular(6),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                child: Text(
-                                  'Limpiar',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
+                      _buildFieldStatusHeader(hasText),
+                      const SizedBox(height: 8),
                       Container(
                         key: const Key('voice_expense_input_container'),
                         width: double.infinity,
@@ -1002,8 +868,8 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: _focusNode.hasFocus ? AppColors.primaryDark : AppColors.border,
-                            width: _focusNode.hasFocus ? 1.5 : 1.0,
+                            color: isInputHighlighted ? AppColors.primaryDark : AppColors.border,
+                            width: isInputHighlighted ? 1.5 : 1.0,
                           ),
                         ),
                         child: TextField(

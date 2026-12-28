@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:gastoscan_ai/core/constants/app_colors.dart';
 import 'package:gastoscan_ai/data/datasources/local/database_helper.dart';
 import 'package:gastoscan_ai/data/datasources/remote/gemini_service.dart';
 import 'package:gastoscan_ai/data/models/gemini_extraction_result.dart';
@@ -217,20 +218,21 @@ void main() {
       );
     }
 
-    testWidgets('renders redesigned title, status bar, input field, close and review buttons', (tester) async {
+    testWidgets('renders redesigned title, status header, input field, close and review buttons', (tester) async {
       await tester.pumpWidget(createWidgetUnderTest());
       await tester.pumpAndSettle();
 
       expect(find.text('Dictar gasto'), findsOneWidget);
       expect(find.byKey(const Key('voice_close_button')), findsOneWidget);
-      expect(find.byKey(const Key('voice_mic_status_bar')), findsOneWidget);
+      expect(find.byKey(const Key('voice_listening_status_row')), findsOneWidget);
+      expect(find.textContaining('texto editable', findRichText: true), findsOneWidget);
       expect(find.byKey(const Key('voice_expense_input_field')), findsOneWidget);
       expect(find.byKey(const Key('voice_toggle_listening_button')), findsOneWidget);
       expect(find.text('Cancelar'), findsOneWidget);
       expect(find.text('Revisar gasto'), findsOneWidget);
     });
 
-    testWidgets('pausa y reanuda dictado desde botón inferior y franja en 360dp sin desbordes', (tester) async {
+    testWidgets('muestra puntito rojo al escuchar, conserva texto editable y pausa/reanuda en 360dp', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
@@ -264,6 +266,9 @@ void main() {
       expect(find.text('Pausar dictado'), findsOneWidget);
       expect(find.text('Revisar gasto'), findsOneWidget);
       expect(find.textContaining('Escuchando...', findRichText: true), findsOneWidget);
+      expect(find.textContaining('texto editable', findRichText: true), findsOneWidget);
+      final listeningDot = tester.widget<Container>(find.byKey(const Key('voice_listening_dot')));
+      expect((listeningDot.decoration as BoxDecoration).color, equals(AppColors.error));
       expect(tester.takeException(), isNull);
 
       // Pausar desde el botón inferior
@@ -271,6 +276,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Seguir dictando'), findsOneWidget);
       expect(find.textContaining('En pausa', findRichText: true), findsOneWidget);
+      expect(find.textContaining('texto editable', findRichText: true), findsOneWidget);
+      final pausedDot = tester.widget<Container>(find.byKey(const Key('voice_listening_dot')));
+      expect((pausedDot.decoration as BoxDecoration).color, equals(AppColors.textMuted));
       expect(fakeSpeech.stopCallCount, greaterThanOrEqualTo(1));
 
       // Reanudar desde el botón inferior
@@ -632,7 +640,7 @@ void main() {
       );
 
       // Si el usuario detiene manualmente el micrófono, resultados tardíos se ignoran
-      await tester.tap(find.byIcon(Icons.mic));
+      await tester.tap(find.byKey(const Key('voice_toggle_listening_button')));
       await tester.pump();
       fakeSpeech.emitResult('ruido tardío');
       await tester.pump();

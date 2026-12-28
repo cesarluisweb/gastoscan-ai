@@ -13,15 +13,15 @@
 | `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12808 |
-| `ui/` | 44 | 36494 |
+| `ui/` | 44 | 36360 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **70139** |
+| **Total** | **132** | **70005** |
 
 ## core/
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/core/constants/app_colors.dart` | 69 | `AppColors` | `app_colors_budget_progress_test.dart`, `chat_screen_test.dart`, `dashboard_category_budget_test.dart`, +10 |
+| `lib/core/constants/app_colors.dart` | 69 | `AppColors` | `app_colors_budget_progress_test.dart`, `chat_screen_test.dart`, `dashboard_category_budget_test.dart`, +11 |
 | `lib/core/constants/app_constants.dart` | 297 | `AppConstants` | `categoria_model_test.dart`, `gasto_provider_rate_cache_test.dart`, `settings_provider_notifications_test.dart`, +14 |
 | `lib/core/theme/app_theme.dart` | 168 | `AppTheme` | - |
 | `lib/core/utils/amount_parser.dart` | 98 | - | `amount_parser_test.dart` |
@@ -175,7 +175,7 @@
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
 | `lib/ui/widgets/summary_card.dart` | 858 | `SummaryCard` | `dashboard_category_budget_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +4 |
 | `lib/ui/widgets/update_dialog.dart` | 150 | `UpdateDialog` | - |
-| `lib/ui/widgets/voice_expense_sheet.dart` | 1274 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
+| `lib/ui/widgets/voice_expense_sheet.dart` | 1140 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
 
 ## (raiz)/
 
