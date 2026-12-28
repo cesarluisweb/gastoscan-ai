@@ -265,6 +265,7 @@ void main() {
       expect(alerts[1].title, 'Tienes 2 pagos pendientes para hoy');
       expect(alerts[1].body, contains('Internet Fibex y Condominio'));
     });
+  });
 
   group('CommitmentTemplateSheet.extractFromExpense', () {
     test('detecta gastos VES indexados en orden estricto EUR -> USDT -> USD', () {
