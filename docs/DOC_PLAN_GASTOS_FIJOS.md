@@ -1,5 +1,7 @@
 # Especificación Técnica y Plan de Implementación: Gastos Fijos y Compromisos (`FIN-16`)
 
+> **Estado:** `Completada ✅` — Validada por César el 28/12/2026 (APK build `843` `cf71be1`, Web build `74` `4a02c87`, Reglas build `39` / prod `52330294670`, Worker `16d43ff4`).
+
 Este documento define la arquitectura, el modelo de datos, las reglas financieras y el diseño visual de **Gastos Fijos / Recurrentes (`FIN-16`)** en **Rinde Más**, sentando una base reutilizable y sin conflictos para **Cashea y Compras en Cuotas (`FIN-15`)**.
 
 ---
@@ -149,10 +151,10 @@ flowchart TD
 
 ## 7. Guía de Pruebas en Dispositivo Físico y Panel Web
 
-- **Artefactos en CI verde (Corte 1 + Corte 2.1):**
+- **Artefactos en CI verde (Corte 1 + Corte 2 + Pulido Panel Web):**
   - APK Android: `build 843` (`run 52356346231`, SHA `cf71be1`).
-  - Panel Web (`https://rindemas.cesarluis.com/panel`): `build 72` (`run 52356346083`, SHA `cf71be1`, 57/57 tests OK).
-  - Reglas de Firestore (emulador): `build 37` (`run 52356346196`, SHA `cf71be1`; publicadas en Firebase en `run 52330294670`).
+  - Panel Web (`https://rindemas.cesarluis.com/panel`): `build 74` (`run 52363674085`, SHA `4a02c87`, HTTP 200, 57/57 tests OK).
+  - Reglas de Firestore (emulador): `build 39` (`run 52363674246`, SHA `4a02c87`; publicadas en Firebase en `run 52330294670`).
   - Cloudflare Worker (`rindemas-gateway`): versión `16d43ff4-aacd-4f6f-b6ab-ad2234819083` (51/51 tests OK).
 - **Prerrequisito para probar sincronización en nube y Panel Web:** ejecutar el workflow `deploy_rules.yml` (`DEPLOY`) en GitHub Actions para publicar las reglas de `/users/{uid}/gastos_fijos` y `/users/{uid}/gastos_fijos_ocurrencias` en Firebase.
 

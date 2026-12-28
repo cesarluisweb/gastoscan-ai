@@ -27,7 +27,6 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 | Código | Iniciativa | Build / SHA en CI verde | Guía de pruebas |
 | :--- | :--- | :--- | :--- |
-| `FIN-16` | Gastos Fijos y Compromisos — Corte 1 + Corte 2 completo (App `SQLite v21`, Panel Web Modelo B + barra limpia + FAB IA, Chat IA y Worker) | APK `843`, Web `72`, Reglas `37`, Worker `16d43ff4` (`cf71be1`) | [`DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md#7-guía-de-pruebas-en-dispositivo-físico-y-panel-web) |
 | `BACKUP-01` | Exportación e importación completa con comprobantes (`.zip`) | APK `784` (`19519d9` + fixes `33c29df`, `38a5763`) | [`DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md) |
 
 ---
@@ -74,7 +73,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 ### Bloque D: Nuevas Herramientas Financieras
 - `FIN-14` **Flexibilidad y Opciones de Liquidación en Gastos Registrados en USDT:** `Pendiente` Habilitar `BS_BCV`, `BS_USDT` y `DIVISA` al registrar en `USDT`, almacenando contravalor con `tasaUsdt` de la fecha.
 - `FIN-15` **Soporte Nativo para Cashea y Compras en Cuotas:** `Pendiente` Selector `[ Contado | ⚡ Cashea / Cuotas ]`, cuotas cada 14 días como compromisos `'PENDIENTE'`, liquidación en 1 toque, notificaciones, bloque `Próximos pagos` (`Hoy / Mañana`), suma de `Compromisos por venir` en la tarjeta principal y paridad IA/Web. Ver [`docs/DOC_PLAN_CASHEA.md`](docs/DOC_PLAN_CASHEA.md).
-- `FIN-16` **Gastos Fijos / Recurrentes (`Mensual` y `Semanal`):** `Pendiente de validación 🧪` *(Corte 1 validado + Corte 2.1 en CI verde: APK build `843` run `52356346231`, Web build `72` run `52356346083`, Reglas build `37` run `52356346196`, SHA `cf71be1`; Worker `16d43ff4`, 57/57 tests web y 51/51 tests Worker OK)*. Plantillas y recordatorios en tablas separadas (`SQLite v21` + Firestore + `.zip`), motor común `CompromisosMes` listo para Cashea, Modelo B en App y Panel Web (`commitments-engine.js`, `CommitmentsModal.astro`, `CommitmentTemplateModal.astro`, barra superior limpia con FAB blanco `Asistente IA`, `Ajustar presupuesto` en Categorías y card `Gastos` con búsqueda de artículos), barra inferior fija, categoría limpia, nuevo encabezado de `Gastos` móvil, filtro/insignia `Fijo`, avisos agrupados y contexto `compromisos_por_venir_mes` en Chat IA (App, Web y Worker). Ver [`docs/DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md).
+- `FIN-16` **Gastos Fijos / Recurrentes (`Mensual` y `Semanal`):** `Completada ✅` *(Validada por César el 28/12/2026; movida a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md) — APK build `843` `cf71be1`, Web build `74` `4a02c87`, Reglas build `39` / prod `52330294670`, Worker `16d43ff4`)*. Ver [`docs/DOC_PLAN_GASTOS_FIJOS.md`](docs/DOC_PLAN_GASTOS_FIJOS.md).
 
 ### Bloque E: Inteligencia de Precios y Antiinflación
 - *`RADAR-01`, `RADAR-02` y `RADAR-03` completadas y movidas a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md).*
