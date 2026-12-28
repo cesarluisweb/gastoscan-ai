@@ -557,6 +557,20 @@ class _CommitmentTemplateSheetState extends State<CommitmentTemplateSheet> {
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                             ),
+                            selectedItemBuilder: (context) => List.generate(
+                              31,
+                              (i) => Align(
+                                alignment: Alignment.centerLeft,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    'Día ${i + 1}',
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              ),
+                            ),
                             items: List.generate(
                               31,
                               (i) => DropdownMenuItem(

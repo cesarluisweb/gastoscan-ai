@@ -1851,7 +1851,9 @@ class DatabaseHelper {
 
       final fechaStr = (row['fecha'] as String?) ?? '';
       final ageDays = daysBetweenIsoAndReference(fechaStr, referenceDate: refUtc);
-      if (ageDays == null || ageDays < 0 || ageDays > diasVentana) continue;
+      if (ageDays == null || ageDays < 0 || (!isAllTime && ageDays > diasVentana)) {
+        continue;
+      }
 
       final rawUsd = _unitPriceUsd(row);
       if (rawUsd <= 0) continue;

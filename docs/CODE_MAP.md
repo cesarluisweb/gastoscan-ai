@@ -9,13 +9,13 @@
 | Capa | Archivos | Líneas |
 |---|---|---|
 | `core/` | 8 | 1013 |
-| `data/` | 20 | 7973 |
+| `data/` | 20 | 7975 |
 | `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3418 |
 | `services/` | 28 | 12711 |
-| `ui/` | 44 | 36102 |
+| `ui/` | 44 | 36116 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **132** | **69648** |
+| **Total** | **132** | **69664** |
 
 ## core/
 
@@ -34,7 +34,7 @@
 
 | Archivo | Líneas | Símbolos | Pruebas |
 |---|---|---|---|
-| `lib/data/datasources/local/database_helper.dart` | 4095 | `UnitPriceRef`, `PriceHistory`, `DatabaseHelper` | `database_helper_batch_and_async_test.dart`, `database_helper_category_test.dart`, `database_helper_fts_test.dart`, +45 |
+| `lib/data/datasources/local/database_helper.dart` | 4097 | `UnitPriceRef`, `PriceHistory`, `DatabaseHelper` | `database_helper_batch_and_async_test.dart`, `database_helper_category_test.dart`, `database_helper_fts_test.dart`, +45 |
 | `lib/data/datasources/remote/commitments_remote_data_source.dart` | 19 | `RemoteCommitmentDoc`, `CommitmentsRemoteDataSource` | - |
 | `lib/data/datasources/remote/firestore_commitments_remote_data_source.dart` | 56 | `FirestoreCommitmentsRemoteDataSource` | - |
 | `lib/data/datasources/remote/firestore_gastos_remote_data_source.dart` | 74 | `FirestoreGastosRemoteDataSource` | - |
@@ -155,7 +155,7 @@
 | `lib/ui/widgets/budget_bottom_sheet.dart` | 972 | `BudgetBottomSheet` | `budget_bottom_sheet_test.dart`, `sheet_geometry_test.dart` |
 | `lib/ui/widgets/category_chart.dart` | 747 | `CategoryChart` | `dashboard_screen_test.dart`, `category_chart_test.dart`, `currency_display_test.dart`, +2 |
 | `lib/ui/widgets/chat_expense_action_card.dart` | 844 | `ChatExpenseActionCard` | `chat_expense_action_card_test.dart` |
-| `lib/ui/widgets/commitment_template_sheet.dart` | 730 | `CommitmentTemplateSheet` | `commitments_ui_test.dart` |
+| `lib/ui/widgets/commitment_template_sheet.dart` | 744 | `CommitmentTemplateSheet` | `commitments_ui_test.dart` |
 | `lib/ui/widgets/commitment_urgent_banner.dart` | 133 | `CommitmentUrgentBanner` | `commitments_ui_test.dart` |
 | `lib/ui/widgets/currency_lens_dropdown.dart` | 132 | `CurrencyLensDropdown` | `analysis_screen_redesign_test.dart` |
 | `lib/ui/widgets/currency_radiography_card.dart` | 223 | `CurrencyRadiographyCard` | `privacy_mode_ux22_test.dart` |
