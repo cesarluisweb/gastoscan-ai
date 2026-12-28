@@ -36,7 +36,7 @@
 - Cambiar esquemas SQLite, índices, colecciones o reglas de Firestore.
 - Cambiar la navegación principal o los flujos de autenticación.
 - Eliminar archivos de código o documentación.
-- Alternar la visibilidad del repositorio (hoy público; vuelve a privado al terminar).
+- Alternar la visibilidad del repositorio (hoy privado; solo pasa a público temporalmente con autorización explícita ante emergencia de cuota CI).
 - Sincronizar al panel web cambios de formularios, flujos, reglas de negocio o cálculo financiero.
 
 ### 🚫 Nunca

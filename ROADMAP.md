@@ -39,7 +39,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 ---
 
 ## Fase 5: Marketing, Lanzamiento y Tracción (En Progreso 🔄)
-- `REL-06` **Requisitos de Producto Google Play (Plazo 15/02/2027):** `Pendiente` Verificar en *Explorador de App Bundles* si el código DEX supera 10 MB (requisito ≥ 25% optimización) y auditar métricas P90 de memoria en Android vitals antes del 15/02/2027.
+- `REL-06` **Requisitos de Producto Google Play (Plazo 15/02/2027):** `Pendiente` Confirmado en *Explorador de App Bundles* (`1.7.0 / 848`, 28/12/2026): **16 KB OK**, **SDK 36 OK**, pero **DEX sin comprimir = `12.4 MB` (> 10 MB)** con **0 % optimización/ofuscación** (`Baja`). Requiere reemplazar `-dontoptimize`/`-dontobfuscate` globales por reglas `-keep` finas de R8 (≥ 25 % optimización DEX) validadas en *Prueba interna* y auditar memoria P90 en Android vitals antes del 15/02/2027.
 - **Ejecución del Plan de Crecimiento (Primeros 100 Usuarios):** `Pendiente` Según `docs/DOC_BITACORA_MARKETING.md` y `.agents/skills/growth-first-100-users/SKILL.md`:
   - *Post de Victoria en Reddit:* Lanzamiento en `r/vzla` y `r/AskVenezuela` con el enlace oficial de Google Play.
   - *Outreach a Micro-Creadores:* Acercamiento directo a creadores de comparativas de supermercado y gestión del hogar.

@@ -2,7 +2,7 @@
 > Máximo ~50 líneas. Una idea por línea. Lo permanente se gradúa a `AGENTS.md`, `DESIGN.md` o `.agents/rules/`.
 
 ## Estado Inmediato
-- **Rama:** `main`. Árbol limpio.
+- **Rama:** `main` (repo **Privado** desde 28/12/2026; Git + `GITHUB_TOKEN` + Actions API verificados). Árbol limpio.
 - **Docs reorganizados:** raíz con 6 `.md`; todo lo técnico en `docs/`; histórico en `docs/archive/2026-Q4/`.
 - **Router de documentación:** `docs/INDEX.md`.
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
@@ -10,7 +10,7 @@
 ## Tareas en Curso
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-02 (importación CSV/MyMoney Pro):** `Pendiente`.
-- **Pendientes de cierre administrativo:** `REL-06` (DEX/memoria 15/02/2027) en `ROADMAP.md` — verificar tamaño DEX de `1.7.0 (848)` en Explorador de App Bundles.
+- **Pendientes de cierre administrativo:** `REL-06` (DEX `12.4 MB > 10 MB`, `0%` opt, `16 KB OK` en `1.7.0 / 848`; plazo 15/02/2027) en `ROADMAP.md`. Actualizar `version.json` a `1.7.0 / 848` tras aprobación de Google Play.
 
 ## Completadas
 - **BACKUP-01 (respaldo `.zip`) y Radar de Precios — Ventana `Todo`:** ✅ Validadas por César y archivadas en `ROADMAP_HISTORICO.md` (28/12/2026; incluidas en release `1.7.0 (848)` / run `#843`). Ver `docs/DOC_RESPALDO_E_IMPORTACION.md` y `docs/DOC_RADAR_PRECIOS_VENTANA_TODO.md`.
