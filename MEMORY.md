@@ -10,7 +10,7 @@
 ## Tareas en Curso
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-02 (importación CSV/MyMoney Pro):** `Pendiente`.
-- **Pendientes de cierre administrativo:** `REL-06` (DEX `12.4 MB > 10 MB`, `0%` opt, `16 KB OK` en `1.7.0 / 848`; plazo 15/02/2027) en `ROADMAP.md`. Actualizar `version.json` a `1.7.0 / 848` tras aprobación de Google Play.
+- **Próxima prioridad técnica (`REL-06` — plazo 15/02/2027):** Optimización DEX/R8 en `build_apk.yml` (en `1.7.0 / 848`: DEX `12.4 MB > 10 MB`, `0%` opt, `16 KB OK`) + auditoría memoria P90 en Android Vitals, validando primero en *Prueba interna*. Tras aprobación de Google Play de `1.7.0 (848)`, actualizar `landing/public/version.json` (`1.7.0` / `848`).
 
 ## Completadas
 - **BACKUP-01 (respaldo `.zip`) y Radar de Precios — Ventana `Todo`:** ✅ Validadas por César y archivadas en `ROADMAP_HISTORICO.md` (28/12/2026; incluidas en release `1.7.0 (848)` / run `#843`). Ver `docs/DOC_RESPALDO_E_IMPORTACION.md` y `docs/DOC_RADAR_PRECIOS_VENTANA_TODO.md`.
