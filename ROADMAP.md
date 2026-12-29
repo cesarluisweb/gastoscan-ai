@@ -28,6 +28,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 | Código | Tarea | Build / Run | SHA | Guía de pruebas |
 | :--- | :--- | :---: | :---: | :--- |
 | `UX-24` | Captura Ultra-Rápida desde Fuera de la App (Paso 1: Share Intent + App Shortcuts) | `build 851 · run #846` (`1.8.0`) | `3e4bafd` | [`DOC_CAPTURA_RAPIDA_UX24.md`](docs/DOC_CAPTURA_RAPIDA_UX24.md) |
+| `RADAR-04` | Escaneo de Listas de Precios para el Radar (SQLite `v22` + Worker `6864e244`) | `run #851` (`CI 52562462832`) | `1dc3ff7` | [`DOC_RADAR_LISTA_PRECIOS.md`](docs/DOC_RADAR_LISTA_PRECIOS.md) |
 
 ---
 
@@ -81,7 +82,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 ### Bloque E: Inteligencia de Precios y Antiinflación
 - *`RADAR-01`, `RADAR-02`, `RADAR-03` y Ventana `Todo` completadas y movidas a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md).*
-- `RADAR-04` **Escaneo de Listas de Precios para el Radar (Foto / WhatsApp → Radar sin Gasto):** `Implementada 🔧` Permitir fotografiar (o importar desde WhatsApp/galería) pizarras, carteles o catálogos de precios de un establecimiento para registrar sus precios en el Radar sin crear un gasto ni alterar el presupuesto. Requiere tabla dedicada `radar_observaciones` (separada de `gastos`), extracción IA dedicada en el Worker (`lista_precios`), revisión rápida en lote con checkboxes antes de guardar, distinción visual (`Lista` vs. `Compra`) en `PriceRadarScreen` y conversión determinista a tasa BCV del día. Base natural para el crowdsourcing de precios de Fase 8. Ver [`docs/DOC_RADAR_LISTA_PRECIOS.md`](docs/DOC_RADAR_LISTA_PRECIOS.md).
+- `RADAR-04` **Escaneo de Listas de Precios para el Radar (Foto / WhatsApp → Radar sin Gasto):** `Pendiente de validación 🧪` *(CI verde `52562462832`: `run #851`, SHA `1dc3ff7`, SQLite `v22`, Worker `6864e244`, 54/54 tests Worker OK)* Permitir fotografiar (o importar desde WhatsApp/galería) pizarras, carteles o catálogos de precios de un establecimiento para registrar sus precios en el Radar sin crear un gasto ni alterar el presupuesto. Incluye tabla dedicada `radar_observaciones` (separada de `gastos` y respaldada en `.zip`), extracción IA dedicada en el Worker (`tipo: "lista_precios"`), revisión rápida en lote (`ReviewPriceListScreen`) con checkboxes, `+16 % IVA`, conversión determinista a tasa BCV del día y edición inline, más filtro `Todos | Compras | Listas`, badge `Lista` y hoja de detalle/borrado en `PriceRadarScreen`. Ver [`docs/DOC_RADAR_LISTA_PRECIOS.md`](docs/DOC_RADAR_LISTA_PRECIOS.md).
 
 ### Bloque F: Respaldo y Soberanía de Datos (Local-First Backup)
 - `BACKUP-01` **Exportación e Importación Completa con Comprobantes (.zip):** `Completada ✅` *(Validada por César el 28/12/2026; movida a [`ROADMAP_HISTORICO.md`](docs/archive/2026-Q4/ROADMAP_HISTORICO.md) — CI verde `build 788 · run #783`, `v1.7.0+5`, SQLite `v20`, incluida en release `1.7.0 (848)`)* Ver [`docs/DOC_RESPALDO_E_IMPORTACION.md`](docs/DOC_RESPALDO_E_IMPORTACION.md).

@@ -1,6 +1,6 @@
 # Plan Técnico: RADAR-04 — Escaneo de Listas de Precios para el Radar
 
-- **Estado:** `Implementada 🔧` *(Pendiente de CI en verde y despliegue de Worker)*
+- **Estado:** `Pendiente de validación 🧪` *(CI verde `52562462832`, `run #851`, SHA `1dc3ff7`, SQLite `v22`, Worker `6864e244` desplegado en producción, 54/54 tests Worker OK)*
 - **Relación con otras tareas:** Extiende `RADAR-01` / `RADAR-02` / `RADAR-03` (`PriceRadarScreen`, `PriceRadarEngine`), reutiliza chips de comercios frecuentes (`UX-15`) y el gateway IA (`rindemas-gateway`). Prepara la base de datos de observaciones para la Fase 8 (*Crowdsourcing de precios*).
 - **Principio central:** Los precios de una lista son **cotizaciones observadas**, nunca gastos. No afectan presupuesto, balance, racha ni reportes de egresos.
 
@@ -142,4 +142,37 @@ La IA **solo extrae** texto, montos visibles, moneda aparente y unidad. **Flutte
 - **Worker (`workers/test/`):** validación de schema `lista_precios`, saneamiento de ítems inválidos y tope de 50 artículos.
 - **Dominio (`test/domain/price_radar_engine_test.dart`):** agrupación mixta `purchase` + `priceList`, cálculo de mejor precio con ambos orígenes, y preservación de `source`.
 - **SQLite (`test/datasources/database_helper_price_radar_test.dart`):** migración de tabla `radar_observaciones`, inserción en lote, soft-delete y lectura combinada en `getPriceRadarEntries`.
-- **Widgets (`test/screens/review_price_list_screen_test.dart` y `price_radar_screen_test.dart`):** selección/deselección de checkboxes, edición inline, validación de comercio obligatorio, filtro `Todos | Compras | Listas`, badge `Lista` y borrado de observación.
+- **Widgets (`test/screens/review_price_list_screen_test.dart` y `price_radar_price_list_flow_test.dart`):** selección/deselección de checkboxes, edición inline, validación de comercio obligatorio, filtro `Todos | Compras | Listas`, badge `Lista` y borrado de observación.
+
+---
+
+## 7. Evidencia Archivo:Línea de Controles Visuales
+
+- Tarjeta `Escanear lista de precios`: `lib/ui/screens/price_radar_screen.dart:1291` (`Key('price_radar_scan_list_btn')`).
+- Fila de filtros `Todos | Compras | Listas`: `lib/ui/screens/price_radar_screen.dart:1365` (`Key('price_radar_source_filter_row')`).
+- Botón `Eliminar del Radar` (hoja de observación): `lib/ui/screens/price_radar_screen.dart:443` (`Key('price_radar_delete_obs_btn')`).
+- Campo `Comercio` en revisión en lote: `lib/ui/screens/review_price_list_screen.dart:335` (`Key('price_list_commerce_field')`).
+- Selector `+16 % IVA` en revisión en lote: `lib/ui/screens/review_price_list_screen.dart:420` (`Key('price_list_iva_extra')`).
+- Botón inferior `Guardar N precios en Radar`: `lib/ui/screens/review_price_list_screen.dart:637` (`Key('price_list_save_btn')`).
+
+---
+
+## 8. Guía de Pruebas en Dispositivo Físico (*Rinde Más Dev*)
+
+- **Artefacto a instalar:** `rindemas-dev-apk` del **run `#851`** (CI `52562462832`, SHA `1dc3ff7`) · Worker `rindemas-gateway` versión `6864e244`.
+
+### Caso 1: Escanear pizarra o catálogo desde `Radar de Precios`
+1. Ir a **Más → Herramientas → Radar de Precios**.
+2. Tocar la tarjeta **Escanear lista de precios** y elegir **Tomar foto** o **Elegir de galería** (ej. foto de pizarra de carnicería o imagen de lista de precios de WhatsApp).
+3. **Verificación:** abre **Revisar lista de precios** (con pastilla `Sin gasto`), muestra los artículos detectados marcados, comercio sugerido/chips frecuentes y precios equivalentes en USD BCV.
+
+### Caso 2: Edición rápida, `+16 % IVA` y guardado sin afectar presupuesto
+1. Tocar cualquier artículo para ajustar nombre, precio, moneda (`USD` / `Bs.`) o unidad y pulsar **Aplicar**.
+2. Probar alternar **Precio final** / **+16 % IVA** y desmarcar un artículo.
+3. Escribir o elegir un comercio y pulsar **Guardar N precios en Radar**.
+4. **Verificación:** regresa al Radar con `SnackBar` amarillo/negro *"N precios guardados en tu Radar"*. Ir a **Inicio** y **Gastos** para confirmar que no se creó ningún gasto ni cambió el presupuesto.
+
+### Caso 3: Filtro `Lista` vs. `Compra` y borrado de observación
+1. En **Radar de Precios**, probar los chips **Todos**, **Compras** y **Listas (N)**.
+2. Entrar a un producto cargado desde lista y confirmar el badge neutro **`Lista`** y el texto **`Ver detalle ›`**.
+3. Tocar la fila de lista → abre la hoja con origen *"Lista de precios (no es un gasto)"* → tocar **Eliminar del Radar** y confirmar que desaparece del Radar.
