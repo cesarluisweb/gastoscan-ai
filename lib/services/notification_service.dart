@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Color;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -198,7 +199,7 @@ class NotificationService {
     }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_rindemas');
 
     const DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
@@ -450,7 +451,8 @@ class NotificationService {
         channelDescription: esTasaDiaria ? dailyRatesChannelDesc : broadcastChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
+        icon: '@drawable/ic_stat_rindemas',
+        color: const Color(0xFF000000),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -572,7 +574,8 @@ class NotificationService {
         channelDescription: inactivityChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
+        icon: '@drawable/ic_stat_rindemas',
+        color: Color(0xFF000000),
       );
 
       const DarwinNotificationDetails darwinDetails =
@@ -713,7 +716,8 @@ class NotificationService {
         channelDescription: weekendChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
+        icon: '@drawable/ic_stat_rindemas',
+        color: Color(0xFF000000),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -800,7 +804,8 @@ class NotificationService {
         channelDescription: 'Recordatorios para revisar facturas procesadas',
         importance: Importance.high,
         priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
+        icon: '@drawable/ic_stat_rindemas',
+        color: Color(0xFF000000),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -1031,7 +1036,8 @@ class NotificationService {
       channelDescription: AppConstants.channelCommitmentsDesc,
       importance: Importance.high,
       priority: Priority.high,
-      icon: '@mipmap/ic_launcher',
+      icon: '@drawable/ic_stat_rindemas',
+      color: Color(0xFF000000),
     );
     const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
       presentAlert: true,

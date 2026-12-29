@@ -12,10 +12,10 @@
 | `data/` | 20 | 7975 |
 | `domain/` | 23 | 8294 |
 | `providers/` | 7 | 3419 |
-| `services/` | 29 | 13053 |
+| `services/` | 29 | 13059 |
 | `ui/` | 44 | 37060 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **133** | **70951** |
+| **Total** | **133** | **70957** |
 
 ## core/
 
@@ -116,7 +116,7 @@
 | `lib/services/historical_rate_book_loader.dart` | 88 | `HistoricalRateBookLoader` | `csv_import_screen_test.dart` |
 | `lib/services/image_service.dart` | 146 | `ImageService` | `sync_service_delete_account_test.dart` |
 | `lib/services/local_ocr_service.dart` | 259 | `LocalOcrResult`, `OcrQualityScore`, `LocalOcrService` | `scan_screen_test.dart`, `local_ocr_service_test.dart`, `lote_4_ui_resilience_and_performance_test.dart` |
-| `lib/services/notification_service.dart` | 1082 | `PendingLaunchAction`, `NotificationService` | `settings_provider_notifications_test.dart`, `main_screen_launch_action_test.dart`, `main_screen_quick_capture_test.dart`, +5 |
+| `lib/services/notification_service.dart` | 1088 | `PendingLaunchAction`, `NotificationService` | `settings_provider_notifications_test.dart`, `main_screen_launch_action_test.dart`, `main_screen_quick_capture_test.dart`, +5 |
 | `lib/services/price_radar_override_store.dart` | 66 | `PriceRadarOverrideStore` | `price_radar_override_store_test.dart` |
 | `lib/services/profile_avatar_service.dart` | 405 | `ProfileAvatarService` | `more_screen_test.dart`, `profile_avatar_service_test.dart` |
 | `lib/services/quick_capture_intent_service.dart` | 170 | `QuickCaptureActionKind`, `QuickCaptureEvent`, `QuickCaptureIntentService` | `main_screen_quick_capture_test.dart`, `quick_capture_intent_service_test.dart` |

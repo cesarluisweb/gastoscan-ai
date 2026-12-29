@@ -130,6 +130,126 @@ jobs:
       - name: Generar Iconos de App
         run: flutter pub run flutter_launcher_icons
 
+      - name: Configurar icono monocromatico, notificaciones y splash oscuro
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/drawable-v21
+          mkdir -p android/app/src/main/res/drawable-xxxhdpi
+          mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/res/values-v31
+          mkdir -p android/app/src/main/res/values-night-v31
+
+          # 1. Copiar icono monocromatico (Android 13+), smallIcon de notificaciones y bitmap de splash legado
+          cp assets/icon/app_icon_monochrome.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.png
+          cp assets/icon/ic_stat_rindemas.png android/app/src/main/res/drawable-xxxhdpi/ic_stat_rindemas.png
+          cp assets/icon/app_icon_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_splash_logo.png
+
+          # 2. Color de acento negro para notificaciones (evita azul generico de Android/Samsung)
+          cat << 'EOF' > android/app/src/main/res/values/notification_colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="rindemas_notification_color">#000000</color>
+          </resources>
+          EOF
+
+          # 3. Splash oscuro en Android 12+ (API 31+) sin aro blanco alrededor del icono
+          cat << 'EOF' > android/app/src/main/res/values-v31/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+                  <item name="android:windowBackground">@drawable/launch_background</item>
+                  <item name="android:windowSplashScreenBackground">#000000</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">#000000</item>
+                  <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+                  <item name="android:windowBackground">?android:colorBackground</item>
+                  <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/values-night-v31/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+                  <item name="android:windowBackground">@drawable/launch_background</item>
+                  <item name="android:windowSplashScreenBackground">#000000</item>
+                  <item name="android:windowSplashScreenIconBackgroundColor">#000000</item>
+                  <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+                  <item name="android:windowBackground">?android:colorBackground</item>
+                  <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+              </style>
+          </resources>
+          EOF
+
+          # 4. Splash oscuro para Android < 12 (API < 31)
+          cat << 'EOF' > android/app/src/main/res/drawable/launch_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item>
+                  <color android:color="#000000" />
+              </item>
+              <item>
+                  <bitmap
+                      android:gravity="center"
+                      android:src="@drawable/ic_splash_logo" />
+              </item>
+          </layer-list>
+          EOF
+          cp android/app/src/main/res/drawable/launch_background.xml android/app/src/main/res/drawable-v21/launch_background.xml
+
+          # 5. Inyectar <monochrome> en el icono adaptativo y meta-data de FCM en AndroidManifest.xml
+          python3 -c '
+          import os
+
+          adaptive_xml = "android/app/src/main/res/mipmap-anydpi-v26/launcher_icon.xml"
+          if os.path.exists(adaptive_xml):
+              with open(adaptive_xml, "r") as f:
+                  xml = f.read()
+              if "ic_launcher_monochrome" not in xml and "</adaptive-icon>" in xml:
+                  xml = xml.replace(
+                      "</adaptive-icon>",
+                      "  <monochrome android:drawable=\"@drawable/ic_launcher_monochrome\"/>\n</adaptive-icon>",
+                      1,
+                  )
+                  with open(adaptive_xml, "w") as f:
+                      f.write(xml)
+              print("=== launcher_icon.xml ===")
+              print(xml)
+          else:
+              raise RuntimeError("No se encontro mipmap-anydpi-v26/launcher_icon.xml tras flutter_launcher_icons")
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r") as f:
+              manifest = f.read()
+          fcm_meta = "\n".join([
+              "        <meta-data",
+              "            android:name=\"com.google.firebase.messaging.default_notification_icon\"",
+              "            android:resource=\"@drawable/ic_stat_rindemas\" />",
+              "        <meta-data",
+              "            android:name=\"com.google.firebase.messaging.default_notification_color\"",
+              "            android:resource=\"@color/rindemas_notification_color\" />",
+              "    </application>",
+          ])
+          if "default_notification_icon" not in manifest:
+              if "</application>" not in manifest:
+                  raise RuntimeError("No se encontro cierre </application> en AndroidManifest.xml")
+              manifest = manifest.replace("</application>", fcm_meta, 1)
+              with open(manifest_path, "w") as f:
+                  f.write(manifest)
+          '
+
       - name: Inyectar MainActivity.kt con guardado nativo SAF y captura rapida (UX-24)
         run: |
           mkdir -p android/app/src/main/kotlin/com/cesarluis/rindemas
