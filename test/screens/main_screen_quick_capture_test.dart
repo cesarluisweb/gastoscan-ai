@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
@@ -17,9 +18,6 @@ import 'package:gastoscan_ai/services/sync_service.dart';
 import 'package:gastoscan_ai/ui/screens/main_screen.dart';
 
 class _FakeDbForQuickCapture extends DatabaseHelper {
-  final List<String> insertedPaths = [];
-  bool simulateDuplicateHash = false;
-
   _FakeDbForQuickCapture() : super.test();
 
   @override
@@ -30,19 +28,27 @@ class _FakeDbForQuickCapture extends DatabaseHelper {
 
   @override
   Future<int> resetStaleProcessingScanQueueItems() async => 0;
+}
+
+class _FakeScanQueueProvider extends ScanQueueProvider {
+  final List<String> enqueuedPaths = [];
+  bool simulateDuplicate = false;
+
+  _FakeScanQueueProvider(DatabaseHelper db)
+      : super(dbHelper: db, autoProcess: false);
 
   @override
-  Future<bool> isImageHashInScanQueue(String imageHash) async =>
-      simulateDuplicateHash;
+  Future<bool> enqueue(String imagePath) async {
+    if (simulateDuplicate) return false;
+    enqueuedPaths.add(imagePath);
+    return true;
+  }
 
   @override
-  Future<int> insertScanQueueItem(
-    String imagePath, {
-    String? ocrText,
-    String? imageHash,
-  }) async {
-    insertedPaths.add(imagePath);
-    return insertedPaths.length;
+  Future<int> enqueueMultiple(List<String> imagePaths) async {
+    if (simulateDuplicate) return 0;
+    enqueuedPaths.addAll(imagePaths);
+    return imagePaths.length;
   }
 }
 
@@ -88,9 +94,12 @@ class _MockGastoRepositoryForQuickCapture extends Fake
     implements GastoRepository {}
 
 void main() {
+  const quickCaptureChannel =
+      MethodChannel(QuickCaptureIntentService.channelName);
+
   group('MainScreen Quick Capture (UX-24) Tests', () {
     late _FakeDbForQuickCapture fakeDb;
-    late ScanQueueProvider scanQueueProvider;
+    late _FakeScanQueueProvider scanQueueProvider;
     late _FakeGastoProviderForQuickCapture gastoProvider;
     late _FakeSettingsProviderForQuickCapture settingsProvider;
     late NotificationService notificationService;
@@ -99,8 +108,16 @@ void main() {
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(quickCaptureChannel, (call) async {
+        if (call.method == 'consumePendingEvents') {
+          return <dynamic>[];
+        }
+        return null;
+      });
+
       fakeDb = _FakeDbForQuickCapture();
-      scanQueueProvider = ScanQueueProvider(dbHelper: fakeDb, autoProcess: false);
+      scanQueueProvider = _FakeScanQueueProvider(fakeDb);
       gastoProvider = _FakeGastoProviderForQuickCapture();
       settingsProvider = _FakeSettingsProviderForQuickCapture();
 
@@ -108,7 +125,9 @@ void main() {
       NotificationService.instance = notificationService;
       notificationService.clearPendingAction();
 
-      quickCaptureService = QuickCaptureIntentService.forTesting();
+      quickCaptureService = QuickCaptureIntentService.forTesting(
+        channel: quickCaptureChannel,
+      );
       QuickCaptureIntentService.instance = quickCaptureService;
 
       syncCoordinator = SyncCoordinator(
@@ -120,6 +139,8 @@ void main() {
     });
 
     tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(quickCaptureChannel, null);
       quickCaptureService.resetForTesting();
       QuickCaptureIntentService.instance = QuickCaptureIntentService.forTesting();
       scanQueueProvider.dispose();
@@ -156,13 +177,12 @@ void main() {
 
         await tester.pumpWidget(createWidgetUnderTest());
         await tester.pump();
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        });
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
-        expect(fakeDb.insertedPaths, ['/cache/shared_receipt_1.jpg']);
+        expect(
+          scanQueueProvider.enqueuedPaths,
+          ['/cache/shared_receipt_1.jpg'],
+        );
         expect(
           find.text('Comprobante agregado a la cola de escaneo.'),
           findsOneWidget,
@@ -185,18 +205,36 @@ void main() {
 
         await tester.pumpWidget(createWidgetUnderTest());
         await tester.pump();
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        });
-        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(
-          fakeDb.insertedPaths,
+          scanQueueProvider.enqueuedPaths,
           ['/cache/shared_1.jpg', '/cache/shared_2.png'],
         );
         expect(
           find.text('2 comprobantes agregados a la cola de escaneo.'),
+          findsOneWidget,
+        );
+
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'comprobante compartido duplicado muestra aviso sin romper la cola',
+      (tester) async {
+        scanQueueProvider.simulateDuplicate = true;
+        quickCaptureService.enqueueForTesting(
+          QuickCaptureEvent.sharedImages(['/cache/dup.jpg']),
+        );
+
+        await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+
+        expect(scanQueueProvider.enqueuedPaths, isEmpty);
+        expect(
+          find.text('Este comprobante ya estaba en la cola de escaneo.'),
           findsOneWidget,
         );
 
