@@ -25,7 +25,9 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 ## Tareas en Validación Activa por César (`Pendiente de validación 🧪`)
 
-*Sin tareas pendientes de validación en dispositivo en este momento.*
+| Código | Tarea | Build / Run | SHA | Guía de pruebas |
+| :--- | :--- | :---: | :---: | :--- |
+| `UX-24` | Captura Ultra-Rápida desde Fuera de la App (Paso 1: Share Intent + App Shortcuts) | `build 851 · run #846` (`1.8.0`) | `3e4bafd` | [`DOC_CAPTURA_RAPIDA_UX24.md`](docs/DOC_CAPTURA_RAPIDA_UX24.md) |
 
 ---
 
@@ -40,6 +42,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 
 ## Fase 5: Marketing, Lanzamiento y Tracción (En Progreso 🔄)
 - `REL-06` **Requisitos de Producto Google Play (Plazo 15/02/2027):** `Pendiente` Confirmado en *Explorador de App Bundles* (`1.7.0 / 848`, 28/12/2026): **16 KB OK**, **SDK 36 OK**, pero **DEX sin comprimir = `12.4 MB` (> 10 MB)** con **0 % optimización/ofuscación** (`Baja`). Requiere reemplazar `-dontoptimize`/`-dontobfuscate` globales por reglas `-keep` finas de R8 (≥ 25 % optimización DEX) validadas en *Prueba interna* y auditar memoria P90 en Android vitals antes del 15/02/2027.
+- `REL-07` **Notificaciones Push de Actualización Segmentadas por Versión (`1.8.0+`):** `Pendiente` Suscribir la app automáticamente a un tema FCM por versión menor (ej. `version_1_7`) desuscribiendo la versión previa en `NotificationService` (sin instalar `firebase_analytics`), y añadir payload `open_update` en `MainScreen` para abrir Google Play directo solo cuando `UpdateService` detecte una actualización pendiente.
 - **Ejecución del Plan de Crecimiento (Primeros 100 Usuarios):** `Pendiente` Según `docs/DOC_BITACORA_MARKETING.md` y `.agents/skills/growth-first-100-users/SKILL.md`:
   - *Post de Victoria en Reddit:* Lanzamiento en `r/vzla` y `r/AskVenezuela` con el enlace oficial de Google Play.
   - *Outreach a Micro-Creadores:* Acercamiento directo a creadores de comparativas de supermercado y gestión del hogar.
@@ -60,7 +63,7 @@ Este documento centraliza las iniciativas y mejoras activas de **Rinde Más**, o
 - `UX-19` **(Idea en evaluación) Simplificación del Registro Manual:** `Pendiente` Evaluar agilización de gastos sueltos sin lista de ítems detallados, preservando el método de liquidación (`MetodoLiquidacion`) y chips frecuentes (`UX-15`).
 - `UX-23` **Vista Calendario en Historial de Gastos (`Calendario | Lista`):** `Pendiente` Selector superior en `ExpensesScreen` para alternar entre lista y calendario mensual con monto gastado por día, contador de `Días con gastos` y filtro de compras al tocar cualquier fecha.
 - `UX-24` **Captura Ultra-Rápida desde Fuera de la App (Foto, Voz y Compartir):**
-  - **Paso 1 (`Implementada 🔧`):** Recepción nativa de imágenes compartidas (`Share Intent`: capturas de Pago Móvil, WhatsApp, Binance o galería directo a `ScanQueueProvider`) y accesos directos de ícono (`App Shortcuts`: *Escanear factura* y *Dictar gasto*, anclables al escritorio en 1 toque), sin dependencias externas. Ver [`docs/DOC_CAPTURA_RAPIDA_UX24.md`](docs/DOC_CAPTURA_RAPIDA_UX24.md).
+  - **Paso 1 (`Pendiente de validación 🧪`):** *(CI verde `52438231213`: `build 851 · run #846`, `1.8.0+5`, SHA `3e4bafd`, 1.108/1.108 tests OK)* Recepción nativa de imágenes compartidas (`Share Intent`: capturas de Pago Móvil, WhatsApp, Binance o galería directo a `ScanQueueProvider`) y accesos directos de ícono (`App Shortcuts`: *Escanear factura* y *Dictar gasto*, anclables al escritorio en 1 toque), sin dependencias externas. Ver [`docs/DOC_CAPTURA_RAPIDA_UX24.md`](docs/DOC_CAPTURA_RAPIDA_UX24.md).
   - **Paso 2 (`Pendiente`):** Widget de pantalla de inicio (`Home Widget`) con botones directos `[📷 Foto]`, `[🎙️ Voz]` y tasa BCV del día, más botón opcional en Ajustes Rápidos (`Quick Settings Tile`).
 
 ### Bloque C: Percepción con IA
