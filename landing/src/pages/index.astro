@@ -11,19 +11,19 @@ const SHARE_WHATSAPP_HREF = `https://wa.me/?text=${encodeURIComponent(SHARE_APP_
 const faqs = [
     {
         q: '¿Rinde Más es gratis?',
-        a: 'Sí, la app es gratuita en Google Play Store y el Panel Web también es gratuito. Incluye registro manual, multimoneda con tasas BCV/USDT, presupuestos mensuales, listas de compras y escaneo de facturas con IA.',
+        a: 'Sí, es 100 % gratis y sin anuncios, tanto la app en Google Play como el Panel Web. Incluye dictado por voz, escaneo de facturas con IA, multimoneda BCV/USDT, gastos fijos, Radar de Precios, asistente financiero y lista de compras.',
     },
     {
         q: '¿Tengo que conectar mi banco o dar contraseñas?',
-        a: 'Nunca. Rinde Más funciona con cero accesos bancarios: no te pedimos claves, números de tarjeta, tokens ni acceso a SMS. Tú registras tus gastos tomando foto a la factura, dictando por voz o escribiéndolos.',
+        a: 'Nunca. Rinde Más funciona con cero accesos bancarios: no te pedimos claves, números de tarjeta, tokens ni acceso a SMS. Además, cuentas con Modo Privacidad para ocultar tus montos en público con un toque.',
     },
     {
         q: '¿Funciona sin conexión a internet?',
-        a: 'Sí. Tus registros se guardan primero en tu teléfono. Si no tienes señal en el supermercado o te quedas sin datos, puedes registrar gastos o guardar fotos de facturas y la app las procesa cuando vuelvas a conectarte.',
+        a: 'Sí. Tus registros se guardan primero en tu teléfono y la app es liviana (≈20 MB). Si no tienes señal en el supermercado, puedes registrar gastos o guardar fotos para procesarlas al reconectar, y también exportar o importar tu respaldo local en archivo .zip.',
     },
     {
         q: '¿Qué tasas de cambio usa la aplicación?',
-        a: 'Sincroniza en vivo las tasas oficiales de Dólar y Euro del Banco Central de Venezuela (BCV) y la referencia USDT P2P. Además, congela la tasa exacta de la fecha de cada compra para que tus reportes no cambien después.',
+        a: 'Actualiza a diario las tasas oficiales de Dólar y Euro del Banco Central de Venezuela (BCV) y la referencia USDT P2P, con notificación diaria de la tasa del día. Además, congela la tasa exacta de la fecha de cada compra para que tus reportes no cambien después.',
     },
     {
         q: '¿Puedo usarla en iPhone o en la computadora?',
@@ -43,7 +43,7 @@ const softwareJsonLd = {
     installUrl: PLAY_BASE,
     image: 'https://rindemas.cesarluis.com/og-image.jpg',
     description:
-        'App para controlar gastos personales en Venezuela en bolívares (Bs.), dólares (USD), euros y USDT a tasa oficial BCV. Escanea facturas con IA, dicta por voz y fija presupuestos mensuales sin conectar bancos.',
+        'App 100 % gratis y sin anuncios para controlar gastos personales en Venezuela en bolívares (Bs.), dólares (USD), euros y USDT a tasa oficial BCV y USDT P2P. Registra por voz, escanea facturas con IA, controla gastos fijos, compara precios y conversa con el asistente financiero sin conectar bancos.',
     offers: {
         '@type': 'Offer',
         price: '0',
@@ -76,7 +76,7 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>App para controlar gastos en Venezuela (Bs. y $ a tasa BCV) | Rinde Más</title>
-    <meta name="description" content="Tómale foto a tu factura y deja que la IA separe productos, IVA y convierta a tasa oficial BCV. Control de gastos en Venezuela en Bs., USD, EUR y USDT. Gratis y sin bancos.">
+    <meta name="description" content="Control de gastos en Venezuela en Bs., USD, EUR y USDT a tasa BCV. Registra por voz, escanea facturas con IA, controla gastos fijos y compara precios. Gratis y sin bancos.">
     <link rel="canonical" href="https://rindemas.cesarluis.com/" />
     <meta name="theme-color" content="#FACC15" />
     <meta name="robots" content="index, follow" />
@@ -148,15 +148,12 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 </span> en Bs. y $
             </h1>
             <p class="mx-auto mt-6 max-w-2xl text-lg sm:text-xl tracking-tight text-slate-700 leading-relaxed">
-                Tómale foto a tus facturas o dicta tus gastos. La IA separa productos, IVA y convierte todo a tasa oficial BCV.
+                Registra por voz, escanea facturas con IA y lleva tu presupuesto mensual en Bolívares y Dólares a tasa oficial BCV y USDT. Gratis, sin anuncios y sin conectar bancos.
             </p>
-            <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-lg mx-auto">
-                <a id="hero-play-cta" href={playUrl('hero')} target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#FACC15] hover:bg-[#EAB308] px-7 py-3.5 text-base font-bold text-slate-900 shadow-sm hover:shadow-md transition-all text-center">
+            <div class="mt-8 flex items-center justify-center max-w-lg mx-auto">
+                <a id="hero-play-cta" href={playUrl('hero')} target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#FACC15] hover:bg-[#EAB308] px-8 py-3.5 text-base font-bold text-slate-900 shadow-sm hover:shadow-md transition-all text-center">
                     <svg class="w-5 h-5 text-slate-900" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/></svg>
                     <span>Descargar en Google Play</span>
-                </a>
-                <a href="#features" class="w-full sm:w-auto rounded-full bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 px-6 py-3.5 text-base font-bold text-slate-800 shadow-xs hover:shadow-sm transition-all text-center">
-                    Ver funciones
                 </a>
             </div>
 
@@ -167,8 +164,17 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 </a>
             </div>
 
-            <p class="mt-4 text-xs text-slate-500 font-medium flex items-center justify-center gap-1.5">
-                <span>✓</span> Gratis en Google Play · Android 8.0 o superior
+            <p class="mt-4 text-xs text-slate-500 font-medium flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+                <span class="inline-flex items-center gap-1 text-slate-700 font-semibold">
+                    <svg class="w-3.5 h-3.5 text-[#EAB308]" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                    <span>5,0 en Google Play</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>100 % gratis y sin anuncios</span>
+                <span aria-hidden="true">·</span>
+                <span>≈20 MB</span>
             </p>
 
             <!-- Smartphone Mockup con Screenshot Real de Rinde Más -->
@@ -203,23 +209,23 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-16">
                 <h2 class="text-3xl font-bold text-slate-900 sm:text-4xl">Hecha para la realidad económica de Venezuela</h2>
-                <p class="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">Sin hojas de cálculo complicadas ni anotar todo a mano. Registra en segundos y sabe exactamente a dónde va tu plata.</p>
+                <p class="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">Sin hojas de cálculo complicadas ni calculadoras. Registra en segundos y sabe exactamente a dónde va tu plata.</p>
             </div>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 <!-- Feature 1 -->
                 <div class="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-100 hover:shadow-lg transition-shadow flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">📸</div>
-                        <h3 class="text-lg font-bold text-slate-900 mb-2">Registra con foto o dictado por voz</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Fotografía tu factura física o dicta lo que compraste. La inteligencia artificial desglosa automáticamente cada producto, el precio unitario y separa el IVA (exento y gravado).</p>
+                        <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">🎙️</div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">Registra sin pereza: voz, foto o manual</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Dicta gastos en la calle o Pago Móvil como si mandaras una nota de voz: la app separa montos, monedas y categorías sola. También puedes fotografiar facturas para extraer productos e IVA con IA, o duplicar compras frecuentes en un toque.</p>
                     </div>
                 </div>
                 <!-- Feature 2 -->
                 <div class="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-100 hover:shadow-lg transition-shadow flex flex-col justify-between">
                     <div>
                         <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-xl font-bold text-slate-900 mb-6 border border-slate-100">💱</div>
-                        <h3 class="text-lg font-bold text-slate-900 mb-2">Multimoneda real: Bs., USD, Euro y USDT</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Registra en la moneda que pagaste. La app sincroniza en vivo las tasas oficiales del BCV (Dólar y Euro) y el promedio de mercado USDT, congelando la tasa exacta de la fecha de compra.</p>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">Multimoneda real: Bs., USD, EUR y USDT</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Registra en Bolívares (VES), Dólares (USD), Euros (EUR) o USDT. Sincroniza a diario las tasas oficiales del BCV y la referencia USDT P2P, congela la tasa de la fecha de compra y te envía una notificación diaria con la tasa del día.</p>
                         <a href="/calculadora-dolar-bcv" class="inline-flex items-center gap-1 mt-3 text-xs font-bold text-slate-800 hover:text-slate-950 underline underline-offset-4">
                             Probar calculadora BCV →
                         </a>
@@ -228,17 +234,33 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 <!-- Feature 3 -->
                 <div class="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-100 hover:shadow-lg transition-shadow flex flex-col justify-between">
                     <div>
-                        <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">🎯</div>
-                        <h3 class="text-lg font-bold text-slate-900 mb-2">Meta de ahorro y semáforo de gasto</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Define cuánto quieres ahorrar o invertir este mes. La app calcula tu límite de gasto por día y te alerta con un semáforo inteligente si tu meta está a salvo, en riesgo o comprometida.</p>
+                        <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">📅</div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">Gastos fijos, presupuesto y meta de ahorro</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Controla tus compromisos fijos del mes (alquiler, internet, condominio, servicios) para saber cuánto dinero ya está apartado. Fija un presupuesto con meta de ahorro, sigue tu semáforo de margen diario y mantén el hábito con tu racha semanal.</p>
                     </div>
                 </div>
                 <!-- Feature 4 -->
                 <div class="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-100 hover:shadow-lg transition-shadow flex flex-col justify-between">
                     <div>
+                        <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">🔍</div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">Radar y comparador de precios</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Las facturas de papel térmico se borran y los precios cambian cada semana. Busca cualquier producto o consulta el Radar de Precios para saber dónde te salió más barato y cuánto pagaste hace meses.</p>
+                    </div>
+                </div>
+                <!-- Feature 5 -->
+                <div class="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-100 hover:shadow-lg transition-shadow flex flex-col justify-between">
+                    <div>
                         <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">🤖</div>
-                        <h3 class="text-lg font-bold text-slate-900 mb-2">Asistente financiero y lista inteligente</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed">Pregúntale al chat en qué se te fue el sueldo y recibe análisis claros al momento. Además, arma tu lista de compras y mira cómo se tachan los productos solos al escanear tu factura.</p>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">Asistente financiero con IA</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Pregúntale por chat en qué se te fue la quincena, cuánto gastaste en un comercio o cómo ajustar tu mes. Recibe consejos claros basados en tus gastos reales, sin hojas de cálculo.</p>
+                    </div>
+                </div>
+                <!-- Feature 6 -->
+                <div class="bg-[#F8FAFC] p-7 rounded-2xl border border-slate-100 hover:shadow-lg transition-shadow flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-2xl mb-6">🛒</div>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2">Lista de compras inteligente</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">Arma tu lista con autocompletado de tus productos frecuentes y precio de referencia antes de ir al mercado. Al registrar tu factura, la app detecta los artículos comprados y los tacha automáticamente.</p>
                     </div>
                 </div>
             </div>
@@ -252,43 +274,54 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-200/80 text-slate-800 border border-slate-300 mb-3">
                     🛡️ Tu tranquilidad primero
                 </span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Tus finanzas son tuyas: sin bancos, sin contraseñas y 100% seguro</h2>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">Privacidad total: cero bancos, offline y respaldo bajo tu control</h2>
                 <p class="mt-3 text-base sm:text-lg text-slate-600">
-                    Diseñada para darte orden financiero real sin pedirte datos sensibles ni comprometer tu seguridad.
+                    Diseñada para darte orden financiero real sin pedirte datos sensibles ni depender de internet.
                 </p>
             </div>
 
-            <div class="grid md:grid-cols-3 gap-8">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <!-- Pillar 1 -->
-                <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-6 shadow-xs">
+                <div class="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-5 shadow-xs">
                         🏦
                     </div>
                     <h3 class="text-lg font-bold text-slate-900 mb-2">Cero accesos bancarios</h3>
                     <p class="text-sm text-slate-600 leading-relaxed">
-                        Nunca te pediremos contraseñas de bancos, números de tarjeta ni accesos financieros. Tú registras tus compras a tu propio ritmo sin exponer tus cuentas.
+                        Nunca te pedimos claves bancarias, tarjetas ni acceso a tus cuentas. Registras tus compras a tu ritmo sin exponer tu información financiera.
                     </p>
                 </div>
 
                 <!-- Pillar 2 -->
-                <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-6 shadow-xs">
+                <div class="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-5 shadow-xs">
                         ⚡
                     </div>
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Funciona sin conexión a internet</h3>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">100 % offline y liviana (≈20 MB)</h3>
                     <p class="text-sm text-slate-600 leading-relaxed">
-                        ¿Sin señal en el supermercado o sin datos en la calle? Registra tus compras o toma fotos sin problemas; la app guarda todo en tu teléfono y procesa los datos en cuanto te conectes.
+                        Tus datos se guardan primero en tu teléfono. Si estás sin señal en el supermercado, registra gastos o guarda fotos para procesarlas al reconectar.
                     </p>
                 </div>
 
                 <!-- Pillar 3 -->
-                <div class="bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-6 shadow-xs">
+                <div class="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-5 shadow-xs">
+                        👁️
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Modo Privacidad</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Oculta todos tus montos con un solo toque si abres la app o el Panel Web en la calle, la oficina o frente a otras personas.
+                    </p>
+                </div>
+
+                <!-- Pillar 4 -->
+                <div class="bg-white p-7 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl mb-5 shadow-xs">
                         🔒
                     </div>
-                    <h3 class="text-lg font-bold text-slate-900 mb-2">Sincronización segura en la nube</h3>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Respaldo en la nube o archivo ZIP</h3>
                     <p class="text-sm text-slate-600 leading-relaxed">
-                        Tus registros se guardan siempre en tu propio teléfono y tienes la opción de respaldar de forma segura en la nube para sincronizar entre dispositivos.
+                        Activa el respaldo opcional vinculado a tu cuenta de Google para sincronizar entre dispositivos, o exporta e importa una copia local en archivo .zip cuando quieras.
                     </p>
                 </div>
             </div>
@@ -308,7 +341,7 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                         Administra tus finanzas desde tu computadora o iPhone
                     </h2>
                     <p class="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-                        No necesitas tener el teléfono en la mano para revisar tus números. Accede a tu presupuesto y facturas en pantalla grande con tu misma cuenta de Google.
+                        Consulta tus gráficos, exporta tus gastos y gestiona tu presupuesto en pantalla grande con tu misma cuenta de Google.
                     </p>
 
                     <div class="mt-6 space-y-4">
@@ -317,8 +350,8 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                                 📊
                             </div>
                             <div>
-                                <h3 class="font-bold text-sm text-slate-900">Desglose de presupuestos</h3>
-                                <p class="text-xs sm:text-sm text-slate-600">Revisa cuánto has consumido por categoría con barras de progreso y alertas de exceso.</p>
+                                <h3 class="font-bold text-sm text-slate-900">Presupuesto, gastos fijos y gráficos</h3>
+                                <p class="text-xs sm:text-sm text-slate-600">Revisa tu evolución diaria, gastos comprometidos y categorías en una sola vista.</p>
                             </div>
                         </div>
 
@@ -327,8 +360,8 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                                 ⌨️
                             </div>
                             <div>
-                                <h3 class="font-bold text-sm text-slate-900">Registro rápido con teclado</h3>
-                                <p class="text-xs sm:text-sm text-slate-600">Agrega compras y detalla productos directamente desde tu teclado en segundos.</p>
+                                <h3 class="font-bold text-sm text-slate-900">Registro rápido y Asistente IA</h3>
+                                <p class="text-xs sm:text-sm text-slate-600">Agrega compras con teclado, duplica facturas y consulta el chat financiero desde el navegador.</p>
                             </div>
                         </div>
 
@@ -337,8 +370,8 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                                 🔄
                             </div>
                             <div>
-                                <h3 class="font-bold text-sm text-slate-900">Sincronización instantánea</h3>
-                                <p class="text-xs sm:text-sm text-slate-600">Tus datos en la web y en la app se mantienen sincronizados al instante en la nube (al iniciar sesión con tu misma cuenta).</p>
+                                <h3 class="font-bold text-sm text-slate-900">Sincronización y exportación</h3>
+                                <p class="text-xs sm:text-sm text-slate-600">Mantén tus datos al día entre Android y web, y exporta tus reportes cuando los necesites.</p>
                             </div>
                         </div>
                     </div>
@@ -446,9 +479,9 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 </p>
             </div>
 
-            <div class="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+            <div class="flex flex-wrap justify-center gap-6 max-w-5xl mx-auto">
                 {reviews.map((review) => (
-                    <article class="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-left">
+                    <article class="w-full md:w-[calc(50%-0.75rem)] bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-left">
                         <div>
                             <div class="flex items-center gap-1 mb-4" aria-label={`${review.rating} de 5 estrellas`}>
                                 {Array.from({ length: review.rating }).map(() => (
@@ -504,9 +537,9 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
             <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-[#FACC15]/20 text-[#FACC15] border border-[#FACC15]/40 mb-4">
                 ✓ Ya disponible en Google Play
             </span>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4 tracking-tight">Descarga Rinde Más hoy mismo</h2>
+            <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4 tracking-tight">Descarga Rinde Más gratis hoy mismo</h2>
             <p class="text-base sm:text-lg text-slate-300 mb-12 max-w-2xl mx-auto leading-relaxed">
-                Disponible gratis en Google Play Store. Instálala directo en tu Android o escanea el código QR desde tu computadora.
+                Haz que tu dinero rinda más cada quincena. Instálala directo en tu Android o escanea el código QR desde tu computadora.
             </p>
 
             <div class="bg-slate-800/90 rounded-3xl p-6 sm:p-9 border border-[#FACC15]/40 hover:border-[#FACC15]/70 transition-colors shadow-xl max-w-3xl mx-auto">
@@ -534,7 +567,7 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                                 <svg class="w-4 h-4 text-slate-900" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/></svg>
                                 <span>Descargar en Google Play</span>
                             </a>
-                            <p class="mt-3 text-[11px] text-slate-400 text-center">Android 8.0 o superior · 100% Gratuita</p>
+                            <p class="mt-3 text-[11px] text-slate-400 text-center">Android 8.0 o superior · 100 % gratis y sin anuncios</p>
                         </div>
                     </div>
 

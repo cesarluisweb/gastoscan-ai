@@ -1,5 +1,12 @@
 export const reviews = [
     {
+        author: 'Romero',
+        initials: 'R',
+        source: 'Google Play',
+        rating: 5,
+        text: 'Es una aplicación que recién la descargué, la estoy revisando y se ve muy completa y adaptada a la realidad de Venezuela... por ahora todo muy bien... esperemos fluya bien al pasar el tiempo... Felicidades a este talento venezolano....!',
+    },
+    {
         author: 'Andrés González',
         initials: 'AG',
         source: 'Usuario verificado',
@@ -19,12 +26,5 @@ export const reviews = [
         source: 'Google Play',
         rating: 5,
         text: 'Es fácil de entender, no hay que estar buscando qué hacer ni es complicado. Con la IA es fácil hablar y con explicarle algo pequeño te ayuda a resolver. Además te cuida para que no te pases del límite mensual que acuerdes.',
-    },
-    {
-        author: 'Liliana Pinto',
-        initials: 'LP',
-        source: 'Google Play',
-        rating: 5,
-        text: 'Buenísima esta app. Es justo lo que los venezolanos necesitamos.',
     },
 ];
