@@ -430,40 +430,46 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    if (obsId != null && obsId > 0)
-                      TextButton(
-                        key: const Key('price_radar_delete_obs_btn'),
-                        onPressed: () async {
-                          Navigator.pop(sheetCtx);
-                          await _deleteObservation(obsId);
-                        },
-                        child: const Text(
-                          'Eliminar del Radar',
-                          style: TextStyle(
-                            color: AppColors.error,
-                            fontWeight: FontWeight.bold,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (obsId != null && obsId > 0)
+                        TextButton(
+                          key: const Key('price_radar_delete_obs_btn'),
+                          onPressed: () async {
+                            Navigator.pop(sheetCtx);
+                            await _deleteObservation(obsId);
+                          },
+                          child: const Text(
+                            'Eliminar del Radar',
+                            style: TextStyle(
+                              color: AppColors.error,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
-                    const Spacer(),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(sheetCtx),
+                        child: const Text(
+                          'Cerrar',
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
-                      onPressed: () => Navigator.pop(sheetCtx),
-                      child: const Text(
-                        'Cerrar',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -1828,41 +1834,38 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: hasRecentBest
+                          ? AppColors.primaryLight
+                          : AppColors.cardLighter,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      hasRecentBest
+                          ? '★ Mejor precio registrado'
+                          : 'Última referencia',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
                         color: hasRecentBest
-                            ? AppColors.primaryLight
-                            : AppColors.cardLighter,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        hasRecentBest
-                            ? '★ Mejor precio registrado'
-                            : 'Última referencia',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: hasRecentBest
-                              ? AppColors.textPrimary
-                              : AppColors.markerNeutral,
-                        ),
+                            ? AppColors.textPrimary
+                            : AppColors.markerNeutral,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  if (bestGlobal.isPriceList) ...[
-                    _buildListSourceBadge(),
-                    const SizedBox(width: 6),
-                  ],
+                  if (bestGlobal.isPriceList) _buildListSourceBadge(),
                   Text(
                     _formatAge(bestGlobal.ageDays),
                     style: const TextStyle(

@@ -127,13 +127,6 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
 
   Future<void> _editItem(int index) async {
     final current = _items[index];
-    final nameCtrl = TextEditingController(text: current.descripcion);
-    final priceCtrl = TextEditingController(
-      text: current.precio.toStringAsFixed(2),
-    );
-    final unitCtrl = TextEditingController(text: current.unidad ?? '');
-    String moneda = current.moneda;
-
     final updated = await showModalBottomSheet<PriceListDraftItem>(
       context: context,
       isScrollControlled: true,
@@ -141,262 +134,14 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (sheetCtx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-            return SafeArea(
-              top: false,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Editar artículo',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 20,
-                            color: AppColors.textSecondary,
-                          ),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Producto',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      key: const Key('price_list_edit_name_field'),
-                      controller: nameCtrl,
-                      cursorColor: AppColors.textPrimary,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: _inputDecoration('Ej. Pollo entero'),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Precio',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              TextField(
-                                key: const Key('price_list_edit_price_field'),
-                                controller: priceCtrl,
-                                cursorColor: AppColors.textPrimary,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                                decoration: _inputDecoration('0.00'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Moneda',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  color: AppColors.cardLighter,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _currencyChoiceChip(
-                                        label: 'USD',
-                                        selected: moneda == 'USD',
-                                        onTap: () =>
-                                            setModalState(() => moneda = 'USD'),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: _currencyChoiceChip(
-                                        label: 'Bs.',
-                                        selected: moneda == 'VES',
-                                        onTap: () =>
-                                            setModalState(() => moneda = 'VES'),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Medida o unidad (opcional)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      key: const Key('price_list_edit_unit_field'),
-                      controller: unitCtrl,
-                      cursorColor: AppColors.textPrimary,
-                      decoration:
-                          _inputDecoration('Ej. 1 kg, 500 g, 1 L, 1 ud'),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text(
-                            'Cancelar',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          key: const Key('price_list_edit_apply_btn'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.black,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            final nextName = nameCtrl.text.trim();
-                            final nextPrice = double.tryParse(
-                              priceCtrl.text.trim().replaceAll(',', '.'),
-                            );
-                            if (nextName.isEmpty ||
-                                nextPrice == null ||
-                                nextPrice <= 0) {
-                              return;
-                            }
-                            final nextUnit = unitCtrl.text.trim();
-                            Navigator.pop(
-                              ctx,
-                              current.copyWith(
-                                descripcion: nextName,
-                                precio: nextPrice,
-                                moneda: moneda,
-                                unidad: nextUnit.isEmpty ? null : nextUnit,
-                                clearUnidad: nextUnit.isEmpty,
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            'Aplicar',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _EditPriceListItemSheet(item: current),
     );
-
-    nameCtrl.dispose();
-    priceCtrl.dispose();
-    unitCtrl.dispose();
 
     if (updated != null && mounted) {
       setState(() {
         _items[index] = updated;
       });
     }
-  }
-
-  Widget _currencyChoiceChip({
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: selected ? AppColors.primary : Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.bold,
-                color: selected ? Colors.black : AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   InputDecoration _inputDecoration(String hint) {
@@ -952,6 +697,304 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
               color: selected ? Colors.black : AppColors.textSecondary,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EditPriceListItemSheet extends StatefulWidget {
+  final PriceListDraftItem item;
+
+  const _EditPriceListItemSheet({required this.item});
+
+  @override
+  State<_EditPriceListItemSheet> createState() =>
+      _EditPriceListItemSheetState();
+}
+
+class _EditPriceListItemSheetState extends State<_EditPriceListItemSheet> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _priceCtrl;
+  late final TextEditingController _unitCtrl;
+  late String _moneda;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.item.descripcion);
+    _priceCtrl = TextEditingController(
+      text: widget.item.precio.toStringAsFixed(2),
+    );
+    _unitCtrl = TextEditingController(text: widget.item.unidad ?? '');
+    _moneda = widget.item.moneda;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _priceCtrl.dispose();
+    _unitCtrl.dispose();
+    super.dispose();
+  }
+
+  InputDecoration _inputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
+      filled: true,
+      fillColor: AppColors.background,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.primaryDark, width: 1.5),
+      ),
+    );
+  }
+
+  Widget _currencyChoiceChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: selected ? AppColors.primary : Colors.transparent,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+                color: selected ? Colors.black : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Editar artículo',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: AppColors.textSecondary,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Producto',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              key: const Key('price_list_edit_name_field'),
+              controller: _nameCtrl,
+              cursorColor: AppColors.textPrimary,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: _inputDecoration('Ej. Pollo entero'),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Precio',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextField(
+                        key: const Key('price_list_edit_price_field'),
+                        controller: _priceCtrl,
+                        cursorColor: AppColors.textPrimary,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: _inputDecoration('0.00'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Moneda',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardLighter,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _currencyChoiceChip(
+                                label: 'USD',
+                                selected: _moneda == 'USD',
+                                onTap: () => setState(() => _moneda = 'USD'),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _currencyChoiceChip(
+                                label: 'Bs.',
+                                selected: _moneda == 'VES',
+                                onTap: () => setState(() => _moneda = 'VES'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Medida o unidad (opcional)',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              key: const Key('price_list_edit_unit_field'),
+              controller: _unitCtrl,
+              cursorColor: AppColors.textPrimary,
+              decoration: _inputDecoration('Ej. 1 kg, 500 g, 1 L, 1 ud'),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text(
+                    'Cancelar',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  key: const Key('price_list_edit_apply_btn'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.black,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    final nextName = _nameCtrl.text.trim();
+                    final nextPrice = double.tryParse(
+                      _priceCtrl.text.trim().replaceAll(',', '.'),
+                    );
+                    if (nextName.isEmpty ||
+                        nextPrice == null ||
+                        nextPrice <= 0) {
+                      return;
+                    }
+                    final nextUnit = _unitCtrl.text.trim();
+                    Navigator.pop(
+                      context,
+                      widget.item.copyWith(
+                        descripcion: nextName,
+                        precio: nextPrice,
+                        moneda: _moneda,
+                        unidad: nextUnit.isEmpty ? null : nextUnit,
+                        clearUnidad: nextUnit.isEmpty,
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Aplicar',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

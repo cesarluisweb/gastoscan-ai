@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8626 |
 | `providers/` | 7 | 3419 |
 | `services/` | 29 | 13059 |
-| `ui/` | 45 | 38695 |
+| `ui/` | 45 | 38741 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **134** | **73220** |
+| **Total** | **134** | **73266** |
 
 ## core/
 
@@ -143,10 +143,10 @@
 | `lib/ui/screens/expense_history_screen.dart` | 1270 | `ExpenseHistoryScreen`, `ExpenseHistoryScreenState` | `dashboard_search_test.dart`, `expense_history_screen_test.dart`, `lote_4_ui_resilience_and_performance_test.dart`, +1 |
 | `lib/ui/screens/main_screen.dart` | 1282 | `MainScreen` | `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, `main_screen_quick_capture_test.dart`, +3 |
 | `lib/ui/screens/more_screen.dart` | 2395 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
-| `lib/ui/screens/price_radar_screen.dart` | 2497 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceListScannerCallback`, `RadarObservationDeleter`, +2 | `price_radar_price_list_flow_test.dart`, `price_radar_screen_test.dart`, `shopping_list_screen_test.dart` |
+| `lib/ui/screens/price_radar_screen.dart` | 2500 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceListScannerCallback`, `RadarObservationDeleter`, +2 | `price_radar_price_list_flow_test.dart`, `price_radar_screen_test.dart`, `shopping_list_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5439 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
-| `lib/ui/screens/review_price_list_screen.dart` | 960 | `RadarObservationsBatchSaver`, `FrequentCommercesLoader`, `ReviewPriceListScreen` | `review_price_list_screen_test.dart` |
+| `lib/ui/screens/review_price_list_screen.dart` | 1003 | `RadarObservationsBatchSaver`, `FrequentCommercesLoader`, `ReviewPriceListScreen` | `review_price_list_screen_test.dart` |
 | `lib/ui/screens/scan_screen.dart` | 294 | `ScanScreen` | `scan_screen_test.dart` |
 | `lib/ui/screens/shopping_list_screen.dart` | 660 | `ShoppingListScreen` | `shopping_list_screen_test.dart`, `radar_integrations_test.dart` |
 | `lib/ui/widgets/ai_insight_card.dart` | 356 | `AiInsightCard` | `ai_insight_card_test.dart`, `dashboard_day_zero_ux_test.dart`, `privacy_mode_ux22_test.dart` |
