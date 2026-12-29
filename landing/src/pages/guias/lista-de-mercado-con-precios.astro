@@ -1,0 +1,95 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Cómo sé si un producto subió de precio o solo cambió el dólar?',
+        a: 'Guarda el precio de cada compra en dólares a la tasa BCV de ese día. Si hace un mes pagaste $2,10 y hoy cuesta $2,50 a tasa BCV, el producto subió en dólares, no solo en bolívares.',
+    },
+    {
+        q: '¿Conviene comprar todo en un solo supermercado?',
+        a: 'No siempre. Un comercio suele ser más barato en víveres secos y otro en proteínas o higiene. Anotar tus 15 productos frecuentes te muestra en cuál conviene cada grupo.',
+    },
+    {
+        q: '¿Por qué es importante comparar por kilo o litro y no por empaque?',
+        a: 'Porque muchas marcas reducen el peso del empaque (por ejemplo, de 1 kg a 800 g) manteniendo el mismo precio. Dividir el precio entre el peso real evita caer en ofertas falsas.',
+    },
+    {
+        q: '¿Rinde Más guarda los precios de mis compras anteriores?',
+        a: 'Sí. Con cada factura que escaneas, Rinde Más arma tu Radar de precios y te muestra cuánto pagaste antes y en qué comercio salió más barato.',
+    },
+];
+---
+<GuiaLayout
+    slug="lista-de-mercado-con-precios"
+    metaTitle="Lista del mercado con precios: cómo hacerla y ahorrar en Venezuela | Rinde Más"
+    metaDescription="Aprende a armar tu lista del mercado con precios de referencia, comparar entre supermercados por kilo o litro y detectar aumentos reales."
+    faqs={faqs}
+>
+    <p>
+        Ir al supermercado sin lista cuesta dinero. Terminas comprando cosas repetidas, olvidando lo básico y pagando de más por productos que en otro comercio estaban más baratos.
+    </p>
+    <p>
+        Una <strong>lista del mercado con precios de referencia</strong> te toma cinco minutos antes de salir y te ayuda a cuidar el presupuesto sin complicarte.
+    </p>
+
+    <h2>Por qué una lista con precios cambia tus compras</h2>
+    <p>
+        Cuando solo anotas "arroz, aceite, jabón", llegas al pasillo sin saber si el precio de hoy es bueno o caro. Cuando anotas también <strong>cuánto pagaste la última vez</strong> (en dólares a tasa BCV), detectas al instante si conviene llevarlo hoy o comprarlo en otro sitio.
+    </p>
+
+    <h2>Paso 1: Divide tu lista en 4 bloques</h2>
+    <p>Agrupar por pasillo evita vueltas innecesarias y compras por impulso:</p>
+    <ol>
+        <li><strong>Despensa y básicos:</strong> harina, arroz, pasta, granos, aceite, café, azúcar.</li>
+        <li><strong>Proteínas y lácteos:</strong> pollo, carne, huevos, queso, leche.</li>
+        <li><strong>Frutas y verduras:</strong> lo de temporada suele rendir más.</li>
+        <li><strong>Higiene y limpieza:</strong> jabón, detergente, papel, crema dental.</li>
+    </ol>
+
+    <h2>Paso 2: Anota el precio de referencia de tus 15 productos clave</h2>
+    <p>
+        No necesitas memorizar 100 precios. En casi todos los hogares, 15 productos representan más de la mitad del gasto del mercado. Lleva el registro de esos 15 con fecha, comercio y precio en dólares BCV.
+    </p>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Producto</th><th>Último precio</th><th>Comercio</th><th>Nota</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Harina de maíz (1 kg)</td><td>$1,25</td><td>Supermercado A</td><td>Exento de IVA</td></tr>
+                <tr><td>Aceite vegetal (1 L)</td><td>$2,60</td><td>Supermercado B</td><td>Confirmar 1 L completo</td></tr>
+                <tr><td>Detergente (1 kg)</td><td>$3,10</td><td>Bodegón C</td><td>Incluye IVA 16 %</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="nota">
+        Los precios de la tabla son solo un ejemplo de cómo llevar tu referencia personal.
+    </p>
+
+    <h2>Paso 3: Compara por unidad real (kg, litro o unidad)</h2>
+    <p>
+        Dos empaques parecidos rara vez traen la misma cantidad. Un producto de 800 g a $2,20 parece más barato que uno de 1 kg a $2,50, pero por kilo sale a $2,75. Divide siempre el precio (con IVA si aplica) entre el peso o volumen real.
+    </p>
+    <p>
+        Si tienes dudas sobre qué productos llevan impuesto en caja, revisa nuestra guía para <a href="/guias/calcular-iva-factura-venezuela">calcular el IVA de una factura</a>.
+    </p>
+
+    <h2>Paso 4: No confíes en el papel térmico</h2>
+    <p>
+        Las facturas del supermercado se borran en pocas semanas. Si guardas tus compras en una app o en un registro digital apenas llegas a casa, tu historial queda intacto para comparar mes a mes.
+    </p>
+
+    <h2>Lista inteligente y Radar de precios en Rinde Más</h2>
+    <p>
+        En Rinde Más tu lista de compras aprende de tus facturas anteriores:
+    </p>
+    <ul>
+        <li><strong>Autocompletado con precio de referencia:</strong> al escribir dos letras, te sugiere productos que ya compraste y te muestra el último precio pagado.</li>
+        <li><strong>Tachado automático:</strong> cuando escaneas la factura del mercado, los artículos se tachan solos de tu lista.</li>
+        <li><strong>Radar de precios:</strong> compara cuánto costó cada producto en distintos comercios y te avisa dónde salió más económico.</li>
+    </ul>
+    <p>
+        Combina tu lista con un <a href="/guias/presupuesto-familiar-venezuela">presupuesto familiar por quincena</a> para saber antes de entrar a caja cuánto puedes gastar hoy.
+    </p>
+</GuiaLayout>

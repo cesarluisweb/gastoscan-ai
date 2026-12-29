@@ -1,0 +1,92 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Por qué siento que la quincena no me alcanza si no hice compras grandes?',
+        a: 'Por la suma de gastos pequeños diarios (Pago Móvil, café, pasaje, farmacia, recargas). Cada uno parece mínimo, pero 3 o 4 al día pueden comerse entre el 25 % y el 40 % de la quincena.',
+    },
+    {
+        q: '¿Debo anotar hasta un café o un pasaje?',
+        a: 'Sí, al menos durante 7 días. Justo esos pagos pequeños son los que casi nadie recuerda al final de la semana y donde se esconden las mayores fugas.',
+    },
+    {
+        q: '¿Cuánto tiempo toma registrar gastos si uso dictado por voz?',
+        a: 'Unos 5 segundos. En Rinde Más solo dices "gasté 350 bolívares en panadería" y la app llena el monto, la moneda y la categoría automáticamente.',
+    },
+    {
+        q: '¿Necesito conectar mi cuenta bancaria para saber en qué gasto?',
+        a: 'No. Conectar cuentas bancarias no es necesario ni recomendable. Registrar con voz o foto de factura te da más detalle (incluso por producto) sin compartir claves.',
+    },
+];
+---
+<GuiaLayout
+    slug="en-que-se-me-va-la-quincena"
+    metaTitle="¿En qué se me va la quincena? Descúbrelo en 7 días | Rinde Más"
+    metaDescription="El Pago Móvil hace invisibles los gastos pequeños. Sigue este reto práctico de 7 días para ver exactamente a dónde va tu dinero y recuperar el control."
+    faqs={faqs}
+>
+    <p>
+        Cobras la quincena, pagas dos o tres cosas importantes y a los cinco días miras el saldo del banco y te preguntas: <strong>¿qué pasó con el resto?</strong>
+    </p>
+    <p>
+        No es falta de memoria. Es un efecto real de cómo pagamos hoy en Venezuela. Aquí tienes un reto simple de 7 días para ver con claridad a dónde va tu dinero.
+    </p>
+
+    <h2>La ceguera del Pago Móvil</h2>
+    <p>
+        Cuando pagabas en efectivo, veías la cartera vaciarse. Con el Pago Móvil y el punto de venta el dinero sale en segundos y sin dolor: Bs. 250 en la panadería, Bs. 400 en la farmacia, Bs. 180 en un pasaje, Bs. 600 en una recarga.
+    </p>
+    <p>
+        Al revisar el banco ves diez transferencias a números de teléfono o comercios con nombres raros. Ninguna dice qué compraste. Ese ruido te impide ver dónde se fue la quincena.
+    </p>
+
+    <h2>El reto de los 7 días (sin culpas ni recortes)</h2>
+    <p>
+        Durante una semana no intentes cambiar tus hábitos ni restringirte. Solo haz una cosa: <strong>registra todo lo que salga</strong>.
+    </p>
+    <ol>
+        <li><strong>Anota al instante:</strong> apenas pagues, registra el monto, la moneda y qué fue. Si lo dejas para la noche, olvidarás la mitad.</li>
+        <li><strong>Incluye los pagos pequeños:</strong> un agua, un pasaje o una propina también cuentan.</li>
+        <li><strong>Guarda la tasa del día:</strong> así al final de la semana puedes ver el total en dólares reales.</li>
+    </ol>
+
+    <h2>Día 7: agrupa tus gastos en 3 bloques</h2>
+    <p>Al terminar la semana, separa todo lo registrado en tres montones:</p>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Bloque</th><th>Qué incluye</th><th>Qué revisar</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>1. Fijos</strong></td><td>Alquiler, servicios, internet, transporte fijo</td><td>¿Cuánto % de tu quincena absorben?</td></tr>
+                <tr><td><strong>2. Necesarios</strong></td><td>Mercado, farmacia, higiene</td><td>¿Hubo compras repetidas o sin lista?</td></tr>
+                <tr><td><strong>3. Hormiga e impulso</strong></td><td>Cafés, snacks, delivery, compras sueltas</td><td>Suma todo en dólares: suele sorprender.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="nota">
+        No hace falta eliminar todo el bloque 3. Basta con elegir <strong>una o dos fugas</strong> que no te aporten valor y ponerles un tope semanal.
+    </p>
+
+    <h2>Las 4 fugas más comunes en una quincena</h2>
+    <ul>
+        <li><strong>Compras pequeñas de mercado todos los días:</strong> ir 5 veces al abasto suele salir más caro que una compra planificada con <a href="/guias/lista-de-mercado-con-precios">lista del mercado</a>.</li>
+        <li><strong>Comida fuera y delivery por cansancio:</strong> dos o tres pedidos a la semana equivalen al mercado de varios días.</li>
+        <li><strong>Comisiones y redondeos al pagar en efectivo o divisas:</strong> pequeños vueltos perdidos que suman al final del mes.</li>
+        <li><strong>Suscripciones o servicios que ya no usas:</strong> cargos mensuales que pasan desapercibidos.</li>
+    </ul>
+
+    <h2>Descúbrelo sin esfuerzo con Rinde Más</h2>
+    <p>
+        El motivo por el que casi nadie completa un registro de 7 días es la pereza de escribir. En Rinde Más lo resuelves en segundos:
+    </p>
+    <ul>
+        <li><strong>Dictado por voz:</strong> di "gasté 420 bolívares en la panadería" y queda registrado al momento.</li>
+        <li><strong>Escaneo de facturas:</strong> tómale foto al ticket y la IA carga los artículos por ti.</li>
+        <li><strong>Asistente financiero con IA:</strong> al final de la semana pregúntale directamente <em>"¿en qué se me fue la quincena?"</em> y te responde con tus números reales.</li>
+    </ul>
+    <p>
+        Cuando termines los 7 días, da el siguiente paso y arma tu <a href="/guias/presupuesto-familiar-venezuela">presupuesto familiar en Venezuela</a>.
+    </p>
+</GuiaLayout>

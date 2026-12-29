@@ -1,0 +1,171 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Cómo hago un presupuesto si cobro por quincena?',
+        a: 'Haz un presupuesto por cada quincena. Asigna a cada una los gastos fijos que vencen en esas fechas y reparte el resto entre los días hasta el próximo cobro.',
+    },
+    {
+        q: '¿Cuánto debería ahorrar cada mes?',
+        a: 'No hay un número único. Empieza con una meta pequeña y fija, por ejemplo 5 % o 10 % de tu ingreso, y apártala apenas cobres. Lo importante es la constancia.',
+    },
+    {
+        q: '¿Hago el presupuesto en bolívares o en dólares?',
+        a: 'Si tu ingreso está en dólares o indexado al dólar, planifica en dólares y convierte cada gasto con la tasa BCV del día. Así los aumentos de precios en bolívares no desordenan tu plan.',
+    },
+    {
+        q: '¿Qué es el margen por día?',
+        a: 'Es lo que puedes gastar cada día sin salirte del presupuesto: el dinero disponible después de gastos fijos y ahorro, dividido entre los días que faltan para tu próximo cobro.',
+    },
+];
+---
+<GuiaLayout
+    slug="presupuesto-familiar-venezuela"
+    metaTitle="Cómo hacer un presupuesto familiar en Venezuela (con calculadora) | Rinde Más"
+    metaDescription="Guía paso a paso para hacer un presupuesto familiar en Venezuela por quincena, en bolívares y dólares. Incluye calculadora gratis de cuánto puedes gastar por día."
+    faqs={faqs}
+>
+    <p>
+        Hacer un presupuesto en Venezuela tiene sus propias reglas. Los precios cambian, el ingreso llega en dos monedas y muchas familias cobran por quincena. Un presupuesto rígido de hoja de cálculo se rompe en la primera semana.
+    </p>
+    <p>
+        Esta guía te propone un presupuesto <strong>simple, por quincena y en dólares de referencia</strong>, con una sola cifra para el día a día: cuánto puedes gastar hoy.
+    </p>
+
+    <h2>Paso 1: Anota tu ingreso real</h2>
+    <p>
+        Escribe lo que realmente entra en el mes: sueldo, bonos, trabajos extra y remesas. Si una parte llega en bolívares, conviértela a dólares con la tasa BCV del día en que la recibes. Usa solo ingresos seguros; los extras inciertos no se presupuestan.
+    </p>
+
+    <h2>Paso 2: Separa primero los gastos fijos</h2>
+    <p>
+        Los gastos fijos son los que pagas sí o sí cada mes: alquiler, condominio, internet, teléfono, colegio, transporte o seguro. Súmalos y réstalos del ingreso. Ese dinero ya tiene dueño.
+    </p>
+    <p class="nota">
+        Consejo: anota en qué fecha vence cada gasto fijo. Así sabes cuáles tocan en la primera quincena y cuáles en la segunda.
+    </p>
+
+    <h2>Paso 3: Aparta el ahorro apenas cobres</h2>
+    <p>
+        Si esperas a fin de mes para ahorrar "lo que sobre", casi nunca sobra. Decide una meta pequeña y apártala el mismo día del cobro. Puede ser 5 % al principio. Lo que importa es el hábito, no el monto.
+    </p>
+
+    <h2>Paso 4: Reparte el resto por día</h2>
+    <p>
+        Lo que queda es tu dinero para el día a día: mercado, farmacia, salidas y gastos variables. Divídelo entre los días que faltan para el próximo cobro. Ese número es tu <strong>margen por día</strong>.
+    </p>
+    <p>
+        Es más fácil cumplir "hoy puedo gastar $8" que "este mes tengo $240 para variables". Si un día gastas menos, el margen de los días siguientes sube. Si gastas más, baja.
+    </p>
+
+    <div class="herramienta" id="calc-margen">
+        <h3>Calculadora: ¿cuánto puedo gastar por día?</h3>
+        <p class="text-sm text-slate-600">Usa la misma moneda en los tres montos (por ejemplo, dólares).</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+            <div>
+                <label for="m-ingreso">Ingreso de la quincena o del mes</label>
+                <input id="m-ingreso" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="400" />
+            </div>
+            <div>
+                <label for="m-fijos">Gastos fijos de ese período</label>
+                <input id="m-fijos" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="150" />
+            </div>
+            <div>
+                <label for="m-ahorro">Meta de ahorro</label>
+                <input id="m-ahorro" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="20" />
+            </div>
+            <div>
+                <label for="m-dias">Días hasta el próximo cobro</label>
+                <input id="m-dias" type="text" inputmode="numeric" autocomplete="off" placeholder="15" value="15" />
+            </div>
+        </div>
+        <div class="resultado mt-4" aria-live="polite">
+            <p id="m-resultado" class="font-extrabold text-lg">Puedes gastar 15,33 por día.</p>
+            <p id="m-detalle" class="text-sm mt-1">Disponible para el día a día: 230,00.</p>
+        </div>
+    </div>
+
+    <h2>Paso 5: Registra y ajusta cada semana</h2>
+    <p>
+        El presupuesto solo funciona si sabes cuánto llevas gastado. Registra cada gasto el mismo día. Una vez por semana, compara lo gastado con lo planificado y ajusta. Si una categoría siempre se pasa, el problema no eres tú: el monto asignado era irreal.
+    </p>
+
+    <h2>Ejemplo de presupuesto familiar por quincena</h2>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Concepto</th><th>Monto (USD)</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Ingreso de la quincena</td><td>$400</td></tr>
+                <tr><td>Alquiler (mitad)</td><td>− $100</td></tr>
+                <tr><td>Internet y teléfono</td><td>− $30</td></tr>
+                <tr><td>Transporte escolar</td><td>− $20</td></tr>
+                <tr><td>Ahorro</td><td>− $20</td></tr>
+                <tr><td><strong>Disponible para el día a día</strong></td><td><strong>$230</strong></td></tr>
+                <tr><td><strong>Margen por día (15 días)</strong></td><td><strong>≈ $15,33</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Los 3 errores que rompen un presupuesto</h2>
+    <ol>
+        <li><strong>Planificar con ingresos que no son seguros.</strong> Presupuesta solo lo que sabes que va a entrar.</li>
+        <li><strong>Olvidar los gastos que no son mensuales.</strong> Inscripciones, uniformes o reparaciones. Reserva un poco cada quincena para ellos.</li>
+        <li><strong>No registrar los gastos pequeños.</strong> Un café o un pasaje no parece nada, pero 30 al mes sí se nota.</li>
+    </ol>
+
+    <h2>Tu presupuesto automático con Rinde Más</h2>
+    <p>
+        Rinde Más calcula todo esto por ti. Defines tu presupuesto y tu meta de ahorro, cargas tus gastos fijos una sola vez y la app te muestra tu margen por día. Cada gasto que registras actualiza el cálculo al instante, en bolívares o en dólares.
+    </p>
+    <ul>
+        <li><strong>Gastos fijos:</strong> alquiler, internet o condominio quedan apartados antes de que gastes.</li>
+        <li><strong>Batería de presupuesto:</strong> ves de un vistazo cuánto te queda en el mes.</li>
+        <li><strong>Asistente con IA:</strong> pregúntale "¿en qué se me fue la quincena?" y te responde con tus datos.</li>
+    </ul>
+    <p>
+        Para que tus números sean exactos, revisa también cómo <a href="/guias/control-de-gastos-bolivares-y-dolares">llevar el control de gastos en bolívares y dólares</a>.
+    </p>
+
+    <script>
+        import { parseAmount } from '../../lib/currency-calculator.js';
+
+        const fmt = (n) => Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const read = (id) => {
+            const el = document.getElementById(id);
+            const value = parseAmount(el instanceof HTMLInputElement ? el.value : '');
+            return value !== null && value > 0 ? value : 0;
+        };
+
+        const render = () => {
+            const ingreso = read('m-ingreso');
+            const fijos = read('m-fijos');
+            const ahorro = read('m-ahorro');
+            const dias = Math.floor(read('m-dias'));
+            const disponible = ingreso - fijos - ahorro;
+            const elRes = document.getElementById('m-resultado');
+            const elDet = document.getElementById('m-detalle');
+            if (!elRes || !elDet) return;
+
+            if (ingreso <= 0 || dias <= 0) {
+                elRes.textContent = 'Escribe tu ingreso y los días hasta el próximo cobro.';
+                elDet.textContent = '';
+                return;
+            }
+            if (disponible <= 0) {
+                elRes.textContent = 'Tus gastos fijos y tu ahorro superan el ingreso.';
+                elDet.textContent = `Faltan ${fmt(Math.abs(disponible))}. Revisa los gastos fijos o baja la meta de ahorro por ahora.`;
+                return;
+            }
+            elRes.textContent = `Puedes gastar ${fmt(disponible / dias)} por día.`;
+            elDet.textContent = `Disponible para el día a día: ${fmt(disponible)}.`;
+        };
+
+        ['m-ingreso', 'm-fijos', 'm-ahorro', 'm-dias'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('input', render);
+        });
+        render();
+    </script>
+</GuiaLayout>

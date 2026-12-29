@@ -1,0 +1,104 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Debo registrar mis gastos en bolívares o en dólares?',
+        a: 'Registra cada gasto en la moneda en que lo pagaste y guarda la tasa de ese día. Luego compara tus totales en una sola moneda de referencia, normalmente dólares a tasa BCV.',
+    },
+    {
+        q: '¿Qué tasa uso para convertir mis gastos?',
+        a: 'La tasa oficial del BCV es la referencia más estable y es la que usan las facturas. Si pagas con USDT, registra el gasto en USDT y usa la referencia P2P solo para comparar.',
+    },
+    {
+        q: '¿Por qué no sirve convertir todo el mes con la tasa de hoy?',
+        a: 'Porque la tasa cambia casi todos los días. Si conviertes con la tasa de hoy una compra de hace tres semanas, el monto en bolívares o en dólares sale distinto al que realmente pagaste.',
+    },
+    {
+        q: '¿Existe una app gratis para controlar gastos en bolívares y dólares?',
+        a: 'Sí. Rinde Más es gratis, no tiene anuncios y funciona sin internet. Registra gastos en Bs., USD, EUR y USDT y guarda la tasa BCV del día de cada compra.',
+    },
+];
+---
+<GuiaLayout
+    slug="control-de-gastos-bolivares-y-dolares"
+    metaTitle="Control de gastos en bolívares y dólares: método simple | Rinde Más"
+    metaDescription="Aprende a llevar el control de tus gastos en bolívares, dólares y USDT sin perder la cuenta de la tasa BCV. Método paso a paso, errores comunes y plantilla."
+    faqs={faqs}
+>
+    <p>
+        En Venezuela casi nadie gasta en una sola moneda. Pagas el mercado con Pago Móvil en bolívares, el condominio en dólares y a veces una compra en USDT. Al final del mes la pregunta es la misma: <strong>¿cuánto gasté de verdad?</strong>
+    </p>
+    <p>
+        Esta guía te da un método simple para responderla sin hojas de cálculo complicadas.
+    </p>
+
+    <h2>El problema: dos monedas y una tasa que se mueve</h2>
+    <p>
+        Llevar cuentas en una sola moneda es fácil. El problema aparece cuando mezclas bolívares y dólares, porque la tasa cambia casi todos los días. Si anotas "Bs. 2.000 en la farmacia" sin la fecha ni la tasa, dentro de un mes ese número ya no te dice cuánto fue en dólares.
+    </p>
+    <p>
+        Por eso el error más común es sumar bolívares de distintas semanas como si valieran lo mismo. El total parece correcto, pero no refleja lo que realmente gastaste.
+    </p>
+
+    <h2>El método en 4 pasos</h2>
+    <h3>1. Registra en la moneda en que pagaste</h3>
+    <p>
+        Si pagaste Bs. 1.850 por Pago Móvil, anota <strong>Bs. 1.850</strong>. Si pagaste $12 en efectivo, anota <strong>$12</strong>. No conviertas en ese momento: el monto original es el dato más confiable.
+    </p>
+
+    <h3>2. Guarda la tasa del día de la compra</h3>
+    <p>
+        Junto a cada gasto, anota la tasa BCV de ese día. Así puedes convertir cualquier gasto a dólares con exactitud, aunque lo revises meses después. Puedes consultar la tasa del día en nuestra <a href="/calculadora-dolar-bcv">calculadora de dólar BCV</a>.
+    </p>
+
+    <h3>3. Elige una moneda de referencia para comparar</h3>
+    <p>
+        Para comparar meses, usa una sola moneda. La mayoría prefiere el <strong>dólar a tasa BCV</strong>, porque los precios en bolívares suben y el número en dólares es más estable. Así sabes si este mes gastaste más o menos que el anterior.
+    </p>
+
+    <h3>4. Revisa una vez por semana</h3>
+    <p>
+        Cinco minutos cada domingo bastan. Mira el total de la semana en dólares, la categoría donde más gastaste y si vas bien con tu presupuesto. Es mejor detectar un desvío el día 10 que el día 30.
+    </p>
+
+    <h2>Ejemplo práctico</h2>
+    <p>Así se ve una semana registrada con este método:</p>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Fecha</th><th>Gasto</th><th>Pagado</th><th>Tasa BCV</th><th>Equivale en USD</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Lunes</td><td>Mercado</td><td>Bs. 3.600</td><td>Bs. 120</td><td>$30,00</td></tr>
+                <tr><td>Miércoles</td><td>Farmacia</td><td>Bs. 1.230</td><td>Bs. 123</td><td>$10,00</td></tr>
+                <tr><td>Viernes</td><td>Condominio</td><td>$25</td><td>—</td><td>$25,00</td></tr>
+                <tr><td colspan="4"><strong>Total de la semana</strong></td><td><strong>$65,00</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="nota">
+        Las tasas del ejemplo son ilustrativas. Fíjate en que la farmacia se convirtió con la tasa del miércoles, no con la del lunes. Ese detalle es lo que hace que el total sea real.
+    </p>
+
+    <h2>Errores comunes</h2>
+    <ul>
+        <li><strong>Convertir todo con la tasa de hoy.</strong> Infla o reduce tus gastos pasados sin que te des cuenta.</li>
+        <li><strong>Mezclar USDT con dólares BCV.</strong> Son referencias distintas. Registra el USDT como USDT.</li>
+        <li><strong>Anotar solo los gastos grandes.</strong> Los pagos pequeños por Pago Móvil suman más de lo que crees. Lee <a href="/guias/en-que-se-me-va-la-quincena">en qué se te va la quincena</a>.</li>
+        <li><strong>Dejar la factura para después.</strong> El papel térmico se borra en semanas. Registra el gasto el mismo día.</li>
+    </ul>
+
+    <h2>Cómo hacerlo en segundos con Rinde Más</h2>
+    <p>
+        Rinde Más aplica este método de forma automática. Registras el gasto en la moneda en que pagaste y la app guarda la tasa BCV de ese día. Después ves tus totales en bolívares, dólares, euros o USDT con un toque.
+    </p>
+    <ul>
+        <li><strong>Dicta el gasto:</strong> di "gasté 1.850 bolívares en la farmacia" y la app lo separa por monto, moneda y categoría.</li>
+        <li><strong>Escanea la factura:</strong> la IA extrae los productos, los precios y el IVA.</li>
+        <li><strong>Funciona sin internet</strong> y no pide claves bancarias.</li>
+    </ul>
+    <p>
+        Si además quieres organizar tu mes, sigue con la guía de <a href="/guias/presupuesto-familiar-venezuela">presupuesto familiar en Venezuela</a>.
+    </p>
+</GuiaLayout>

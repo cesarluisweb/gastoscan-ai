@@ -1,0 +1,261 @@
+---
+// Layout compartido de las guías públicas (SEO) de Rinde Más.
+// Incluye metadatos, JSON-LD (Article + FAQPage + BreadcrumbList), analítica pública,
+// llamados a Google Play con UTM por guía y enlaces a guías relacionadas.
+import '../styles/global.css';
+import { getGuia, getGuiasRelacionadas, GUIAS_FECHA_PUBLICACION } from '../data/guias.js';
+
+interface Faq {
+    q: string;
+    a: string;
+}
+
+interface Props {
+    slug: string;
+    metaTitle: string;
+    metaDescription: string;
+    faqs?: Faq[];
+}
+
+const { slug, metaTitle, metaDescription, faqs = [] } = Astro.props;
+const guia = getGuia(slug);
+const relacionadas = getGuiasRelacionadas(slug);
+
+const SITE = 'https://rindemas.cesarluis.com';
+const canonical = `${SITE}/guias/${slug}`;
+const PLAY_URL =
+    'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=' +
+    encodeURIComponent(`utm_source=landing&utm_medium=guia&utm_campaign=${slug}`);
+const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
+
+const fechaLegible = new Date(`${GUIAS_FECHA_PUBLICACION}T12:00:00-04:00`).toLocaleDateString('es-VE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Caracas',
+});
+
+const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: guia.titulo,
+    description: metaDescription,
+    inLanguage: 'es-VE',
+    mainEntityOfPage: canonical,
+    image: `${SITE}/og-image.jpg`,
+    datePublished: GUIAS_FECHA_PUBLICACION,
+    dateModified: GUIAS_FECHA_PUBLICACION,
+    author: { '@type': 'Person', name: 'César Luis', url: SITE },
+    publisher: {
+        '@type': 'Organization',
+        name: 'Rinde Más',
+        logo: { '@type': 'ImageObject', url: `${SITE}/logo-80.png` },
+    },
+};
+
+const breadcrumbJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Guías', item: `${SITE}/guias` },
+        { '@type': 'ListItem', position: 3, name: guia.titulo, item: canonical },
+    ],
+};
+
+const faqJsonLd = faqs.length
+    ? {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqs.map((item) => ({
+              '@type': 'Question',
+              name: item.q,
+              acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
+      }
+    : null;
+---
+<!DOCTYPE html>
+<html lang="es-VE" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{metaTitle}</title>
+    <meta name="description" content={metaDescription} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#FACC15" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="es_VE" />
+    <meta property="og:site_name" content="Rinde Más" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={guia.titulo} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:image" content={`${SITE}/og-image.jpg`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="article:published_time" content={GUIAS_FECHA_PUBLICACION} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={guia.titulo} />
+    <meta name="twitter:description" content={metaDescription} />
+    <meta name="twitter:image" content={`${SITE}/og-image.jpg`} />
+
+    <link rel="icon" type="image/png" href="/logo-80.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(articleJsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
+    {faqJsonLd && <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd)} />}
+
+    <!-- Cloudflare Web Analytics (sin cookies) -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={`{"token":"${CF_BEACON_TOKEN}"}`}></script>
+
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CEJTFH6DNY"></script>
+    <script is:inline define:vars={{ linkLocation: `guia_${slug}` }}>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-CEJTFH6DNY');
+        document.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a') : null;
+            if (!link || typeof window.gtag !== 'function') return;
+            const href = link.getAttribute('href') || '';
+            if (href.includes('play.google.com/store/apps/details')) {
+                window.gtag('event', 'click_google_play', { link_location: linkLocation });
+            } else if (href === '/calculadora-dolar-bcv') {
+                window.gtag('event', 'click_calculadora_bcv', { link_location: linkLocation });
+            } else if (href.startsWith('/guias/')) {
+                window.gtag('event', 'click_guia_relacionada', { link_location: linkLocation, destino: href });
+            }
+        });
+    </script>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-[#FACC15] selection:text-slate-900">
+    <nav class="fixed w-full z-50 bg-white/85 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6">
+            <div class="flex justify-between items-center h-14 sm:h-16">
+                <a href="/" class="flex items-center gap-2 sm:gap-3">
+                    <img src="/logo-80.png" alt="Logo Rinde Más" width="36" height="36" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-sm" />
+                    <span class="font-bold text-base sm:text-lg text-slate-900">Rinde Más</span>
+                </a>
+                <div class="flex items-center gap-1.5 sm:gap-3">
+                    <a href="/guias" class="hidden sm:inline-flex items-center justify-center px-3 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900 rounded-full transition-colors">Guías</a>
+                    <a href="/calculadora-dolar-bcv" class="inline-flex items-center justify-center px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 rounded-full transition-colors">Dólar BCV</a>
+                    <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-900 bg-[#FACC15] hover:bg-[#EAB308] rounded-full shadow-sm transition-colors">
+                        Descargar app
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-16">
+        <nav aria-label="Ruta de navegación" class="text-xs text-slate-500 mb-4">
+            <a href="/" class="hover:text-slate-900">Inicio</a>
+            <span aria-hidden="true" class="mx-1.5">/</span>
+            <a href="/guias" class="hover:text-slate-900">Guías</a>
+        </nav>
+
+        <header class="mb-8">
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight">{guia.titulo}</h1>
+            <p class="mt-3 text-base sm:text-lg text-slate-600">{guia.resumen}</p>
+            <p class="mt-3 text-xs text-slate-500 font-medium">Por César Luis · {fechaLegible} · {guia.minutos} min de lectura</p>
+        </header>
+
+        <article class="guia-prose">
+            <slot />
+        </article>
+
+        <!-- CTA hacia la app -->
+        <section class="mt-12 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="text-center sm:text-left">
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Hazlo en segundos con Rinde Más</h2>
+                <p class="mt-2 text-sm text-slate-300 max-w-lg">
+                    Dicta tu gasto o tómale foto a la factura. Rinde Más separa productos e IVA y convierte a tasa BCV. Gratis, sin anuncios y sin conectar bancos.
+                </p>
+                <p class="mt-2 text-xs text-slate-400">★ 5,0 en Google Play · Android 8.0 o superior · ≈20 MB</p>
+            </div>
+            <a
+                href={PLAY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FACC15] hover:bg-[#EAB308] px-6 py-3 text-sm font-bold text-slate-900 shadow-sm transition-colors flex-shrink-0 w-full sm:w-auto"
+            >
+                Descargar en Google Play
+            </a>
+        </section>
+
+        {faqs.length > 0 && (
+            <section class="mt-14">
+                <h2 class="text-2xl font-extrabold text-slate-900 text-center mb-6">Preguntas frecuentes</h2>
+                <div class="space-y-3">
+                    {faqs.map((item) => (
+                        <details class="group bg-white rounded-2xl border border-slate-200 hover:border-slate-300 transition-all overflow-hidden">
+                            <summary class="flex items-center justify-between gap-4 w-full px-5 py-4 group-open:pb-2.5 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden font-bold text-sm text-slate-900">
+                                <span>{item.q}</span>
+                                <span class="text-slate-500 text-lg leading-none transition-transform group-open:rotate-45 flex-shrink-0" aria-hidden="true">+</span>
+                            </summary>
+                            <p class="px-5 pb-4 text-sm text-slate-600 leading-relaxed">{item.a}</p>
+                        </details>
+                    ))}
+                </div>
+            </section>
+        )}
+
+        <section class="mt-14">
+            <h2 class="text-lg font-extrabold text-slate-900 mb-4">Sigue leyendo</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {relacionadas.map((r) => (
+                    <a href={`/guias/${r.slug}`} class="block bg-white rounded-2xl border border-slate-200 hover:border-[#FACC15] p-4 transition-colors">
+                        <span class="block text-sm font-bold text-slate-900 leading-snug">{r.titulo}</span>
+                        <span class="block mt-1.5 text-xs text-slate-500">{r.minutos} min de lectura</span>
+                    </a>
+                ))}
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-8 text-center">
+        <div class="max-w-4xl mx-auto px-4">
+            <p class="text-xs text-slate-500 leading-relaxed max-w-2xl mx-auto">
+                Contenido informativo. No constituye asesoría financiera, contable ni fiscal. Rinde Más no está vinculada al Banco Central de Venezuela (BCV) ni al SENIAT.
+            </p>
+            <div class="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+                <a href="/" class="hover:text-slate-900">Inicio</a>
+                <a href="/guias" class="hover:text-slate-900">Guías</a>
+                <a href="/calculadora-dolar-bcv" class="hover:text-slate-900">Calculadora Dólar BCV</a>
+                <a href="/privacidad" class="hover:text-slate-900">Privacidad</a>
+                <a href="/terminos" class="hover:text-slate-900">Términos</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
+
+<style is:global>
+    .guia-prose { color: #334155; font-size: 1.0625rem; line-height: 1.75; }
+    .guia-prose > * + * { margin-top: 1.1em; }
+    .guia-prose h2 { color: #0F172A; font-size: 1.5rem; line-height: 1.3; font-weight: 800; margin-top: 2em; letter-spacing: -0.01em; }
+    .guia-prose h3 { color: #0F172A; font-size: 1.15rem; line-height: 1.4; font-weight: 700; margin-top: 1.6em; }
+    .guia-prose strong { color: #0F172A; }
+    .guia-prose a { color: #0F172A; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #FACC15; text-decoration-thickness: 2px; }
+    .guia-prose ul, .guia-prose ol { padding-left: 1.4em; }
+    .guia-prose ul { list-style: disc; }
+    .guia-prose ol { list-style: decimal; }
+    .guia-prose li + li { margin-top: 0.45em; }
+    .guia-prose li::marker { color: #64748B; }
+    .guia-prose table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    .guia-prose th, .guia-prose td { border: 1px solid #E2E8F0; padding: 0.55em 0.75em; text-align: left; vertical-align: top; }
+    .guia-prose th { background: #F8FAFC; color: #0F172A; font-weight: 700; }
+    .guia-prose .tabla-scroll { overflow-x: auto; }
+    .guia-prose .nota { background: #FFFFFF; border: 1px solid #E2E8F0; border-left: 4px solid #FACC15; border-radius: 0.75rem; padding: 0.9em 1.1em; font-size: 0.95rem; }
+    .guia-prose .herramienta { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 1.5rem; padding: 1.25rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .guia-prose .herramienta h2, .guia-prose .herramienta h3 { margin-top: 0; }
+    .guia-prose .herramienta label { display: block; font-size: 0.8rem; font-weight: 700; color: #0F172A; margin-bottom: 0.3rem; }
+    .guia-prose .herramienta input[type='text'] { width: 100%; padding: 0.65rem 0.9rem; font-size: 1.1rem; font-weight: 700; color: #0F172A; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 0.9rem; font-variant-numeric: tabular-nums; }
+    .guia-prose .herramienta input[type='text']:focus { outline: none; background: #FFFFFF; border-color: #FACC15; box-shadow: 0 0 0 2px #FACC15; }
+    .guia-prose .resultado { background: #FEF9C3; border: 1px solid #FACC15; border-radius: 0.9rem; padding: 0.8rem 1rem; color: #0F172A; font-variant-numeric: tabular-nums; }
+</style>

@@ -1,0 +1,169 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Cuánto es el porcentaje del IVA en Venezuela?',
+        a: 'La alícuota general del IVA en Venezuela es del 16 %. Algunos alimentos básicos, medicinas y servicios están exentos (0 %).',
+    },
+    {
+        q: '¿Qué significan la (E) y la (G) en una factura?',
+        a: '(E) significa producto exento de IVA (paga 0 %). (G) significa producto gravado con la alícuota general del 16 %.',
+    },
+    {
+        q: '¿Cómo saco el IVA si el precio ya lo incluye?',
+        a: 'Divide el monto total entre 1,16 para obtener la base imponible. La diferencia entre el total y esa base es el IVA incluido.',
+    },
+    {
+        q: '¿Rinde Más separa los productos con IVA y exentos al escanear?',
+        a: 'Sí. Al fotografiar una factura, la IA detecta qué artículos están exentos y cuáles llevan IVA del 16 %, y calcula el costo real de cada producto.',
+    },
+];
+---
+<GuiaLayout
+    slug="calcular-iva-factura-venezuela"
+    metaTitle="Cómo calcular el IVA (16 %) de una factura en Venezuela + calculadora | Rinde Más"
+    metaDescription="Aprende a calcular el IVA del 16 % en facturas de Venezuela, qué significan (E) y (G) y cómo sacar el IVA incluido. Incluye calculadora gratis."
+    faqs={faqs}
+>
+    <p>
+        Al revisar una factura del supermercado o de la farmacia es común ver letras como <strong>(E)</strong> o <strong>(G)</strong> al lado de cada producto, y al final un monto de IVA que no parece coincidir con el 16 % del total.
+    </p>
+    <p>
+        Aquí te explicamos cómo leer esas marcas, las dos fórmulas exactas y una calculadora rápida para comprobar cualquier factura.
+    </p>
+
+    <h2>Qué significan (E) y (G) en tu factura</h2>
+    <p>
+        En Venezuela no todos los productos pagan IVA. Las cajas fiscales marcan cada línea con una letra para indicar cómo se calcula el impuesto:
+    </p>
+    <ul>
+        <li><strong>(E) Exento:</strong> paga 0 % de IVA. Suele aplicar a productos básicos de la cesta alimentaria, ciertos medicamentos y servicios médicos.</li>
+        <li><strong>(G) Gravado (16 %):</strong> paga la alícuota general del 16 %. Aplica a artículos de higiene, golosinas, bebidas, electrodomésticos y muchos productos procesados.</li>
+        <li><strong>(R) Reducido (8 %):</strong> menos frecuente en compras diarias; aplica a rubros específicos previstos en la ley.</li>
+    </ul>
+    <p class="nota">
+        Por eso el IVA final casi nunca es el 16 % del total de la factura: solo se calcula sobre la suma de los productos marcados con <strong>(G)</strong>.
+    </p>
+
+    <h2>Las dos fórmulas del IVA (16 %)</h2>
+    <h3>1. Cuando tienes el precio base (sin IVA)</h3>
+    <ul>
+        <li><strong>IVA = Precio base × 0,16</strong></li>
+        <li><strong>Total con IVA = Precio base × 1,16</strong></li>
+    </ul>
+    <p>Ejemplo: si un artículo cuesta Bs. 1.000 sin IVA, el IVA es Bs. 160 y pagas <strong>Bs. 1.160</strong>.</p>
+
+    <h3>2. Cuando el precio ya incluye IVA</h3>
+    <p>
+        Un error muy frecuente es restar el 16 % al total. Eso da un número menor al real. La fórmula correcta es dividir entre <strong>1,16</strong>:
+    </p>
+    <ul>
+        <li><strong>Precio base = Total ÷ 1,16</strong></li>
+        <li><strong>IVA incluido = Total − Precio base</strong></li>
+    </ul>
+    <p>Ejemplo: si pagaste Bs. 1.160 con IVA incluido, la base es Bs. 1.160 ÷ 1,16 = <strong>Bs. 1.000</strong> y el IVA fue <strong>Bs. 160</strong>.</p>
+
+    <div class="herramienta" id="calc-iva">
+        <h3>Calculadora rápida de IVA (16 %)</h3>
+        <div class="flex flex-wrap gap-2 mt-2 mb-3" role="radiogroup" aria-label="Modo de cálculo de IVA">
+            <button type="button" data-iva-mode="agregar" class="iva-mode-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FACC15] text-slate-900">
+                Agregar 16 % (precio sin IVA)
+            </button>
+            <button type="button" data-iva-mode="extraer" class="iva-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                Extraer 16 % (ya incluye IVA)
+            </button>
+        </div>
+        <div>
+            <label id="iva-input-label" for="iva-monto">Monto sin IVA (en Bs. o USD)</label>
+            <input id="iva-monto" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="1000" />
+        </div>
+        <div class="resultado mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-live="polite">
+            <div>
+                <span class="block text-xs font-semibold text-slate-700">Base imponible</span>
+                <span id="iva-out-base" class="text-lg font-extrabold">1.000,00</span>
+            </div>
+            <div>
+                <span class="block text-xs font-semibold text-slate-700">IVA (16 %)</span>
+                <span id="iva-out-tax" class="text-lg font-extrabold">160,00</span>
+            </div>
+            <div>
+                <span class="block text-xs font-semibold text-slate-700">Total con IVA</span>
+                <span id="iva-out-total" class="text-lg font-extrabold">1.160,00</span>
+            </div>
+        </div>
+    </div>
+
+    <h2>Ejemplo de factura mixta (exentos + gravados)</h2>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Producto</th><th>Tipo</th><th>Precio anaquel</th><th>IVA (16 %)</th><th>Costo real</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Harina de maíz</td><td>(E) Exento</td><td>Bs. 150,00</td><td>Bs. 0,00</td><td>Bs. 150,00</td></tr>
+                <tr><td>Champú</td><td>(G) Gravado</td><td>Bs. 500,00</td><td>Bs. 80,00</td><td>Bs. 580,00</td></tr>
+                <tr><td>Jabón de baño</td><td>(G) Gravado</td><td>Bs. 200,00</td><td>Bs. 32,00</td><td>Bs. 232,00</td></tr>
+                <tr><td colspan="2"><strong>Totales</strong></td><td><strong>Bs. 850,00</strong></td><td><strong>Bs. 112,00</strong></td><td><strong>Bs. 962,00</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Fíjate en la última columna: cuando comparas precios entre dos supermercados, el precio que importa es el <strong>costo real con IVA incluido</strong>, no el precio de anaquel sin impuesto.
+    </p>
+
+    <h2>Cómo lo resuelve Rinde Más por ti</h2>
+    <p>
+        Cuando escaneas una factura con Rinde Más, la IA lee cada producto, detecta cuáles llevan IVA y cuáles son exentos, y reparte el impuesto en cada artículo gravado. Así ves cuánto te costó de verdad cada producto en bolívares y en dólares a la tasa BCV del día.
+    </p>
+    <p>
+        ¿Necesitas convertir la factura a dólares? Usa nuestra <a href="/calculadora-dolar-bcv">calculadora de dólar BCV</a> o revisa la guía de <a href="/guias/control-de-gastos-bolivares-y-dolares">control de gastos en bolívares y dólares</a>.
+    </p>
+
+    <script>
+        import { parseAmount } from '../../lib/currency-calculator.js';
+
+        let mode = 'agregar';
+        const fmt = (n) => Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        const elInput = document.getElementById('iva-monto');
+        const elLabel = document.getElementById('iva-input-label');
+        const elBase = document.getElementById('iva-out-base');
+        const elTax = document.getElementById('iva-out-tax');
+        const elTotal = document.getElementById('iva-out-total');
+
+        const render = () => {
+            const raw = parseAmount(elInput instanceof HTMLInputElement ? elInput.value : '');
+            const val = raw !== null && raw > 0 ? raw : 0;
+            const base = mode === 'agregar' ? val : val / 1.16;
+            const total = mode === 'agregar' ? val * 1.16 : val;
+            const tax = total - base;
+
+            if (elBase) elBase.textContent = fmt(base);
+            if (elTax) elTax.textContent = fmt(tax);
+            if (elTotal) elTotal.textContent = fmt(total);
+        };
+
+        document.querySelectorAll('.iva-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                mode = btn.getAttribute('data-iva-mode') || 'agregar';
+                document.querySelectorAll('.iva-mode-btn').forEach((b) => {
+                    const active = b.getAttribute('data-iva-mode') === mode;
+                    b.classList.toggle('bg-[#FACC15]', active);
+                    b.classList.toggle('text-slate-900', active);
+                    b.classList.toggle('font-bold', active);
+                    b.classList.toggle('bg-slate-100', !active);
+                    b.classList.toggle('text-slate-700', !active);
+                    b.classList.toggle('font-semibold', !active);
+                });
+                if (elLabel) {
+                    elLabel.textContent = mode === 'agregar' ? 'Monto sin IVA (en Bs. o USD)' : 'Monto total con IVA incluido (en Bs. o USD)';
+                }
+                render();
+            });
+        });
+
+        elInput?.addEventListener('input', render);
+        render();
+    </script>
+</GuiaLayout>

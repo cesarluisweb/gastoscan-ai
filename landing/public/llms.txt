@@ -22,6 +22,12 @@ Rinde Más es una aplicación móvil para Android (con Panel Web sincronizado pa
 ## Enlaces oficiales
 - [Portada oficial](https://rindemas.cesarluis.com/)
 - [Calculadora Dólar BCV, Euro BCV y USDT P2P](https://rindemas.cesarluis.com/calculadora-dolar-bcv)
+- [Guías de finanzas personales en Venezuela](https://rindemas.cesarluis.com/guias)
+  - [Cómo llevar el control de gastos en bolívares y dólares](https://rindemas.cesarluis.com/guias/control-de-gastos-bolivares-y-dolares)
+  - [Cómo hacer un presupuesto familiar en Venezuela](https://rindemas.cesarluis.com/guias/presupuesto-familiar-venezuela)
+  - [Cómo calcular el IVA de una factura en Venezuela](https://rindemas.cesarluis.com/guias/calcular-iva-factura-venezuela)
+  - [Lista del mercado con precios: cómo hacerla y gastar menos](https://rindemas.cesarluis.com/guias/lista-de-mercado-con-precios)
+  - [¿En qué se me va la quincena? Cómo descubrirlo en 7 días](https://rindemas.cesarluis.com/guias/en-que-se-me-va-la-quincena)
 - [Panel Web sincronizado](https://rindemas.cesarluis.com/panel)
 - [Descargar en Google Play](https://play.google.com/store/apps/details?id=com.cesarluis.rindemas)
 - [Política de Privacidad](https://rindemas.cesarluis.com/privacidad)

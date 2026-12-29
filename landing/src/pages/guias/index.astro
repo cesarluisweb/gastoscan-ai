@@ -1,0 +1,180 @@
+---
+import '../../styles/global.css';
+import { guias } from '../../data/guias.js';
+
+const SITE = 'https://rindemas.cesarluis.com';
+const PLAY_URL =
+    'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=' +
+    encodeURIComponent('utm_source=landing&utm_medium=guias_index&utm_campaign=web');
+const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
+
+const collectionJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Guías de finanzas personales en Venezuela | Rinde Más',
+    url: `${SITE}/guias`,
+    inLanguage: 'es-VE',
+    description:
+        'Guías prácticas y calculadoras gratuitas para controlar gastos en bolívares y dólares, hacer tu presupuesto familiar, calcular el IVA y ahorrar en el mercado.',
+    mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: guias.map((g, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            url: `${SITE}/guias/${g.slug}`,
+            name: g.titulo,
+        })),
+    },
+};
+---
+<!DOCTYPE html>
+<html lang="es-VE" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Guías de finanzas personales en Venezuela | Rinde Más</title>
+    <meta name="description" content="Guías prácticas para controlar gastos en bolívares y dólares a tasa BCV, hacer tu presupuesto familiar, calcular el IVA del 16 % y ahorrar en el mercado." />
+    <link rel="canonical" href={`${SITE}/guias`} />
+    <meta name="theme-color" content="#FACC15" />
+    <meta name="robots" content="index, follow" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_VE" />
+    <meta property="og:site_name" content="Rinde Más" />
+    <meta property="og:url" content={`${SITE}/guias`} />
+    <meta property="og:title" content="Guías de finanzas personales en Venezuela | Rinde Más" />
+    <meta property="og:description" content="Métodos simples y calculadoras gratis para que tu quincena rinda más en bolívares y dólares." />
+    <meta property="og:image" content={`${SITE}/og-image.jpg`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Guías de finanzas personales en Venezuela | Rinde Más" />
+    <meta name="twitter:description" content="Métodos simples y calculadoras gratis para controlar tus gastos en Venezuela." />
+    <meta name="twitter:image" content={`${SITE}/og-image.jpg`} />
+
+    <link rel="icon" type="image/png" href="/logo-80.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(collectionJsonLd)} />
+
+    <!-- Cloudflare Web Analytics (sin cookies) -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={`{"token":"${CF_BEACON_TOKEN}"}`}></script>
+
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CEJTFH6DNY"></script>
+    <script is:inline>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-CEJTFH6DNY');
+        document.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a') : null;
+            if (!link || typeof window.gtag !== 'function') return;
+            const href = link.getAttribute('href') || '';
+            if (href.includes('play.google.com/store/apps/details')) {
+                window.gtag('event', 'click_google_play', { link_location: 'guias_index' });
+            } else if (href === '/calculadora-dolar-bcv') {
+                window.gtag('event', 'click_calculadora_bcv', { link_location: 'guias_index' });
+            }
+        });
+    </script>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-[#FACC15] selection:text-slate-900">
+    <nav class="fixed w-full z-50 bg-white/85 backdrop-blur-md border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6">
+            <div class="flex justify-between items-center h-14 sm:h-16">
+                <a href="/" class="flex items-center gap-2 sm:gap-3">
+                    <img src="/logo-80.png" alt="Logo Rinde Más" width="36" height="36" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-sm" />
+                    <span class="font-bold text-base sm:text-lg text-slate-900">Rinde Más</span>
+                </a>
+                <div class="flex items-center gap-1.5 sm:gap-3">
+                    <a href="/calculadora-dolar-bcv" class="inline-flex items-center justify-center px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 rounded-full transition-colors">Dólar BCV</a>
+                    <a href={PLAY_URL} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-3.5 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-900 bg-[#FACC15] hover:bg-[#EAB308] rounded-full shadow-sm transition-colors">
+                        Descargar app
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-20">
+        <header class="text-center mb-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FACC15]/25 text-slate-900 border border-[#FACC15]/50 mb-3">
+                Finanzas prácticas · Venezuela
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                Guías para que tu dinero rinda más
+            </h1>
+            <p class="mt-3 text-sm sm:text-lg text-slate-600 max-w-2xl mx-auto">
+                Métodos claros y herramientas gratuitas para controlar gastos en bolívares y dólares, entender tus facturas y organizar la quincena.
+            </p>
+        </header>
+
+        <section aria-label="Listado de guías" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {guias.map((g) => (
+                <a
+                    href={`/guias/${g.slug}`}
+                    class="group flex flex-col justify-between bg-white rounded-3xl border border-slate-200 hover:border-[#FACC15] p-6 shadow-xs transition-all"
+                >
+                    <div>
+                        <span class="text-xs font-semibold text-slate-500">{g.minutos} min de lectura</span>
+                        <h2 class="mt-1.5 text-lg font-extrabold text-slate-900 group-hover:underline decoration-[#FACC15] decoration-2 underline-offset-4">
+                            {g.titulo}
+                        </h2>
+                        <p class="mt-2 text-sm text-slate-600 leading-relaxed">{g.resumen}</p>
+                    </div>
+                    <span class="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-900">
+                        Leer guía →
+                    </span>
+                </a>
+            ))}
+        </section>
+
+        <!-- Herramienta destacada -->
+        <section class="mt-10 bg-white rounded-3xl border border-slate-200 p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">¿Solo necesitas consultar la tasa de hoy?</h2>
+                <p class="mt-1 text-sm text-slate-600">Convierte en vivo entre bolívares, Dólar BCV, Euro BCV y USDT P2P sin registrarte.</p>
+            </div>
+            <a
+                href="/calculadora-dolar-bcv"
+                class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-white hover:bg-slate-50 border border-slate-300 text-sm font-bold text-slate-800 transition-colors flex-shrink-0 w-full sm:w-auto"
+            >
+                Abrir Calculadora BCV
+            </a>
+        </section>
+
+        <!-- CTA hacia la app -->
+        <section class="mt-8 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="text-center sm:text-left">
+                <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Lleva tus cuentas en segundos</h2>
+                <p class="mt-2 text-sm text-slate-300 max-w-lg">
+                    Escanea facturas con IA, dicta tus gastos por voz y controla tu presupuesto en bolívares y dólares. Gratis, sin anuncios y sin conectar bancos.
+                </p>
+            </div>
+            <a
+                href={PLAY_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 rounded-full bg-[#FACC15] hover:bg-[#EAB308] px-6 py-3 text-sm font-bold text-slate-900 shadow-sm transition-colors flex-shrink-0 w-full sm:w-auto"
+            >
+                Descargar en Google Play
+            </a>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-8 text-center">
+        <div class="max-w-4xl mx-auto px-4">
+            <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-slate-500">
+                <a href="/" class="hover:text-slate-900">Inicio</a>
+                <a href="/calculadora-dolar-bcv" class="hover:text-slate-900">Calculadora Dólar BCV</a>
+                <a href="/panel" class="hover:text-slate-900">Panel Web</a>
+                <a href="/privacidad" class="hover:text-slate-900">Privacidad</a>
+                <a href="/terminos" class="hover:text-slate-900">Términos</a>
+            </div>
+            <p class="text-slate-400 text-xs mt-4">© 2026 Rinde Más. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+</body>
+</html>
