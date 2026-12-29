@@ -521,10 +521,12 @@ jobs:
         run: |
           mkdir -p android/app
           cat << 'EOF' > android/app/proguard-rules.pro
-          # Desactivar ofuscación y optimización para código Java/Kotlin en Flutter
+          # Desactivar ofuscacion y optimizacion destructiva para codigo Java/Kotlin en Flutter
+          # (solo shrinking / eliminacion de codigo no usado + shrinkResources)
           -dontobfuscate
           -dontoptimize
           -ignorewarnings
+          -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
           # Suprimir advertencias de dependencias opcionales
           -dontwarn kotlin.**
@@ -533,41 +535,57 @@ jobs:
           -dontwarn com.google.mlkit.vision.text.devanagari.**
           -dontwarn com.google.mlkit.vision.text.japanese.**
           -dontwarn com.google.mlkit.vision.text.korean.**
+          -dontwarn com.google.firebase.messaging.**
 
-          # Google ML Kit Text Recognition
-          -keep class com.google.mlkit.vision.text.latin.** { *; }
-          -keep class com.google_mlkit_text_recognition.** { *; }
+          # Codigo nativo propio de Rinde Mas (MainActivity, SAF, Quick Capture)
+          -keep class com.cesarluis.rindemas.** { *; }
 
-          # Flutter Platform Channels, Pigeon y Plugins
-          -keep class io.flutter.** { *; }
+          # Flutter Engine, JNI, Platform Channels y Pigeon (sin bloquear shrinking en io.flutter.plugins.**)
+          -keep class io.flutter.app.** { *; }
+          -keep class io.flutter.embedding.** { *; }
+          -keep class io.flutter.plugin.** { *; }
+          -keep class io.flutter.util.** { *; }
+          -keep class io.flutter.view.** { *; }
           -keep class dev.flutter.** { *; }
           -keep class dev.fluttercommunity.** { *; }
+          -keep class * implements io.flutter.embedding.engine.plugins.FlutterPlugin { *; }
+          -keep class * implements io.flutter.plugin.common.MethodChannel$MethodCallHandler { *; }
+          -keep class * implements io.flutter.plugin.common.EventChannel$StreamHandler { *; }
+          -keep class * implements io.flutter.plugin.common.PluginRegistry$PluginRegistrantCallback { *; }
+
+          # Plugins con reflexion, serializacion Gson o KeyStore nativo
           -keep class com.it_nomads.fluttersecurestorage.** { *; }
           -keep class com.tekartik.sqflite.** { *; }
           -keep class com.dexterous.flutterlocalnotifications.** { *; }
-          -dontwarn com.google.firebase.messaging.**
-          -keep class com.google.firebase.messaging.** { *; }
-          -keep class com.google.firebase.iid.** { *; }
-          -keep class * implements io.flutter.plugin.common.MethodChannel$MethodCallHandler { *; }
-          -keep class * implements io.flutter.plugin.common.PluginRegistry$PluginRegistrantCallback { *; }
+          -keep class com.csdcorp.speech_to_text.** { *; }
+          -keep class dev.britannio.in_app_review.** { *; }
+          -keep class com.google_mlkit_text_recognition.** { *; }
+          -keep class com.google_mlkit_document_scanner.** { *; }
+          -keep class com.google_mlkit_commons.** { *; }
 
-          # Preservar Kotlin stdlib, corrutinas, JNI y firmas de reflexión
-          -keep class kotlin.** { *; }
-          -keep class kotlinx.** { *; }
-          -keep interface kotlin.** { *; }
-          -keep interface kotlinx.** { *; }
-          -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+          # Firebase / ML Kit ComponentDiscovery (reflexion desde AndroidManifest)
+          -keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+
+          # Preservar metadatos Kotlin, corrutinas y dispatchers Android (permite shrinking de stdlib/kotlinx no usados)
+          -keep class kotlin.Metadata { *; }
+          -keep class kotlin.coroutines.** { *; }
+          -keep interface kotlin.coroutines.** { *; }
+          -keepclassmembers class kotlinx.coroutines.android.AndroidDispatcherFactory { *; }
+          -keepclassmembers class kotlinx.coroutines.android.AndroidExceptionPreHandler { *; }
           EOF
           
-          # Inyectar configuracion de proguard-rules.pro y fijar targetSdk 36 en android/app/build.gradle.kts
+          # Inyectar configuracion explicita de R8 shrinking, proguard-rules.pro y targetSdk 36 en android/app/build.gradle.kts
           python3 -c '
           with open("android/app/build.gradle.kts", "r") as f:
               content = f.read()
-          # Usar unicamente proguard-rules.pro sin la plantilla agresiva proguard-android-optimize.txt
-          content = content.replace("proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")", "proguardFiles(\"proguard-rules.pro\")")
-          if "proguardFiles" not in content:
+          # Activar shrinking explicito y usar unicamente proguard-rules.pro sin la plantilla agresiva proguard-android-optimize.txt
+          old_pg = "proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")"
+          new_pg = "isMinifyEnabled = true\n            isShrinkResources = true\n            proguardFiles(\"proguard-rules.pro\")"
+          if old_pg in content:
+              content = content.replace(old_pg, new_pg)
+          elif "proguardFiles" not in content:
               target = "signingConfig = signingConfigs.getByName(\"debug\")"
-              replacement = target + "\n            proguardFiles(\"proguard-rules.pro\")"
+              replacement = target + "\n            " + new_pg
               content = content.replace(target, replacement)
           content = content.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 36")
           with open("android/app/build.gradle.kts", "w") as f:
@@ -641,6 +659,65 @@ jobs:
           name: app-release-aab
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
+
+      - name: Medir tamano DEX del AAB (REL-06)
+        run: |
+          python3 -c '
+          import zipfile, struct
+          from collections import Counter
+
+          aab = "build/app/outputs/bundle/release/app-release.aab"
+          lines = []
+          with zipfile.ZipFile(aab) as z:
+              dex_entries = sorted([i for i in z.infolist() if i.filename.endswith(".dex")], key=lambda x: x.filename)
+              tot_raw = sum(i.file_size for i in dex_entries)
+              tot_comp = sum(i.compress_size for i in dex_entries)
+              res_entries = [i for i in z.infolist() if i.filename.startswith("base/res/")]
+              res_raw = sum(i.file_size for i in res_entries)
+              lines.append("=== DEX ENTRIES ===")
+              for i in dex_entries:
+                  lines.append(f"  {i.filename}: raw={i.file_size/1000/1000:.3f} MB ({i.file_size:,} B), comp={i.compress_size/1000/1000:.3f} MB")
+              lines.append(f"TOTAL DEX: {len(dex_entries)} files, raw={tot_raw/1000/1000:.3f} MB ({tot_raw/1024/1024:.3f} MiB, {tot_raw:,} B), comp={tot_comp/1000/1000:.3f} MB")
+              lines.append(f"BASE RES: {len(res_entries)} files, raw={res_raw/1000/1000:.3f} MB ({res_raw:,} B)")
+              pkg_classes = Counter()
+              total_classes = 0
+              for i in dex_entries:
+                  data = z.read(i.filename)
+                  str_cnt, str_off, type_cnt, type_off, _, _, _, _, _, _, cls_cnt, cls_off = struct.unpack_from("<12I", data, 56)
+                  total_classes += cls_cnt
+                  def read_str(idx):
+                      off = struct.unpack_from("<I", data, str_off + idx * 4)[0]
+                      p = off
+                      while data[p] & 0x80:
+                          p += 1
+                      p += 1
+                      end = data.index(b"\x00", p)
+                      return data[p:end].decode("utf-8", errors="replace")
+                  for c in range(cls_cnt):
+                      type_idx = struct.unpack_from("<I", data, cls_off + c * 32)[0]
+                      desc_str_idx = struct.unpack_from("<I", data, type_off + type_idx * 4)[0]
+                      desc = read_str(desc_str_idx)
+                      if desc.startswith("L") and desc.endswith(";"):
+                          parts = desc[1:-1].split("/")
+                          pkg = ".".join(parts[:3]) if len(parts) >= 3 else ".".join(parts[:-1])
+                          pkg_classes[pkg] += 1
+              lines.append(f"=== TOP PACKAGES (total {total_classes:,} classes) ===")
+              for pkg, cnt in pkg_classes.most_common(30):
+                  lines.append(f"  {cnt:5d}  {pkg}")
+          report = "\n".join(lines) + "\n"
+          with open("dex_size_report.txt", "w", encoding="utf-8") as f:
+              f.write(report)
+          print(report)
+          '
+
+      - name: Subir Reporte de Tamano DEX como Artefacto
+        if: always() && hashFiles('dex_size_report.txt') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dex-size-report
+          path: dex_size_report.txt
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Configurar y Compilar APK Dev (Rinde Más Dev)
         id: compile_apk_dev
