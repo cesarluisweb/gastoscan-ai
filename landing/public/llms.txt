@@ -1,0 +1,28 @@
+# Rinde Más
+
+> App gratuita y sin anuncios de finanzas personales *Local-First* para Venezuela. Permite controlar gastos en Bolívares (VES), Dólares (USD), Euros (EUR) y USDT a tasa oficial BCV y referencia USDT P2P, sin conectar cuentas bancarias ni pedir contraseñas.
+
+## Qué es Rinde Más
+Rinde Más es una aplicación móvil para Android (con Panel Web sincronizado para computadora y iPhone) diseñada para la realidad económica de Venezuela. Ayuda a personas y hogares a registrar compras diarias en segundos, entender cuánto rinde su quincena y comparar precios históricos sin hojas de cálculo.
+
+## Funciones principales
+- **Registro sin fricción (voz, foto o manual):** dictado por voz continuo (separa montos, monedas y categorías automáticamente), escaneo de facturas con IA (extrae productos, cantidades, precios e IVA exento/gravado) y duplicado de gastos frecuentes en un toque.
+- **Multimoneda real (VES, USD, EUR y USDT):** actualiza a diario las tasas oficiales de Dólar y Euro del Banco Central de Venezuela (BCV) y la referencia USDT P2P, congela la tasa de la fecha de cada compra e incluye calculadora cambiaria y notificación diaria con la tasa del día.
+- **Gastos fijos, presupuesto y meta de ahorro:** control de compromisos mensuales fijos (alquiler, internet, condominio, servicios), presupuesto con meta de ahorro, semáforo de margen diario y racha semanal de registro.
+- **Radar y comparador de precios:** historial por producto y comercio para saber dónde salió más barato y cuánto costó hace meses sin depender de facturas de papel térmico.
+- **Asistente financiero con IA:** chat conversacional para preguntar en qué se fue la quincena, cuánto se gastó en un comercio o cómo ajustar el presupuesto con base en gastos reales.
+- **Lista de compras inteligente:** autocompletado con productos frecuentes y precio de referencia; tacha automáticamente los artículos al registrar la factura.
+- **Privacidad total y funcionamiento offline:** cero accesos bancarios ni claves, 100 % funcional sin internet (SQLite local, ≈20 MB), Modo Privacidad para ocultar montos con un toque, respaldo opcional en la nube con cuenta de Google y exportación/importación local en archivo `.zip`.
+
+## Precio y disponibilidad
+- **Precio:** 100 % gratis y sin anuncios.
+- **Android:** disponible en Google Play (Android 8.0 o superior).
+- **Computadora y iPhone/iPad:** Panel Web sincronizado en el navegador.
+
+## Enlaces oficiales
+- [Portada oficial](https://rindemas.cesarluis.com/)
+- [Calculadora Dólar BCV, Euro BCV y USDT P2P](https://rindemas.cesarluis.com/calculadora-dolar-bcv)
+- [Panel Web sincronizado](https://rindemas.cesarluis.com/panel)
+- [Descargar en Google Play](https://play.google.com/store/apps/details?id=com.cesarluis.rindemas)
+- [Política de Privacidad](https://rindemas.cesarluis.com/privacidad)
+- [Términos del Servicio](https://rindemas.cesarluis.com/terminos)

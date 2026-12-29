@@ -80,6 +80,7 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
     <link rel="canonical" href="https://rindemas.cesarluis.com/" />
     <meta name="theme-color" content="#FACC15" />
     <meta name="robots" content="index, follow" />
+    <meta name="google-site-verification" content="Avm5siLZoZy_FBLwFS5NcZbj4QDsFcHF6DBJ2bSTZo0" />
 
     <!-- Open Graph / WhatsApp / Facebook -->
     <meta property="og:type" content="website" />
@@ -110,6 +111,15 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
 
     <!-- Cloudflare Web Analytics (sin cookies) -->
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={`{"token":"${CF_BEACON_TOKEN}"}`}></script>
+
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CEJTFH6DNY"></script>
+    <script is:inline>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-CEJTFH6DNY');
+    </script>
 </head>
 <body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-[#FACC15] selection:text-slate-900 pb-20 md:pb-0">
     
@@ -1133,6 +1143,25 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
             window.addEventListener('scroll', toggleSticky, { passive: true });
             toggleSticky();
         }
+
+        // Eventos GA4 para clics en acciones clave de conversión
+        document.addEventListener('click', (event) => {
+            const link = event.target instanceof Element ? event.target.closest('a') : null;
+            if (!link || typeof window.gtag !== 'function') return;
+            const href = link.getAttribute('href') || '';
+            if (href.includes('play.google.com/store/apps/details')) {
+                const match = href.match(/utm_medium%3D([^%&]+)/);
+                window.gtag('event', 'click_google_play', {
+                    link_location: match ? decodeURIComponent(match[1]) : 'landing',
+                });
+            } else if (href === '/panel') {
+                window.gtag('event', 'click_panel_web', { link_location: 'landing' });
+            } else if (href === '/calculadora-dolar-bcv') {
+                window.gtag('event', 'click_calculadora_bcv', { link_location: 'landing' });
+            } else if (href.includes('wa.me/')) {
+                window.gtag('event', 'share_whatsapp', { link_location: 'landing' });
+            }
+        });
     </script>
 
 </body>

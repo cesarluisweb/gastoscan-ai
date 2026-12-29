@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /panel
 
-Sitemap: https://rindemas.cesarluis.com/sitemap.xml
+Sitemap: https://rindemas.cesarluis.com/sitemap-index.xml

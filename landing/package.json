@@ -10,6 +10,7 @@
     "test": "node --test test/category-classifier.test.js test/expense-money.test.js test/price-comparator.test.js test/currency-calculator.test.js test/ai-assistant.test.js test/habitos-engine.test.js test/commitments-engine.test.js"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
     "@astrojs/tailwind": "^5.1.4",
     "astro": "^5.0.0",
     "firebase": "^12.19.0",
