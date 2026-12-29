@@ -506,12 +506,12 @@ La ficha convierte muy bien (**~35 %**), el producto es estable (**0 crashes**) 
 ### Kit de Enlaces UTM para Google Play (`referrer` codificado)
 Usar siempre estos enlaces (Google Play atribuye instalaciones en *Adquisición* cuando los parámetros viajan dentro de `referrer`):
 
-| Canal | Enlace listo para copiar |
-|---|---|
-| **TikTok (bio)** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dtiktok%26utm_medium%3Dbio%26utm_campaign%3Dorganico_2027` |
-| **Instagram (bio)** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dinstagram%26utm_medium%3Dbio%26utm_campaign%3Dorganico_2027` |
-| **Instagram (Historias)** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dinstagram%26utm_medium%3Dstory%26utm_campaign%3Dtutoriales` |
-| **YouTube Shorts** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dyoutube%26utm_medium%3Dshorts%26utm_campaign%3Dtutoriales` |
-| **Canal de WhatsApp** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dwhatsapp%26utm_medium%3Dcanal%26utm_campaign%3Dcomunidad` |
-| **Reddit** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dreddit%26utm_medium%3Dpost%26utm_campaign%3Dcomunidad` |
-| **Micro-creadores** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dcreador%26utm_medium%3Dcollab%26utm_campaign%3Dmicro_2027` |
+| Canal | `utm_source` | Estado (28/12/2026) | Enlace listo para copiar |
+|---|---|---|---|
+| **Instagram (bio)** | `ig` | ✅ Publicado | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dig%26utm_medium%3Dbio%26utm_campaign%3Dorganico_2027` |
+| **Instagram (Historias)** | `ig` | Listo para usar | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dig%26utm_medium%3Dstory%26utm_campaign%3Dtutoriales` |
+| **YouTube (canal / Shorts)** | `yt` | ✅ Publicado y verificado en Studio | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dyt%26utm_medium%3Dshorts%26utm_campaign%3Dtutoriales` |
+| **TikTok (bio)** | `tiktok` | ⏳ Agregar desde app móvil (sin campo web) | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dtiktok%26utm_medium%3Dbio%26utm_campaign%3Dorganico_2027` |
+| **Canal de WhatsApp** | `wa` | ⏳ Listo para mensaje del canal | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dwa%26utm_medium%3Dcanal%26utm_campaign%3Dcomunidad` |
+| **Reddit** | `reddit` | Listo para usar | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dreddit%26utm_medium%3Dpost%26utm_campaign%3Dcomunidad` |
+| **Micro-creadores** | `creador` | Listo para usar | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dcreador%26utm_medium%3Dcollab%26utm_campaign%3Dmicro_2027` |
