@@ -82,8 +82,8 @@ void main() {
     expect(find.byKey(const Key('price_radar_source_filter_row')), findsOneWidget);
     expect(find.text('Listas (1)'), findsOneWidget);
 
-    // Entrar al detalle de Pollo entero
-    await tester.tap(find.text('Pollo entero').first);
+    // Entrar al detalle de Pollo entero (tarjeta en lista, no chip rapido superior)
+    await tester.tap(find.text('Pollo entero').last);
     await tester.pumpAndSettle();
 
     // Aparece badge Lista y texto Ver detalle

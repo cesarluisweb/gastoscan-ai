@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8626 |
 | `providers/` | 7 | 3419 |
 | `services/` | 29 | 13059 |
-| `ui/` | 45 | 38689 |
+| `ui/` | 45 | 38695 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **134** | **73214** |
+| **Total** | **134** | **73220** |
 
 ## core/
 
@@ -146,7 +146,7 @@
 | `lib/ui/screens/price_radar_screen.dart` | 2497 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceListScannerCallback`, `RadarObservationDeleter`, +2 | `price_radar_price_list_flow_test.dart`, `price_radar_screen_test.dart`, `shopping_list_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5439 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
-| `lib/ui/screens/review_price_list_screen.dart` | 954 | `RadarObservationsBatchSaver`, `FrequentCommercesLoader`, `ReviewPriceListScreen` | `review_price_list_screen_test.dart` |
+| `lib/ui/screens/review_price_list_screen.dart` | 960 | `RadarObservationsBatchSaver`, `FrequentCommercesLoader`, `ReviewPriceListScreen` | `review_price_list_screen_test.dart` |
 | `lib/ui/screens/scan_screen.dart` | 294 | `ScanScreen` | `scan_screen_test.dart` |
 | `lib/ui/screens/shopping_list_screen.dart` | 660 | `ShoppingListScreen` | `shopping_list_screen_test.dart`, `radar_integrations_test.dart` |
 | `lib/ui/widgets/ai_insight_card.dart` | 356 | `AiInsightCard` | `ai_insight_card_test.dart`, `dashboard_day_zero_ux_test.dart`, `privacy_mode_ux22_test.dart` |

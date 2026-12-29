@@ -617,66 +617,72 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
                       const SizedBox(height: 10),
                       const Divider(height: 1, color: AppColors.border),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          InkWell(
-                            key: const Key('price_list_date_btn'),
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: _pickDate,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 4,
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            InkWell(
+                              key: const Key('price_list_date_btn'),
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: _pickDate,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 4,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.calendar_today_outlined,
+                                      size: 14,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _selectedDateDisplay,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                color: AppColors.cardLighter,
+                                borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
-                                    Icons.calendar_today_outlined,
-                                    size: 14,
-                                    color: AppColors.textSecondary,
+                                  _buildIvaChip(
+                                    keyName: 'price_list_iva_included',
+                                    label: 'Precio final',
+                                    selected: _pricesIncludeIva,
+                                    onTap: () =>
+                                        setState(() => _pricesIncludeIva = true),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _selectedDateDisplay,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textSecondary,
-                                    ),
+                                  _buildIvaChip(
+                                    keyName: 'price_list_iva_extra',
+                                    label: '+16 % IVA',
+                                    selected: !_pricesIncludeIva,
+                                    onTap: () =>
+                                        setState(() => _pricesIncludeIva = false),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardLighter,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _buildIvaChip(
-                                  keyName: 'price_list_iva_included',
-                                  label: 'Precio final',
-                                  selected: _pricesIncludeIva,
-                                  onTap: () =>
-                                      setState(() => _pricesIncludeIva = true),
-                                ),
-                                _buildIvaChip(
-                                  keyName: 'price_list_iva_extra',
-                                  label: '+16 % IVA',
-                                  selected: !_pricesIncludeIva,
-                                  onTap: () =>
-                                      setState(() => _pricesIncludeIva = false),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
