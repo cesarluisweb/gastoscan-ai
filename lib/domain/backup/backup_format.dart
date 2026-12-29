@@ -1,5 +1,6 @@
 import '../../core/constants/app_constants.dart';
 import '../commitments/commitment_models.dart';
+import '../radar/price_radar_models.dart';
 
 /// Identificador canónico del formato de respaldo completo de Rinde Más (`BACKUP-01`).
 const String kBackupFormatId = 'rindemas-respaldo';
@@ -431,6 +432,7 @@ class BackupDocument {
   final List<BackupHabitoMeta> habitoMeta;
   final List<GastoFijoModel> gastosFijos;
   final List<GastoFijoOcurrenciaModel> gastosFijosOcurrencias;
+  final List<RadarObservationModel> radarObservaciones;
 
   /// Conteo de categorías normalizadas al parsear (no bloqueante, informativo).
   final int remappedCategoriesCount;
@@ -448,6 +450,7 @@ class BackupDocument {
     required this.habitoMeta,
     this.gastosFijos = const [],
     this.gastosFijosOcurrencias = const [],
+    this.radarObservaciones = const [],
     this.remappedCategoriesCount = 0,
     this.warnings = const [],
   });
@@ -468,6 +471,8 @@ class BackupDocument {
         if (gastosFijos.isNotEmpty) 'gastos_fijos': gastosFijos.length,
         if (gastosFijosOcurrencias.isNotEmpty)
           'gastos_fijos_ocurrencias': gastosFijosOcurrencias.length,
+        if (radarObservaciones.isNotEmpty)
+          'radar_observaciones': radarObservaciones.length,
       };
 
   Map<String, dynamic> toJson() => {
@@ -483,6 +488,9 @@ class BackupDocument {
         if (gastosFijosOcurrencias.isNotEmpty)
           'gastos_fijos_ocurrencias':
               gastosFijosOcurrencias.map((o) => o.toFirestoreMap()).toList(),
+        if (radarObservaciones.isNotEmpty)
+          'radar_observaciones':
+              radarObservaciones.map((r) => r.toBackupJson()).toList(),
       };
 
   /// Deserialización estricta con límites duros de seguridad y normalización defensiva.
@@ -946,6 +954,25 @@ class BackupDocument {
       }
     }
 
+    // 8. Observaciones del Radar de Precios (RADAR-04, opcional para retrocompatibilidad)
+    final radarObservaciones = <RadarObservationModel>[];
+    final rawRadarObs = json['radar_observaciones'];
+    if (rawRadarObs is List) {
+      for (final rawR in rawRadarObs) {
+        if (rawR is! Map) continue;
+        final map = Map<String, dynamic>.from(rawR);
+        final model = RadarObservationModel.fromMap(map);
+        if (model.uuid.isEmpty ||
+            model.descripcion.isEmpty ||
+            model.comercio.isEmpty ||
+            model.precioUsd <= 0 ||
+            model.esEliminado) {
+          continue;
+        }
+        radarObservaciones.add(model);
+      }
+    }
+
     return BackupDocument(
       esquemaSqlite: esquema,
       gastos: gastos,
@@ -956,6 +983,7 @@ class BackupDocument {
       habitoMeta: habitoMeta,
       gastosFijos: gastosFijos,
       gastosFijosOcurrencias: gastosFijosOcurrencias,
+      radarObservaciones: radarObservaciones,
       remappedCategoriesCount: remappedCategories,
       warnings: warnings,
     );

@@ -24,7 +24,7 @@ void main() {
       // 1.2 Version de esquema en PRAGMA de SQLite real
       final versionResult = await harness.db.rawQuery('PRAGMA user_version;');
       final userVersion = (versionResult.first['user_version'] as num?)?.toInt();
-      expect(userVersion, equals(21));
+      expect(userVersion, equals(22));
 
       // 1.3 Verificacion de integridad referencial activada
       final fkResult = await harness.db.rawQuery('PRAGMA foreign_keys;');

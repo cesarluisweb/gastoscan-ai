@@ -1,13 +1,21 @@
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../data/datasources/local/database_helper.dart';
+import '../../data/datasources/remote/gemini_service.dart';
 import '../../data/models/gasto_model.dart';
 import '../../domain/radar/price_radar_engine.dart';
 import '../../domain/radar/price_radar_models.dart';
+import '../../providers/gasto_provider.dart';
+import '../../services/connectivity_service.dart';
+import '../../services/image_service.dart';
 import '../../services/price_radar_override_store.dart';
 import '../widgets/price_radar_measure_sheet.dart';
 import 'review_expense_screen.dart';
+import 'review_price_list_screen.dart';
 
 typedef PriceRadarEntriesLoader = Future<List<PriceRadarEntry>> Function({
   required int diasVentana,
@@ -15,6 +23,12 @@ typedef PriceRadarEntriesLoader = Future<List<PriceRadarEntry>> Function({
 });
 
 typedef PriceRadarGastoLoader = Future<GastoModel?> Function(int gastoId);
+
+typedef PriceListScannerCallback = Future<PriceListExtractionResult?> Function(
+  ImageSource source,
+);
+
+typedef RadarObservationDeleter = Future<int> Function(int observacionId);
 
 class PriceRadarScreen extends StatefulWidget {
   final bool showBackButton;
@@ -38,6 +52,15 @@ class PriceRadarScreen extends StatefulWidget {
   /// Inyección opcional del almacén de ajustes manuales de medida (RADAR-02).
   final PriceRadarOverrideStore? overrideStore;
 
+  /// Inyección opcional para pruebas de escaneo de listas de precios (RADAR-04).
+  final PriceListScannerCallback? priceListScanner;
+
+  /// Inyección opcional para pruebas de guardado en lote (RADAR-04).
+  final RadarObservationsBatchSaver? onSavePriceListBatch;
+
+  /// Inyección opcional para pruebas de borrado de observación de lista (RADAR-04).
+  final RadarObservationDeleter? onDeleteObservation;
+
   const PriceRadarScreen({
     super.key,
     this.showBackButton = true,
@@ -48,6 +71,9 @@ class PriceRadarScreen extends StatefulWidget {
     this.entriesLoader,
     this.gastoLoader,
     this.overrideStore,
+    this.priceListScanner,
+    this.onSavePriceListBatch,
+    this.onDeleteObservation,
   });
 
   @override
@@ -70,12 +96,23 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
   bool _openedDirectlyToProduct = false;
   RadarSortMode _sortMode = RadarSortMode.lowestPrice;
   String? _selectedCommerceNorm;
+  RadarSourceFilter _sourceFilter = RadarSourceFilter.all;
+  bool _isScanningPriceList = false;
   int _loadGeneration = 0;
 
   bool get _isAllTime => _windowDays <= PriceRadarEngine.allTimeWindowDays;
 
   List<PriceRadarEntry> get _activeEntries =>
       _isAllTime ? (_allEntriesAll ?? _allEntries60) : _allEntries60;
+
+  bool get _hasAnyPriceListEntries =>
+      _activeEntries.any((e) => e.isPriceList);
+
+  int get _priceListEntriesCount =>
+      _activeEntries.where((e) => e.isPriceList).length;
+
+  List<PriceRadarEntry> get _filteredActiveEntries =>
+      PriceRadarEngine.filterBySource(_activeEntries, _sourceFilter);
 
   PriceRadarEntriesLoader get _entriesLoader =>
       widget.entriesLoader ??
@@ -308,7 +345,485 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     }
   }
 
+  Future<void> _openObservationSheet(PriceRadarEntry entry) async {
+    final obsId = entry.observacionId;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              entry.descripcion,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _buildListSourceBadge(),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(sheetCtx),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      _obsDetailRow('Comercio', entry.comercio),
+                      const SizedBox(height: 6),
+                      _obsDetailRow(
+                        'Precio observado',
+                        '${_formatUsd(entry.unitPriceUsd)} (${entry.packLabel})',
+                      ),
+                      const SizedBox(height: 6),
+                      _obsDetailRow('Fecha', '${_formatAge(entry.ageDays)} · ${entry.fecha}'),
+                      const SizedBox(height: 6),
+                      _obsDetailRow('Origen', 'Lista de precios (no es un gasto)'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    if (obsId != null && obsId > 0)
+                      TextButton(
+                        key: const Key('price_radar_delete_obs_btn'),
+                        onPressed: () async {
+                          Navigator.pop(sheetCtx);
+                          await _deleteObservation(obsId);
+                        },
+                        child: const Text(
+                          'Eliminar del Radar',
+                          style: TextStyle(
+                            color: AppColors.error,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(sheetCtx),
+                      child: const Text(
+                        'Cerrar',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _obsDetailRow(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _deleteObservation(int obsId) async {
+    try {
+      final deleter = widget.onDeleteObservation ??
+          DatabaseHelper.instance.softDeleteRadarObservation;
+      await deleter(obsId);
+      if (!mounted) return;
+      await _loadEntries();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Precio eliminado del Radar.',
+            style: TextStyle(color: Colors.black),
+          ),
+          backgroundColor: AppColors.primaryDark,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('Error eliminando observación en PriceRadarScreen: $e\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No pudimos eliminar este precio.',
+            style: TextStyle(color: Colors.black),
+          ),
+          backgroundColor: AppColors.primaryDark,
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  double _resolveCurrentBcvRate() {
+    try {
+      final gastoProvider = Provider.of<GastoProvider>(context, listen: false);
+      if (gastoProvider.tasaUsd > 0) return gastoProvider.tasaUsd;
+    } on ProviderNotFoundException {
+      // Tests sin GastoProvider en el árbol
+    }
+    return 0.0;
+  }
+
+  Future<void> _openScanPriceListSheet() async {
+    if (_isScanningPriceList) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Escanear lista de precios',
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(sheetCtx),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+                const Text(
+                  'Los precios se guardan solo en tu Radar, sin afectar tu presupuesto.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildSourceOptionTile(
+                  keyName: 'price_radar_scan_camera_opt',
+                  icon: Icons.photo_camera_outlined,
+                  title: 'Tomar foto',
+                  subtitle: 'Pizarra, cartel o hablador del comercio',
+                  onTap: () => Navigator.pop(sheetCtx, ImageSource.camera),
+                ),
+                const SizedBox(height: 8),
+                _buildSourceOptionTile(
+                  keyName: 'price_radar_scan_gallery_opt',
+                  icon: Icons.photo_library_outlined,
+                  title: 'Elegir de galería',
+                  subtitle: 'Lista de WhatsApp o captura de catálogo',
+                  onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (source == null || !mounted) return;
+    await _runPriceListScan(source);
+  }
+
+  Widget _buildSourceOptionTile({
+    required String keyName,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key(keyName),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppColors.primaryDark),
+                ),
+                child: Icon(icon, size: 20, color: AppColors.textPrimary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _runPriceListScan(ImageSource source) async {
+    setState(() => _isScanningPriceList = true);
+    File? pickedTempFile;
+    try {
+      PriceListExtractionResult? extraction;
+      if (widget.priceListScanner != null) {
+        extraction = await widget.priceListScanner!(source);
+      } else {
+        final connected = await ConnectivityService.instance.isConnected();
+        if (!connected) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Necesitas internet para leer una lista de precios.',
+                  style: TextStyle(color: Colors.black),
+                ),
+                backgroundColor: AppColors.primaryDark,
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+          return;
+        }
+        final picker = ImagePicker();
+        final xfile = await picker.pickImage(source: source);
+        if (xfile == null) return;
+        pickedTempFile = File(xfile.path);
+        final bytes = await ImageService.compressImage(pickedTempFile);
+        final gemini = GeminiService();
+        try {
+          extraction = await gemini.analyzePriceListImage(imageBytes: bytes);
+        } finally {
+          gemini.close();
+        }
+      }
+
+      if (!mounted || extraction == null) return;
+      if (extraction.items.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No detectamos precios en esa imagen. Intenta con una foto más clara.',
+              style: TextStyle(color: Colors.black),
+            ),
+            backgroundColor: AppColors.primaryDark,
+            duration: Duration(seconds: 3),
+          ),
+        );
+        return;
+      }
+
+      final resolvedExtraction = extraction;
+      final bcvRate = _resolveCurrentBcvRate();
+      final savedCount = await Navigator.push<int>(
+        context,
+        MaterialPageRoute<int>(
+          builder: (_) => ReviewPriceListScreen(
+            extraction: resolvedExtraction,
+            bcvRate: bcvRate,
+            currentDate: widget.currentDate,
+            onSaveBatch: widget.onSavePriceListBatch,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (savedCount != null && savedCount > 0) {
+        await _loadEntries();
+        if (!mounted) return;
+        final msg = savedCount == 1
+            ? '1 precio guardado en tu Radar.'
+            : '$savedCount precios guardados en tu Radar.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              msg,
+              style: const TextStyle(color: Colors.black),
+            ),
+            backgroundColor: AppColors.primaryDark,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e, stackTrace) {
+      debugPrint('Error escaneando lista de precios en PriceRadarScreen: $e\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No pudimos leer la lista de precios. Intenta nuevamente.',
+            style: TextStyle(color: Colors.black),
+          ),
+          backgroundColor: AppColors.primaryDark,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } finally {
+      if (source == ImageSource.camera && pickedTempFile != null) {
+        await ImageService.deleteTempFile(pickedTempFile);
+      }
+      if (mounted) {
+        setState(() => _isScanningPriceList = false);
+      }
+    }
+  }
+
+  Widget _buildListSourceBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.cardLighter,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: const Text(
+        'Lista',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textSpent,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openGasto(PriceRadarEntry entry) async {
+    if (entry.isPriceList) {
+      await _openObservationSheet(entry);
+      return;
+    }
     if (entry.gastoId <= 0) return;
     try {
       final loader =
@@ -417,7 +932,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
   @override
   Widget build(BuildContext context) {
     final allGroups = PriceRadarEngine.buildProductGroups(
-      _activeEntries,
+      _filteredActiveEntries,
       windowDays: _windowDays,
       measureOverrides: _measureOverrides,
     );
@@ -644,14 +1159,26 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
 
   Widget _buildBoardView(List<PriceRadarProductGroup> allGroups) {
     final bool hasQuery = _searchQuery.trim().isNotEmpty;
-    final filteredGroups = !hasQuery
+    final List<PriceRadarProductGroup> rawFilteredGroups = !hasQuery
         ? allGroups
         : PriceRadarEngine.buildProductGroups(
-            _activeEntries,
+            _filteredActiveEntries,
             windowDays: _windowDays,
             query: _searchQuery,
             measureOverrides: _measureOverrides,
           );
+
+    // En vista general sin búsqueda (filtro Todos), priorizar compras habituales sobre productos solo de lista
+    final List<PriceRadarProductGroup> filteredGroups;
+    if (!hasQuery && _sourceFilter == RadarSourceFilter.all) {
+      final purchaseBacked =
+          rawFilteredGroups.where((g) => !g.isOnlyPriceList).toList();
+      final listOnly =
+          rawFilteredGroups.where((g) => g.isOnlyPriceList).toList();
+      filteredGroups = [...purchaseBacked, ...listOnly];
+    } else {
+      filteredGroups = rawFilteredGroups;
+    }
 
     final changes = !hasQuery
         ? PriceRadarEngine.recentChanges(allGroups, limit: 3)
@@ -744,6 +1271,114 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                     ),
                   ),
                 ),
+
+                const SizedBox(height: 10),
+                // [RADAR-04] Tarjeta compacta: Escanear lista de precios
+                Material(
+                  color: AppColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: const Key('price_radar_scan_list_btn'),
+                    onTap: _isScanningPriceList ? null : _openScanPriceListSheet,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLight,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: AppColors.primaryDark),
+                            ),
+                            child: _isScanningPriceList
+                                ? const Padding(
+                                    padding: EdgeInsets.all(9),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.black,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.photo_camera_outlined,
+                                    size: 19,
+                                    color: AppColors.textPrimary,
+                                  ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _isScanningPriceList
+                                      ? 'Leyendo lista de precios...'
+                                      : 'Escanear lista de precios',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                                const Text(
+                                  'Foto de pizarra, cartel o WhatsApp sin registrar gasto',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                if (_hasAnyPriceListEntries && !_isLoadingAll) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    key: const Key('price_radar_source_filter_row'),
+                    height: 30,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        _buildSourceFilterChip(
+                          filter: RadarSourceFilter.all,
+                          label: 'Todos',
+                        ),
+                        const SizedBox(width: 6),
+                        _buildSourceFilterChip(
+                          filter: RadarSourceFilter.purchases,
+                          label: 'Compras',
+                        ),
+                        const SizedBox(width: 6),
+                        _buildSourceFilterChip(
+                          filter: RadarSourceFilter.priceLists,
+                          label: 'Listas ($_priceListEntriesCount)',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
 
                 if (quickChips.isNotEmpty && !_isLoadingAll) ...[
                   const SizedBox(height: 10),
@@ -1224,6 +1859,10 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  if (bestGlobal.isPriceList) ...[
+                    _buildListSourceBadge(),
+                    const SizedBox(width: 6),
+                  ],
                   Text(
                     _formatAge(bestGlobal.ageDays),
                     style: const TextStyle(
@@ -1486,6 +2125,8 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                                           ),
                                         ),
                                       ),
+                                    if (entry.isPriceList)
+                                      _buildListSourceBadge(),
                                     if (entry.measureFromOverride)
                                       Container(
                                         padding: const EdgeInsets.symmetric(
@@ -1602,9 +2243,9 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                             ),
                             const SizedBox(width: 8),
                           ],
-                          const Text(
-                            'Ver gasto ›',
-                            style: TextStyle(
+                          Text(
+                            entry.isPriceList ? 'Ver detalle ›' : 'Ver gasto ›',
+                            style: const TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textSecondary,
@@ -1620,6 +2261,40 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
           );
         }),
       ],
+    );
+  }
+
+  Widget _buildSourceFilterChip({
+    required RadarSourceFilter filter,
+    required String label,
+  }) {
+    final bool selected = _sourceFilter == filter;
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: selected ? AppColors.primaryDark : AppColors.border,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('price_radar_source_${filter.name}'),
+        onTap: () => setState(() => _sourceFilter = filter),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+                color: selected ? Colors.black : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

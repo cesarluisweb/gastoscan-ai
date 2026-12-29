@@ -650,4 +650,19 @@ class PriceRadarEngine {
     if (v == v.roundToDouble()) return v.toInt().toString();
     return v.toString().replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
   }
+
+  /// [RADAR-04] Filtra entradas del Radar por origen (`Todos`, `Compras`, `Listas`).
+  static List<PriceRadarEntry> filterBySource(
+    List<PriceRadarEntry> entries,
+    RadarSourceFilter filter,
+  ) {
+    switch (filter) {
+      case RadarSourceFilter.all:
+        return entries;
+      case RadarSourceFilter.purchases:
+        return entries.where((e) => !e.isPriceList).toList(growable: false);
+      case RadarSourceFilter.priceLists:
+        return entries.where((e) => e.isPriceList).toList(growable: false);
+    }
+  }
 }

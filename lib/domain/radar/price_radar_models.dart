@@ -14,6 +14,19 @@ enum RadarSortMode {
   recent,
 }
 
+/// Origen de una entrada en el Radar de Precios (`RADAR-04`).
+enum RadarEntrySource {
+  purchase,
+  priceList,
+}
+
+/// Filtro de origen en el tablero y detalle del Radar de Precios (`RADAR-04`).
+enum RadarSourceFilter {
+  all,
+  purchases,
+  priceLists,
+}
+
 /// Tipo de ajuste manual de medida en RADAR-02.
 enum RadarMeasureOverrideMode {
   weighedKg,
@@ -179,6 +192,12 @@ class PriceRadarEntry {
   /// Indica si [measure] proviene de un ajuste manual (`radar_measure_overrides_v1`).
   final bool measureFromOverride;
 
+  /// Origen del precio: compra real (`purchase`) o lista de precios observada (`priceList`).
+  final RadarEntrySource source;
+
+  /// ID local en `radar_observaciones` cuando [source] es [RadarEntrySource.priceList].
+  final int? observacionId;
+
   const PriceRadarEntry({
     required this.gastoId,
     required this.descripcion,
@@ -192,7 +211,11 @@ class PriceRadarEntry {
     required this.unitPriceUsd,
     this.measure,
     this.measureFromOverride = false,
+    this.source = RadarEntrySource.purchase,
+    this.observacionId,
   });
+
+  bool get isPriceList => source == RadarEntrySource.priceList;
 
   PriceRadarEntry withMeasure(
     ParsedPackageMeasure nextMeasure, {
@@ -211,6 +234,8 @@ class PriceRadarEntry {
       unitPriceUsd: unitPriceUsd,
       measure: nextMeasure,
       measureFromOverride: fromOverride,
+      source: source,
+      observacionId: observacionId,
     );
   }
 
@@ -307,6 +332,10 @@ class PriceRadarProductGroup {
   /// Compra más reciente del grupo (las entradas llegan ordenadas por recencia).
   PriceRadarEntry get latestEntry => entries.first;
 
+  /// `true` si todas las entradas del grupo provienen de listas de precios observadas (`RADAR-04`).
+  bool get isOnlyPriceList =>
+      entries.isNotEmpty && entries.every((e) => e.isPriceList);
+
   bool get canNormalize =>
       unitKind == RadarUnitKind.mass || unitKind == RadarUnitKind.volume;
 
@@ -350,5 +379,265 @@ class PriceRadarProductGroup {
       return best.normalizedPriceUsd;
     }
     return best.unitPriceUsd;
+  }
+}
+
+/// Observación de precio proveniente de una lista/cartel (`radar_observaciones` — `RADAR-04`).
+/// Nunca representa un gasto ni afecta presupuesto, balance ni rachas.
+@immutable
+class RadarObservationModel {
+  final int? id;
+  final String uuid;
+  final String descripcion;
+  final String descripcionNorm;
+  final String comercio;
+  final String comercioNorm;
+  final String fecha;
+  final double precioOriginal;
+  final String monedaOriginal;
+  final double tasaBcv;
+  final double precioUsd;
+  final bool incluyeIva;
+  final String? unidadTexto;
+  final String creadoEn;
+  final String? eliminadoEn;
+
+  const RadarObservationModel({
+    this.id,
+    required this.uuid,
+    required this.descripcion,
+    required this.descripcionNorm,
+    required this.comercio,
+    required this.comercioNorm,
+    required this.fecha,
+    required this.precioOriginal,
+    required this.monedaOriginal,
+    required this.tasaBcv,
+    required this.precioUsd,
+    this.incluyeIva = true,
+    this.unidadTexto,
+    required this.creadoEn,
+    this.eliminadoEn,
+  });
+
+  bool get esEliminado => eliminadoEn != null && eliminadoEn!.trim().isNotEmpty;
+
+  Map<String, dynamic> toMap() {
+    return {
+      if (id != null) 'id': id,
+      'uuid': uuid,
+      'descripcion': descripcion,
+      'descripcion_norm': descripcionNorm,
+      'comercio': comercio,
+      'comercio_norm': comercioNorm,
+      'fecha': fecha,
+      'precio_original': precioOriginal,
+      'moneda_original': monedaOriginal,
+      'tasa_bcv': tasaBcv,
+      'precio_usd': precioUsd,
+      'incluye_iva': incluyeIva ? 1 : 0,
+      'unidad_texto': unidadTexto,
+      'creado_en': creadoEn,
+      'eliminado_en': eliminadoEn,
+    };
+  }
+
+  Map<String, dynamic> toBackupJson() {
+    return {
+      'uuid': uuid,
+      'descripcion': descripcion,
+      'descripcion_norm': descripcionNorm,
+      'comercio': comercio,
+      'comercio_norm': comercioNorm,
+      'fecha': fecha,
+      'precio_original': precioOriginal,
+      'moneda_original': monedaOriginal,
+      'tasa_bcv': tasaBcv,
+      'precio_usd': precioUsd,
+      'incluye_iva': incluyeIva ? 1 : 0,
+      if (unidadTexto != null && unidadTexto!.trim().isNotEmpty)
+        'unidad_texto': unidadTexto,
+      'creado_en': creadoEn,
+    };
+  }
+
+  factory RadarObservationModel.fromMap(Map<String, dynamic> map) {
+    final rawMoneda = (map['moneda_original']?.toString() ?? 'USD').trim().toUpperCase();
+    final moneda = rawMoneda == 'VES' ? 'VES' : 'USD';
+    final rawIva = map['incluye_iva'];
+    final incluyeIva = rawIva is bool ? rawIva : ((rawIva as num?)?.toInt() ?? 1) != 0;
+    final rawUnidad = map['unidad_texto']?.toString().trim();
+
+    return RadarObservationModel(
+      id: (map['id'] as num?)?.toInt(),
+      uuid: (map['uuid']?.toString() ?? '').trim(),
+      descripcion: (map['descripcion']?.toString() ?? '').trim(),
+      descripcionNorm: (map['descripcion_norm']?.toString() ?? '').trim(),
+      comercio: (map['comercio']?.toString() ?? '').trim(),
+      comercioNorm: (map['comercio_norm']?.toString() ?? '').trim(),
+      fecha: (map['fecha']?.toString() ?? '').trim(),
+      precioOriginal: (map['precio_original'] as num?)?.toDouble() ?? 0.0,
+      monedaOriginal: moneda,
+      tasaBcv: (map['tasa_bcv'] as num?)?.toDouble() ?? 0.0,
+      precioUsd: (map['precio_usd'] as num?)?.toDouble() ?? 0.0,
+      incluyeIva: incluyeIva,
+      unidadTexto: (rawUnidad == null || rawUnidad.isEmpty) ? null : rawUnidad,
+      creadoEn: (map['creado_en']?.toString() ?? '').trim(),
+      eliminadoEn: map['eliminado_en']?.toString(),
+    );
+  }
+
+  RadarObservationModel copyWith({
+    int? id,
+    String? uuid,
+    String? descripcion,
+    String? descripcionNorm,
+    String? comercio,
+    String? comercioNorm,
+    String? fecha,
+    double? precioOriginal,
+    String? monedaOriginal,
+    double? tasaBcv,
+    double? precioUsd,
+    bool? incluyeIva,
+    String? unidadTexto,
+    bool clearUnidadTexto = false,
+    String? creadoEn,
+    String? eliminadoEn,
+    bool clearEliminadoEn = false,
+  }) {
+    return RadarObservationModel(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      descripcion: descripcion ?? this.descripcion,
+      descripcionNorm: descripcionNorm ?? this.descripcionNorm,
+      comercio: comercio ?? this.comercio,
+      comercioNorm: comercioNorm ?? this.comercioNorm,
+      fecha: fecha ?? this.fecha,
+      precioOriginal: precioOriginal ?? this.precioOriginal,
+      monedaOriginal: monedaOriginal ?? this.monedaOriginal,
+      tasaBcv: tasaBcv ?? this.tasaBcv,
+      precioUsd: precioUsd ?? this.precioUsd,
+      incluyeIva: incluyeIva ?? this.incluyeIva,
+      unidadTexto: clearUnidadTexto ? null : (unidadTexto ?? this.unidadTexto),
+      creadoEn: creadoEn ?? this.creadoEn,
+      eliminadoEn: clearEliminadoEn ? null : (eliminadoEn ?? this.eliminadoEn),
+    );
+  }
+}
+
+/// Artículo editable en la pantalla de revisión en lote (`ReviewPriceListScreen` — `RADAR-04`).
+@immutable
+class PriceListDraftItem {
+  final String descripcion;
+  final double precio;
+  final String moneda;
+  final String? unidad;
+  final bool selected;
+
+  const PriceListDraftItem({
+    required this.descripcion,
+    required this.precio,
+    required this.moneda,
+    this.unidad,
+    this.selected = true,
+  });
+
+  /// Calcula de forma determinista el precio equivalente en USD BCV (con +16% IVA si aplica).
+  double computeUnitPriceUsd({
+    required double bcvRate,
+    required bool pricesIncludeIva,
+  }) {
+    if (precio <= 0) return 0.0;
+    final double baseUsd;
+    if (moneda == 'VES') {
+      if (bcvRate <= 0) return 0.0;
+      baseUsd = precio / bcvRate;
+    } else {
+      baseUsd = precio;
+    }
+    return pricesIncludeIva ? baseUsd : baseUsd * 1.16;
+  }
+
+  PriceListDraftItem copyWith({
+    String? descripcion,
+    double? precio,
+    String? moneda,
+    String? unidad,
+    bool clearUnidad = false,
+    bool? selected,
+  }) {
+    return PriceListDraftItem(
+      descripcion: descripcion ?? this.descripcion,
+      precio: precio ?? this.precio,
+      moneda: moneda ?? this.moneda,
+      unidad: clearUnidad ? null : (unidad ?? this.unidad),
+      selected: selected ?? this.selected,
+    );
+  }
+}
+
+/// Resultado estructurado devuelto por el Worker (`tipo: "lista_precios"` — `RADAR-04`).
+@immutable
+class PriceListExtractionResult {
+  final String? comercioSugerido;
+  final String monedaPredominante;
+  final bool preciosIncluyenIva;
+  final List<PriceListDraftItem> items;
+  final String modoProcesamiento;
+
+  const PriceListExtractionResult({
+    this.comercioSugerido,
+    this.monedaPredominante = 'USD',
+    this.preciosIncluyenIva = true,
+    required this.items,
+    this.modoProcesamiento = 'vision',
+  });
+
+  factory PriceListExtractionResult.fromJson(Map<String, dynamic> json) {
+    final predominante =
+        (json['moneda_predominante']?.toString().trim().toUpperCase() == 'VES')
+            ? 'VES'
+            : 'USD';
+    final comercioRaw = json['comercio_sugerido']?.toString().trim();
+    final incluyeIva = json['precios_incluyen_iva'] != false;
+    final modo = (json['modo_procesamiento']?.toString().trim() ?? 'vision');
+    final rawItems = json['items'];
+    final parsedItems = <PriceListDraftItem>[];
+
+    if (rawItems is List) {
+      for (final raw in rawItems) {
+        if (raw is! Map) continue;
+        final desc = (raw['descripcion']?.toString() ?? '').trim();
+        final rawPrecio = raw['precio'];
+        final double? precio = rawPrecio is num
+            ? rawPrecio.toDouble()
+            : double.tryParse(rawPrecio?.toString().replaceAll(',', '.') ?? '');
+        if (desc.isEmpty || precio == null || !precio.isFinite || precio <= 0) {
+          continue;
+        }
+        final rawMoneda = raw['moneda']?.toString().trim().toUpperCase();
+        final moneda =
+            (rawMoneda == 'VES' || rawMoneda == 'USD') ? rawMoneda! : predominante;
+        final rawUnidad = raw['unidad']?.toString().trim();
+        parsedItems.add(
+          PriceListDraftItem(
+            descripcion: desc,
+            precio: precio,
+            moneda: moneda,
+            unidad: (rawUnidad == null || rawUnidad.isEmpty) ? null : rawUnidad,
+          ),
+        );
+      }
+    }
+
+    return PriceListExtractionResult(
+      comercioSugerido:
+          (comercioRaw == null || comercioRaw.isEmpty) ? null : comercioRaw,
+      monedaPredominante: predominante,
+      preciosIncluyenIva: incluyeIva,
+      items: parsedItems,
+      modoProcesamiento: modo,
+    );
   }
 }

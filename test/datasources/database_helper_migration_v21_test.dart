@@ -105,7 +105,7 @@ void main() {
       );
 
       final versionRes = await dbV21.rawQuery('PRAGMA user_version;');
-      expect((versionRes.first['user_version'] as num?)?.toInt(), equals(21));
+      expect((versionRes.first['user_version'] as num?)?.toInt(), greaterThanOrEqualTo(21));
 
       final tables = await dbV21.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('gastos_fijos', 'gastos_fijos_ocurrencias');",

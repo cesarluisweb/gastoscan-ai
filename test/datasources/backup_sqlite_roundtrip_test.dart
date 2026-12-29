@@ -97,7 +97,7 @@ void main() {
         });
 
         final snapshot = await source.dbHelper.exportarSnapshotRespaldo();
-        expect(snapshot.esquemaSqlite, equals(21));
+        expect(snapshot.esquemaSqlite, equals(22));
         expect(snapshot.gastos, hasLength(1));
         expect(snapshot.gastos.single.uuid, equals('u-roundtrip-1'));
         expect(snapshot.shoppingItems.single.gastoUuid, equals('u-roundtrip-1'));

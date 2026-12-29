@@ -94,7 +94,7 @@ class DatabaseHelper {
   static Database? get testDatabase => _database;
 
   /// [E0-01] Abre una base de datos SQLite de prueba en memoria utilizando el esquema
-  /// y las migraciones oficiales de produccion de DatabaseHelper (v21).
+  /// y las migraciones oficiales de produccion de DatabaseHelper (v22).
   @visibleForTesting
   static Future<Database> openTestDatabase({
     required DatabaseFactory factory,
@@ -104,7 +104,7 @@ class DatabaseHelper {
     final db = await factory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 21,
+        version: 22,
         onCreate: instance._createDB,
         onUpgrade: instance._upgradeDB,
         onConfigure: instance._onConfigure,
@@ -128,7 +128,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 21,
+      version: 22,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onConfigure: _onConfigure,
@@ -514,6 +514,29 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_gasto_uuid ON gastos_fijos_ocurrencias (gasto_uuid);');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_plantilla_fecha ON gastos_fijos_ocurrencias (plantilla_uuid, fecha_programada);');
     }
+    if (oldVersion < 22) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS radar_observaciones (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          uuid TEXT NOT NULL UNIQUE,
+          descripcion TEXT NOT NULL,
+          descripcion_norm TEXT NOT NULL,
+          comercio TEXT NOT NULL,
+          comercio_norm TEXT NOT NULL,
+          fecha TEXT NOT NULL,
+          precio_original REAL NOT NULL,
+          moneda_original TEXT NOT NULL,
+          tasa_bcv REAL NOT NULL,
+          precio_usd REAL NOT NULL,
+          incluye_iva INTEGER NOT NULL DEFAULT 1,
+          unidad_texto TEXT,
+          creado_en TEXT NOT NULL,
+          eliminado_en TEXT
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_fecha ON radar_observaciones (fecha DESC);');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_comercio ON radar_observaciones (comercio_norm);');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -705,6 +728,29 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_synced ON gastos_fijos_ocurrencias (synced);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_gasto_uuid ON gastos_fijos_ocurrencias (gasto_uuid);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_gfo_plantilla_fecha ON gastos_fijos_ocurrencias (plantilla_uuid, fecha_programada);');
+
+    // Tabla de observaciones de listas de precios (RADAR-04, separada de gastos)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS radar_observaciones (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uuid TEXT NOT NULL UNIQUE,
+        descripcion TEXT NOT NULL,
+        descripcion_norm TEXT NOT NULL,
+        comercio TEXT NOT NULL,
+        comercio_norm TEXT NOT NULL,
+        fecha TEXT NOT NULL,
+        precio_original REAL NOT NULL,
+        moneda_original TEXT NOT NULL,
+        tasa_bcv REAL NOT NULL,
+        precio_usd REAL NOT NULL,
+        incluye_iva INTEGER NOT NULL DEFAULT 1,
+        unidad_texto TEXT,
+        creado_en TEXT NOT NULL,
+        eliminado_en TEXT
+      )
+    ''');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_fecha ON radar_observaciones (fecha DESC);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_comercio ON radar_observaciones (comercio_norm);');
 
     // Tabla virtual FTS5 independiente para búsqueda profunda
     try {
@@ -1896,11 +1942,174 @@ class DatabaseHelper {
           cantidad: cant > 0 ? cant : 1.0,
           unitPriceUsd: unitUsd,
           measure: measure,
+          source: RadarEntrySource.purchase,
         ),
       );
     }
 
+    // [RADAR-04] Sumar observaciones de listas de precios (separadas de gastos)
+    final List<Object?> obsArgs = <Object?>[];
+    String obsDateFilterSql = '';
+    if (!isAllTime) {
+      final cutoffUtc = refUtc.subtract(Duration(days: diasVentana));
+      final fechaLimiteIso =
+          '${cutoffUtc.year.toString().padLeft(4, '0')}-${cutoffUtc.month.toString().padLeft(2, '0')}-${cutoffUtc.day.toString().padLeft(2, '0')}';
+      obsDateFilterSql = 'AND substr(fecha, 1, 10) >= ?';
+      obsArgs.add(fechaLimiteIso);
+    }
+
+    final obsRows = await db.rawQuery('''
+      SELECT id, descripcion, descripcion_norm, comercio, comercio_norm,
+             fecha, precio_usd, unidad_texto
+      FROM radar_observaciones
+      WHERE eliminado_en IS NULL
+        $obsDateFilterSql
+      ORDER BY fecha DESC, id DESC
+      LIMIT 2000
+    ''', obsArgs);
+
+    for (final row in obsRows) {
+      final rawDesc = ((row['descripcion'] as String?) ?? '').trim();
+      if (rawDesc.isEmpty) continue;
+      final normDesc = ((row['descripcion_norm'] as String?)?.isNotEmpty == true)
+          ? (row['descripcion_norm'] as String)
+          : normalizeProductText(rawDesc);
+      if (normDesc.length <= 2) continue;
+
+      final fechaStr = (row['fecha'] as String?) ?? '';
+      final ageDays = daysBetweenIsoAndReference(fechaStr, referenceDate: refUtc);
+      if (ageDays == null || ageDays < 0 || (!isAllTime && ageDays > diasVentana)) {
+        continue;
+      }
+
+      final unitUsd = (row['precio_usd'] as num?)?.toDouble() ?? 0.0;
+      if (unitUsd <= 0) continue;
+
+      final rawUnidad = ((row['unidad_texto'] as String?) ?? '').trim();
+      final descForMeasure =
+          rawUnidad.isNotEmpty ? '$rawDesc $rawUnidad' : rawDesc;
+      final measure = PriceRadarEngine.parsePackageMeasure(descForMeasure) ??
+          PriceRadarEngine.parsePackageMeasure(rawDesc);
+      final baseKey = PriceRadarEngine.extractBaseProductKey(rawDesc);
+      final rawComercio = (row['comercio'] as String?) ?? 'Otro comercio';
+      final obsId = (row['id'] as num?)?.toInt();
+
+      entries.add(
+        PriceRadarEntry(
+          gastoId: 0,
+          descripcion: rawDesc,
+          descripcionNorm: normDesc,
+          baseKey: baseKey,
+          comercio: formatCommerceDisplay(rawComercio),
+          comercioNorm: ((row['comercio_norm'] as String?)?.isNotEmpty == true)
+              ? (row['comercio_norm'] as String)
+              : normalizeCommerce(rawComercio),
+          fecha: fechaStr,
+          ageDays: ageDays,
+          cantidad: 1.0,
+          unitPriceUsd: unitUsd,
+          measure: measure,
+          source: RadarEntrySource.priceList,
+          observacionId: obsId,
+        ),
+      );
+    }
+
+    entries.sort((a, b) {
+      final dateCmp = b.fecha.compareTo(a.fecha);
+      if (dateCmp != 0) return dateCmp;
+      final idA = a.isPriceList ? (a.observacionId ?? 0) : a.gastoId;
+      final idB = b.isPriceList ? (b.observacionId ?? 0) : b.gastoId;
+      return idB.compareTo(idA);
+    });
+
     return entries;
+  }
+
+  /// [RADAR-04] Inserta un lote de observaciones de lista de precios en una transacción atómica.
+  Future<int> insertRadarObservationsBatch(
+    List<RadarObservationModel> observations,
+  ) async {
+    if (observations.isEmpty) return 0;
+    final db = await instance.database;
+    int inserted = 0;
+    await db.transaction((txn) async {
+      for (final obs in observations) {
+        final desc = obs.descripcion.trim();
+        final comercio = obs.comercio.trim();
+        if (desc.isEmpty || comercio.isEmpty || obs.precioUsd <= 0) continue;
+        final row = obs.copyWith(
+          descripcion: desc,
+          descripcionNorm: obs.descripcionNorm.isNotEmpty
+              ? obs.descripcionNorm
+              : normalizeProductText(desc),
+          comercio: comercio,
+          comercioNorm: obs.comercioNorm.isNotEmpty
+              ? obs.comercioNorm
+              : normalizeCommerce(comercio),
+        ).toMap();
+        row.remove('id');
+        final id = await txn.insert(
+          'radar_observaciones',
+          row,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        if (id > 0) inserted++;
+      }
+    });
+    return inserted;
+  }
+
+  /// [RADAR-04] Consulta una observación activa por ID local.
+  Future<RadarObservationModel?> getRadarObservationById(int id) async {
+    if (id <= 0) return null;
+    final db = await instance.database;
+    final rows = await db.query(
+      'radar_observaciones',
+      where: 'id = ? AND eliminado_en IS NULL',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return RadarObservationModel.fromMap(rows.first);
+  }
+
+  /// [RADAR-04] Actualiza una observación de precio existente.
+  Future<int> updateRadarObservation(RadarObservationModel obs) async {
+    if (obs.id == null || obs.id! <= 0) return 0;
+    final db = await instance.database;
+    final desc = obs.descripcion.trim();
+    final comercio = obs.comercio.trim();
+    return await db.update(
+      'radar_observaciones',
+      {
+        'descripcion': desc,
+        'descripcion_norm': normalizeProductText(desc),
+        'comercio': comercio,
+        'comercio_norm': normalizeCommerce(comercio),
+        'fecha': obs.fecha,
+        'precio_original': obs.precioOriginal,
+        'moneda_original': obs.monedaOriginal,
+        'tasa_bcv': obs.tasaBcv,
+        'precio_usd': obs.precioUsd,
+        'incluye_iva': obs.incluyeIva ? 1 : 0,
+        'unidad_texto': obs.unidadTexto,
+      },
+      where: 'id = ? AND eliminado_en IS NULL',
+      whereArgs: [obs.id],
+    );
+  }
+
+  /// [RADAR-04] Elimina lógicamente una observación de lista de precios del Radar.
+  Future<int> softDeleteRadarObservation(int id) async {
+    if (id <= 0) return 0;
+    final db = await instance.database;
+    return await db.update(
+      'radar_observaciones',
+      {'eliminado_en': DateTime.now().toIso8601String()},
+      where: 'id = ? AND eliminado_en IS NULL',
+      whereArgs: [id],
+    );
   }
 
   /// Obtiene un gasto específico no eliminado junto con sus artículos por ID local.
@@ -3584,6 +3793,14 @@ class DatabaseHelper {
       final gastosFijosOcurrencias =
           occRows.map(GastoFijoOcurrenciaModel.fromMap).toList();
 
+      final radarObsRows = await txn.query(
+        'radar_observaciones',
+        where: 'eliminado_en IS NULL',
+        orderBy: 'fecha DESC, id DESC',
+      );
+      final radarObservaciones =
+          radarObsRows.map(RadarObservationModel.fromMap).toList();
+
       return BackupDocument(
         esquemaSqlite: esquemaSqlite,
         gastos: gastos,
@@ -3594,6 +3811,7 @@ class DatabaseHelper {
         habitoMeta: habitoMeta,
         gastosFijos: gastosFijos,
         gastosFijosOcurrencias: gastosFijosOcurrencias,
+        radarObservaciones: radarObservaciones,
       );
     });
   }
@@ -3912,6 +4130,17 @@ class DatabaseHelper {
           conflictAlgorithm: ConflictAlgorithm.ignore,
         );
         if (insertedId > 0) habitoMetaInserted++;
+      }
+
+      // 9. Observaciones de listas de precios del Radar (RADAR-04, fusión idempotente por uuid)
+      for (final r in document.radarObservaciones) {
+        final map = r.copyWith(clearEliminadoEn: true).toMap();
+        map.remove('id');
+        await txn.insert(
+          'radar_observaciones',
+          map,
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
       }
 
       // 8. Gastos fijos y ocurrencias (FIN-16, fusión idempotente sin pisar locales existentes)

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/constants/app_constants.dart';
 import '../../../services/category_classifier_service.dart';
 import '../../../services/chat_context_builder.dart';
+import '../../../domain/radar/price_radar_models.dart';
 import '../../models/gemini_extraction_result.dart';
 import '../../models/item_gasto_model.dart';
 import '../../models/shopping_item_model.dart';
@@ -150,6 +151,72 @@ class GeminiService {
     } catch (e) {
       if (e is Exception) rethrow;
       throw Exception('Error interno al analizar imagen: $e');
+    }
+  }
+
+  /// [RADAR-04] Extrae artículos y precios de una fotografía o captura de lista de precios
+  /// (pizarra, cartel o catálogo de WhatsApp) sin crear gastos.
+  Future<PriceListExtractionResult> analyzePriceListImage({
+    required Uint8List imageBytes,
+    String apiKey = 'proxy',
+  }) async {
+    try {
+      final headers = await _buildHeaders(explicitKey: apiKey);
+      final base64Image = base64Encode(imageBytes);
+
+      final uri = Uri.parse('$_baseUrl/analyze-receipt');
+      final response = await _client.post(
+        uri,
+        headers: headers,
+        body: jsonEncode({
+          'tipo': 'lista_precios',
+          'imageBase64': base64Image,
+          'forceVision': true,
+        }),
+      ).timeout(const Duration(seconds: 60));
+
+      if (response.statusCode == 200) {
+        final jsonResult = jsonDecode(response.body) as Map<String, dynamic>;
+        return PriceListExtractionResult.fromJson(jsonResult);
+      }
+      if (response.statusCode == 401) {
+        throw Exception('No estás autenticado o tu sesión caducó. Intenta nuevamente.');
+      }
+
+      try {
+        final errorBody = jsonDecode(response.body);
+        if (errorBody is Map) {
+          if (errorBody['isCustomKey'] == true && errorBody['error'] != null) {
+            throw Exception(errorBody['error'].toString());
+          }
+          if (response.statusCode == 429 &&
+              errorBody['dailyLimitReached'] == true &&
+              errorBody['error'] != null) {
+            throw Exception(errorBody['error'].toString());
+          }
+          final msg = errorBody['error']?.toString();
+          if (msg != null && msg.isNotEmpty) {
+            throw Exception(msg);
+          }
+        }
+      } catch (e) {
+        if (e is Exception && !e.toString().contains('FormatException')) {
+          rethrow;
+        }
+      }
+
+      if (response.statusCode == 429) {
+        throw Exception('Límite de solicitudes alcanzado. Intenta en unos segundos.');
+      }
+      if (response.statusCode == 502 ||
+          response.statusCode == 503 ||
+          response.statusCode == 504) {
+        throw Exception('El servicio de IA está temporalmente ocupado. Intenta en un momento.');
+      }
+      throw Exception('No pudimos leer la lista de precios. Intenta con una foto más clara.');
+    } catch (e) {
+      if (e is Exception) rethrow;
+      throw Exception('No pudimos leer la lista de precios. Intenta nuevamente.');
     }
   }
 
