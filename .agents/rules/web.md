@@ -42,9 +42,9 @@ description: "Estándares de desarrollo web, enrutamiento en Astro, cabeceras de
   - La suma de los productos del desglose interno debe coincidir al céntimo en la misma divisa con el encabezado.
 
 ## 4. Jerarquía Visual de Llamados a la Acción (Hero)
-- **Botón Principal Exclusivo:** El color amarillo oficial (`#FACC15`) queda reservado para la acción de conversión primaria (`Descargar en Google Play` en producción abierta). Queda descontinuada la descarga directa de archivos APK en la web.
-- **Botón Secundario (Canales / Funciones):** Debe diseñarse con estilo contorno/blanco (`bg-white hover:bg-slate-50 border border-slate-300 text-slate-800`), limitando los colores de terceros (ej. verde WhatsApp `#25D366`) estrictamente al icono vectorizado para no saturar ni competir con el botón principal.
-- **Microtexto Inferior:** Debe ser minimalista (ej. `✓ Gratis en Google Play · Android 8.0 o superior`), evitando repetir información ya comunicada por los botones superiores.
+- **Botón Principal Exclusivo (CTA Único):** En el Hero, mostrar únicamente la acción primaria (`Descargar en Google Play` en amarillo oficial `#FACC15`). Evitar botones secundarios distractores (como `Ver funciones`) que compitan con la conversión principal. Queda descontinuada la descarga directa de archivos APK en la web.
+- **Botones Secundarios en Otras Secciones:** Cuando una sección inferior requiera botón secundario (canales, calculadora), usar contorno blanco (`bg-white hover:bg-slate-50 border border-slate-300 text-slate-800`), limitando colores de terceros (ej. verde WhatsApp `#25D366`) al icono vectorizado.
+- **Microtexto Inferior:** Minimalista y orientado a prueba social y valor clave (ej. `★ 5,0 en Google Play · 100 % gratis y sin anuncios · ≈20 MB`), sin repetir texto del botón principal.
 
 ## 5. Invariantes de Arquitectura y Resiliencia del Panel Web
 - **Jerarquía Fija de Capas (`z-index`):** Todos los drawers, modales y toasts del panel deben declarar clase arbitraria de Tailwind junto con `style="z-index: N;"` siguiendo esta escala estricta:
@@ -83,3 +83,14 @@ description: "Estándares de desarrollo web, enrutamiento en Astro, cabeceras de
 - **Logos de terceros fieles:** No dibujar a mano iconos de marcas externas (ej. PayPal, Binance). Descargar el SVG oficial y guardarlo en `landing/public/icons/`.
 - **Banderas en SVG oficial:** No simular banderas con franjas CSS ni usar emojis de bandera (Chrome en Windows los renderiza mal). Descargar el SVG oficial (ej. `flag-icons`) en `landing/public/icons/` y mostrarlo con `<img>`.
 - **Sobriedad en tarjetas de apoyo (`#donar`):** Mantener bordes neutros uniformes en todas las tarjetas y evitar pastillas de "Recomendado". El botón amarillo (`#FACC15`) es suficiente para destacar la opción principal.
+
+## 7. SEO, Analítica y Descubribilidad Pública
+- **Herramientas conectadas (propiedad `https://rindemas.cesarluis.com/`):**
+  - **Google Search Console (GSC):** verificado mediante etiqueta `<meta name="google-site-verification" ...>` en `index.astro` y sitemap `sitemap-index.xml`.
+  - **Bing Webmaster Tools:** sincronizado desde GSC con `sitemap-index.xml`.
+  - **Google Analytics 4 (GA4):** ID de medición `G-CEJTFH6DNY` (eventos `click_google_play`, `click_panel_web`, `click_calculadora_bcv`, `share_whatsapp`).
+  - **Cloudflare Web Analytics:** beacon sin cookies en páginas públicas.
+- **Aislamiento de privacidad (`/panel` sin rastreo):** GA4 y Cloudflare Web Analytics solo se cargan en páginas públicas (`index.astro`, `calculadora-dolar-bcv.astro`), **nunca** en `/panel` ni en vistas privadas de finanzas. Cualquier uso de cookies de analítica en páginas públicas debe quedar declarado en `landing/src/pages/privacidad.astro`.
+- **Sitemap automático y URLs canónicas (`@astrojs/sitemap`):** Dado que `firebase.json` usa `"cleanUrls": true` y `"trailingSlash": false`, `astro.config.mjs` debe excluir `/panel` y `/eliminar-cuenta` y normalizar en `serialize(item)` eliminando la barra final `/` en rutas distintas a la raíz para coincidir exactamente con `<link rel="canonical">`. `landing/public/robots.txt` debe apuntar a `https://rindemas.cesarluis.com/sitemap-index.xml`.
+- **Archivo `llms.txt`:** Mantener actualizado `landing/public/llms.txt` cuando cambien funciones principales, precios o rutas públicas de la landing.
+- **Simetría en reseñas (`reviews.js`):** Al agregar o retirar reseñas reales, mantener el contenedor en `#resenas` con `flex flex-wrap justify-center` para preservar simetría tanto en número par como impar de tarjetas.
