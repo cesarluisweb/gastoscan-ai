@@ -156,6 +156,10 @@ void main() {
 
         await tester.pumpWidget(createWidgetUnderTest());
         await tester.pump();
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
+        await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
         expect(fakeDb.insertedPaths, ['/cache/shared_receipt_1.jpg']);
@@ -180,6 +184,10 @@ void main() {
         );
 
         await tester.pumpWidget(createWidgetUnderTest());
+        await tester.pump();
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        });
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
 
