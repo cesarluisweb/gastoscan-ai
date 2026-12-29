@@ -8,6 +8,7 @@
 - **Mapa de código:** `docs/CODE_MAP.md` se regenera con `node scripts/gen_code_map.js`; el hook de pre-commit lo actualiza.
 
 ## Tareas en Curso
+- **UX-24 (Captura ultra-rápida desde fuera de la app — Paso 1):** `Implementada 🔧` (`1.8.0+5`, 0 deps nuevas): Share Intent (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` → `ScanQueueProvider`) + App Shortcuts (`Escanear factura` y `Dictar gasto` anclables al escritorio). Ver `docs/DOC_CAPTURA_RAPIDA_UX24.md`. Paso 2 (Home Widget) `Pendiente`.
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-02 (importación CSV/MyMoney Pro):** `Pendiente`.
 - **Marketing / Play Store pendiente:** Actualizar textos ASO en Play Console (`docs/FICHA_GOOGLE_PLAY.md`), tomar capturas nuevas de funciones llamativas de `1.7.0` (*Gastos fijos*, *Radar de precios*, *Dictado continuo*) para refrescar la ficha y pedir reseñas públicas mañana 29/12 (recordatorio creado en Google Calendar).

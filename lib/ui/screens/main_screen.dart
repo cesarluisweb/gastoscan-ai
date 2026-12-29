@@ -13,6 +13,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../data/models/gemini_extraction_result.dart';
 import '../../services/notification_service.dart';
+import '../../services/quick_capture_intent_service.dart';
 import '../../services/document_scanner_service.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/sync_service.dart';
@@ -130,7 +131,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   }
 
   void _ejecutarChequeoResena() {
-    if (!mounted || _currentIndex != 0 || _showingChat || _isHandlingAction) return;
+    if (!mounted || _currentIndex != 0 || _showingChat || _isHandlingAction || _isHandlingQuickCapture) return;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return;
     if (MediaQuery.of(context).viewInsets.bottom > 0) return;
@@ -173,10 +174,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     NotificationService.instance.pendingActionNotifier.addListener(_drainLaunchActions);
     NotificationService.instance.selectedPayloadNotifier.addListener(_drainLaunchActions);
+    QuickCaptureIntentService.instance.pendingEventNotifier.addListener(_drainQuickCaptureEvents);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _inicializarServiciosSegundoPlano();
       _drainLaunchActions();
+      unawaited(_inicializarCapturaRapida());
     });
   }
 
@@ -293,6 +296,103 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   }
 
   bool _isHandlingAction = false;
+  bool _isHandlingQuickCapture = false;
+
+  Future<void> _inicializarCapturaRapida() async {
+    try {
+      await QuickCaptureIntentService.instance.initialize();
+    } catch (e) {
+      debugPrint('MainScreen: Error inicializando captura rapida: $e');
+    }
+    if (mounted) {
+      await _drainQuickCaptureEvents();
+    }
+  }
+
+  Future<void> _drainQuickCaptureEvents() async {
+    if (!mounted || _isHandlingQuickCapture) return;
+    final event = QuickCaptureIntentService.instance.takeNextEvent();
+    if (event == null) return;
+
+    _isHandlingQuickCapture = true;
+    _cancelReviewPromptTimer();
+    _dismissFabHint();
+
+    try {
+      if (_bloquearSiHayReemplazoPendiente(context)) {
+        return;
+      }
+
+      switch (event.kind) {
+        case QuickCaptureActionKind.scanCamera:
+          if (_showingChat && mounted) {
+            setState(() => _showingChat = false);
+          }
+          await escanearFacturaConCamara(context);
+          break;
+        case QuickCaptureActionKind.voiceDictation:
+          if (_showingChat && mounted) {
+            setState(() => _showingChat = false);
+          }
+          abrirDictadoVoz(context);
+          break;
+        case QuickCaptureActionKind.sharedImages:
+          await _encolarImagenesCompartidas(event.imagePaths);
+          break;
+      }
+    } finally {
+      _isHandlingQuickCapture = false;
+      if (mounted && QuickCaptureIntentService.instance.hasPendingEvents) {
+        unawaited(_drainQuickCaptureEvents());
+      }
+    }
+  }
+
+  Future<void> _encolarImagenesCompartidas(List<String> imagePaths) async {
+    if (imagePaths.isEmpty || !mounted) return;
+    final scanQueue = Provider.of<ScanQueueProvider>(context, listen: false);
+    try {
+      await scanQueue.ready.timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('MainScreen: Tiempo de espera agotado esperando a ScanQueueProvider.ready (share): $e');
+    }
+    if (!mounted) return;
+
+    int addedCount = 0;
+    if (imagePaths.length == 1) {
+      final ok = await scanQueue.enqueue(imagePaths.first);
+      addedCount = ok ? 1 : 0;
+    } else {
+      addedCount = await scanQueue.enqueueMultiple(imagePaths);
+    }
+    if (!mounted) return;
+
+    HapticFeedback.mediumImpact();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    if (addedCount > 0) {
+      final message = addedCount == 1
+          ? 'Comprobante agregado a la cola de escaneo.'
+          : '$addedCount comprobantes agregados a la cola de escaneo.';
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            message,
+            style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+          ),
+          backgroundColor: AppColors.primary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Este comprobante ya estaba en la cola de escaneo.'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
+  }
 
   /// Consume intenciones de navegación pendientes asegurando que ScanQueueProvider.ready
   /// haya completado su carga desde SQLite antes de evaluar comprobantes disponibles.
@@ -451,6 +551,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _cancelReviewPromptTimer();
     NotificationService.instance.pendingActionNotifier.removeListener(_drainLaunchActions);
     NotificationService.instance.selectedPayloadNotifier.removeListener(_drainLaunchActions);
+    QuickCaptureIntentService.instance.pendingEventNotifier.removeListener(_drainQuickCaptureEvents);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -469,6 +570,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       SyncCoordinator.instance.request(SyncTrigger.reanudacion);
       unawaited(ReviewPromptService.instance.recordAppSession());
       _drainLaunchActions();
+      unawaited(_drainQuickCaptureEvents());
       _scheduleReviewPromptCheck();
     }
   }

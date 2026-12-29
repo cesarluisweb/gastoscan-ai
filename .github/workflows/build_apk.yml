@@ -130,7 +130,7 @@ jobs:
       - name: Generar Iconos de App
         run: flutter pub run flutter_launcher_icons
 
-      - name: Inyectar MainActivity.kt con guardado nativo SAF (ACTION_CREATE_DOCUMENT)
+      - name: Inyectar MainActivity.kt con guardado nativo SAF y captura rapida (UX-24)
         run: |
           mkdir -p android/app/src/main/kotlin/com/cesarluis/rindemas
           cat << 'EOF' > android/app/src/main/kotlin/com/cesarluis/rindemas/MainActivity.kt
@@ -138,6 +138,7 @@ jobs:
 
           import android.app.Activity
           import android.content.Intent
+          import android.net.Uri
           import android.os.Build
           import android.os.Bundle
           import androidx.core.view.WindowCompat
@@ -149,11 +150,22 @@ jobs:
           class MainActivity : FlutterActivity() {
               companion object {
                   private const val FILE_SAVER_CHANNEL = "com.cesarluis.rindemas/file_saver"
+                  private const val QUICK_CAPTURE_CHANNEL = "com.cesarluis.rindemas/quick_capture"
+                  private const val ACTION_QUICK_SCAN = "com.cesarluis.rindemas.action.QUICK_SCAN"
+                  private const val ACTION_QUICK_VOICE = "com.cesarluis.rindemas.action.QUICK_VOICE"
                   private const val REQUEST_CREATE_DOCUMENT = 9401
+                  private const val MAX_SHARED_IMAGES = 10
+                  private const val MAX_SHARED_IMAGE_BYTES = 25L * 1024L * 1024L
+                  private const val STALE_SHARED_TTL_MS = 24L * 60L * 60L * 1000L
               }
 
               private var pendingResult: MethodChannel.Result? = null
               private var pendingSourcePath: String? = null
+
+              private var quickCaptureChannel: MethodChannel? = null
+              private var isQuickCaptureReady: Boolean = false
+              private val pendingQuickCaptureEvents = ArrayDeque<Map<String, Any>>()
+              private val quickCaptureLock = Any()
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -161,6 +173,15 @@ jobs:
                       window.isNavigationBarContrastEnforced = false
                   }
                   WindowCompat.setDecorFitsSystemWindows(window, false)
+                  if (savedInstanceState == null) {
+                      handleQuickCaptureIntent(intent)
+                  }
+              }
+
+              override fun onNewIntent(intent: Intent) {
+                  super.onNewIntent(intent)
+                  setIntent(intent)
+                  handleQuickCaptureIntent(intent)
               }
 
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -201,6 +222,157 @@ jobs:
                               result.notImplemented()
                           }
                       }
+
+                  val qcChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, QUICK_CAPTURE_CHANNEL)
+                  quickCaptureChannel = qcChannel
+                  qcChannel.setMethodCallHandler { call, result ->
+                      if (call.method == "consumePendingEvents") {
+                          val drained: List<Map<String, Any>> = synchronized(quickCaptureLock) {
+                              isQuickCaptureReady = true
+                              val copy = pendingQuickCaptureEvents.toList()
+                              pendingQuickCaptureEvents.clear()
+                              copy
+                          }
+                          result.success(drained)
+                      } else {
+                          result.notImplemented()
+                      }
+                  }
+              }
+
+              override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+                  synchronized(quickCaptureLock) {
+                      isQuickCaptureReady = false
+                      quickCaptureChannel = null
+                  }
+                  super.cleanUpFlutterEngine(flutterEngine)
+              }
+
+              private fun handleQuickCaptureIntent(incoming: Intent?) {
+                  if (incoming == null) return
+                  if ((incoming.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return
+
+                  when (incoming.action) {
+                      ACTION_QUICK_SCAN -> {
+                          incoming.action = null
+                          dispatchQuickCaptureEvent(mapOf("type" to "shortcut_scan"))
+                      }
+                      ACTION_QUICK_VOICE -> {
+                          incoming.action = null
+                          dispatchQuickCaptureEvent(mapOf("type" to "shortcut_voice"))
+                      }
+                      Intent.ACTION_SEND -> {
+                          if (incoming.type?.startsWith("image/") == true) {
+                              var uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                  incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                              } else {
+                                  @Suppress("DEPRECATION")
+                                  incoming.getParcelableExtra(Intent.EXTRA_STREAM)
+                              }
+                              if (uri == null && incoming.clipData != null && incoming.clipData!!.itemCount > 0) {
+                                  uri = incoming.clipData!!.getItemAt(0)?.uri
+                              }
+                              incoming.action = null
+                              if (uri != null) {
+                                  copySharedUrisAndDispatch(listOf(uri))
+                              }
+                          }
+                      }
+                      Intent.ACTION_SEND_MULTIPLE -> {
+                          if (incoming.type?.startsWith("image/") == true) {
+                              val uris: MutableList<Uri> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                  incoming.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)?.toMutableList()
+                                      ?: mutableListOf()
+                              } else {
+                                  @Suppress("DEPRECATION")
+                                  incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.toMutableList()
+                                      ?: mutableListOf()
+                              }
+                              if (uris.isEmpty() && incoming.clipData != null) {
+                                  val clip = incoming.clipData!!
+                                  for (i in 0 until clip.itemCount) {
+                                      clip.getItemAt(i)?.uri?.let { uris.add(it) }
+                                  }
+                              }
+                              incoming.action = null
+                              if (uris.isNotEmpty()) {
+                                  copySharedUrisAndDispatch(uris.take(MAX_SHARED_IMAGES))
+                              }
+                          }
+                      }
+                  }
+              }
+
+              private fun copySharedUrisAndDispatch(uris: List<Uri>) {
+                  Thread {
+                      val sharedDir = File(cacheDir, "shared_receipts")
+                      if (!sharedDir.exists()) {
+                          sharedDir.mkdirs()
+                      }
+                      val now = System.currentTimeMillis()
+                      sharedDir.listFiles()?.forEach { existing ->
+                          if (now - existing.lastModified() > STALE_SHARED_TTL_MS) {
+                              existing.delete()
+                          }
+                      }
+
+                      val copiedPaths = mutableListOf<String>()
+                      for ((index, uri) in uris.withIndex()) {
+                          try {
+                              val mime = contentResolver.getType(uri) ?: "image/jpeg"
+                              val ext = when {
+                                  mime.contains("png", ignoreCase = true) -> "png"
+                                  mime.contains("webp", ignoreCase = true) -> "webp"
+                                  else -> "jpg"
+                              }
+                              val destFile = File(sharedDir, "share_${now}_${index}.$ext")
+                              var totalBytes = 0L
+                              var exceeded = false
+                              contentResolver.openInputStream(uri)?.use { input ->
+                                  destFile.outputStream().use { output ->
+                                      val buffer = ByteArray(16 * 1024)
+                                      while (true) {
+                                          val read = input.read(buffer)
+                                          if (read <= 0) break
+                                          totalBytes += read
+                                          if (totalBytes > MAX_SHARED_IMAGE_BYTES) {
+                                              exceeded = true
+                                              break
+                                          }
+                                          output.write(buffer, 0, read)
+                                      }
+                                  }
+                              }
+                              if (exceeded || totalBytes <= 0L) {
+                                  destFile.delete()
+                              } else {
+                                  copiedPaths.add(destFile.absolutePath)
+                              }
+                          } catch (_: Exception) {
+                              // Ignorar URI individual ilegible y continuar con el resto del lote
+                          }
+                      }
+
+                      if (copiedPaths.isNotEmpty()) {
+                          runOnUiThread {
+                              dispatchQuickCaptureEvent(
+                                  mapOf("type" to "shared_images", "paths" to copiedPaths)
+                              )
+                          }
+                      }
+                  }.start()
+              }
+
+              private fun dispatchQuickCaptureEvent(event: Map<String, Any>) {
+                  var targetChannel: MethodChannel? = null
+                  synchronized(quickCaptureLock) {
+                      if (isQuickCaptureReady && quickCaptureChannel != null) {
+                          targetChannel = quickCaptureChannel
+                      } else {
+                          pendingQuickCaptureEvents.addLast(event)
+                      }
+                  }
+                  targetChannel?.invokeMethod("onQuickCaptureEvent", event)
               }
 
               @Suppress("DEPRECATION")
@@ -236,6 +408,114 @@ jobs:
               }
           }
           EOF
+
+      - name: Inyectar App Shortcuts y Share Intent (UX-24) en recursos y AndroidManifest
+        run: |
+          mkdir -p android/app/src/main/res/values
+          mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/xml
+
+          cat << 'EOF' > android/app/src/main/res/values/quick_capture_strings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="shortcut_scan_short">Escanear</string>
+              <string name="shortcut_scan_long">Escanear factura</string>
+              <string name="shortcut_voice_short">Dictar</string>
+              <string name="shortcut_voice_long">Dictar gasto</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_shortcut_scan.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path
+                  android:fillColor="#FBF18F"
+                  android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+              <path
+                  android:fillColor="#111827"
+                  android:pathData="M20,15l-1.83,2H15c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V19c0,-1.1 -0.9,-2 -2,-2h-3.17L28,15H20zM24,30c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" />
+              <path
+                  android:fillColor="#111827"
+                  android:pathData="M24,25m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_shortcut_voice.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp"
+              android:height="48dp"
+              android:viewportWidth="48"
+              android:viewportHeight="48">
+              <path
+                  android:fillColor="#FBF18F"
+                  android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+              <path
+                  android:fillColor="#111827"
+                  android:pathData="M24,26c1.66,0 3,-1.34 3,-3v-6c0,-1.66 -1.34,-3 -3,-3s-3,1.34 -3,3v6c0,1.66 1.34,3 3,3zM29.3,23c0,3 -2.54,5.1 -5.3,5.1s-5.3,-2.1 -5.3,-5.1H17c0,3.41 2.72,6.23 6,6.72V33h2v-3.28c3.28,-0.49 6,-3.31 6,-6.72h-1.7z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/xml/shortcuts.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+              <shortcut
+                  android:shortcutId="quick_scan"
+                  android:enabled="true"
+                  android:icon="@drawable/ic_shortcut_scan"
+                  android:shortcutShortLabel="@string/shortcut_scan_short"
+                  android:shortcutLongLabel="@string/shortcut_scan_long">
+                  <intent
+                      android:action="com.cesarluis.rindemas.action.QUICK_SCAN"
+                      android:targetPackage="com.cesarluis.rindemas"
+                      android:targetClass="com.cesarluis.rindemas.MainActivity" />
+              </shortcut>
+              <shortcut
+                  android:shortcutId="quick_voice"
+                  android:enabled="true"
+                  android:icon="@drawable/ic_shortcut_voice"
+                  android:shortcutShortLabel="@string/shortcut_voice_short"
+                  android:shortcutLongLabel="@string/shortcut_voice_long">
+                  <intent
+                      android:action="com.cesarluis.rindemas.action.QUICK_VOICE"
+                      android:targetPackage="com.cesarluis.rindemas"
+                      android:targetClass="com.cesarluis.rindemas.MainActivity" />
+              </shortcut>
+          </shortcuts>
+          EOF
+
+          python3 -c '
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r") as f:
+              manifest = f.read()
+
+          snippet = "\n".join([
+              "            <intent-filter>",
+              "                <action android:name=\"android.intent.action.SEND\"/>",
+              "                <category android:name=\"android.intent.category.DEFAULT\"/>",
+              "                <data android:mimeType=\"image/*\"/>",
+              "            </intent-filter>",
+              "            <intent-filter>",
+              "                <action android:name=\"android.intent.action.SEND_MULTIPLE\"/>",
+              "                <category android:name=\"android.intent.category.DEFAULT\"/>",
+              "                <data android:mimeType=\"image/*\"/>",
+              "            </intent-filter>",
+              "            <meta-data",
+              "                android:name=\"android.app.shortcuts\"",
+              "                android:resource=\"@xml/shortcuts\" />",
+              "        </activity>",
+          ])
+
+          if "android.app.shortcuts" not in manifest:
+              if "</activity>" not in manifest:
+                  raise RuntimeError("No se encontro cierre </activity> en AndroidManifest.xml")
+              manifest = manifest.replace("</activity>", snippet, 1)
+              with open(manifest_path, "w") as f:
+                  f.write(manifest)
+          '
+          cat android/app/src/main/AndroidManifest.xml
 
       - name: Configurar Reglas de ProGuard (R8) para ML Kit y Plugins de Flutter
         run: |
@@ -389,6 +669,13 @@ jobs:
             manifest = manifest.replace("android:label=\"Rinde Más\"", "android:label=\"Rinde Más Dev\"")
             with open("android/app/src/main/AndroidManifest.xml", "w") as f:
                 f.write(manifest)
+
+            shortcuts_path = "android/app/src/main/res/xml/shortcuts.xml"
+            with open(shortcuts_path, "r") as f:
+                shortcuts = f.read()
+            shortcuts = shortcuts.replace("android:targetPackage=\"com.cesarluis.rindemas\"", "android:targetPackage=\"com.cesarluis.rindemas.dev\"")
+            with open(shortcuts_path, "w") as f:
+                f.write(shortcuts)
             '
             
             echo "Compilando Rinde Más Dev v$APP_VERSION (Build $BUILD_NUM)..."
