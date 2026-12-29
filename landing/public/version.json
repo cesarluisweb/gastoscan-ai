@@ -1,7 +1,7 @@
 {
-  "version": "1.6.0",
-  "buildNumber": 749,
+  "version": "1.7.0",
+  "buildNumber": 848,
   "isMajor": false,
-  "releaseNotes": "Lanzamiento oficial en Google Play: duplicar gastos con un toque, notificación diaria de tasa BCV/USDT, calculadora cambiaria y mejoras de escaneo.",
+  "releaseNotes": "Gastos fijos y compromisos, Radar de precios, respaldo en archivo ZIP, dictado continuo rediseñado y autocompletado inteligente en lista de compras.",
   "apkUrl": "https://play.google.com/store/apps/details?id=com.cesarluis.rindemas"
 }

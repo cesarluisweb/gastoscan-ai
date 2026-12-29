@@ -460,3 +460,58 @@ Cada video resuelve un dolor real en los primeros segundos: anuncio orgánico pa
 10. **Racha de 7 días.** «Cómo mantener el hábito de anotar gastos sin estrés».
 11. **Privacidad, respaldo y Panel Web.** «Controla tus gastos sin dar claves de banco y véelos en tu PC». Panel: `rindemas.cesarluis.com/panel`, exportar CSV.
 12. **Tour completo (anclado).** «Cómo organizar tus gastos en Venezuela en 2 minutos».
+
+---
+
+## 18. Primera Reseña Pública 5★ y Página de Desarrollador (27–28 de Diciembre de 2026)
+
+* **Primera reseña orgánica pública (27/12/2026):** Usuario *Romero* (Motorola moto g75 5G, `749 / 1.6.0`, Android SDK 36) dejó calificación de **5 estrellas** destacando que la app *"se ve muy completa y adaptada a la realidad de Venezuela"*. Respondida en español desde Play Console el 28/12/2026.
+* **Página de desarrollador configurada (28/12/2026):** Activada en Google Play Console (*Gestionar cuenta > Página de desarrollador*) con icono `512 × 512`, encabezado `4096 × 2304`, app destacada *Rinde Más: Control de Gastos*, sitio web `https://rindemas.cesarluis.com` y texto promocional genérico/multipaís (sin encasillar la cuenta a un solo país ni app).
+* **Verificación de desarrolladores de Android:** Confirmado en Play Console que `com.cesarluis.rindemas` ya aparece en estado `Registrada` (3 claves) para el requisito global de 2027.
+
+---
+
+## 19. Post Técnico en `r/dev_venezuela` y Línea Base Google Play (21–28 de Diciembre de 2026)
+
+### A. Resultado en `r/dev_venezuela` (~21 dic 2026)
+* **Título:** *«Después de 2 rechazos en prueba cerrada, Google Play por fin aprobó mi app (lo que me funcionó)»* (`reddit.com/poststats/1yqonyg`).
+* **Alcance:** **2.600 vistas** orgánicas (**87,6 % Venezuela**, 4,2 % EE. UU., 1,8 % España, 6,3 % otros).
+* **Interacción:** **17 upvotes** y **100 % upvote ratio**.
+* **Aprendizaje:** El formato *Build in Public* contando obstáculos reales y soluciones técnicas genera alcance orgánico y cero fricción en `r/dev_venezuela`.
+
+### B. Línea Base Google Play Console (Corte 27–28 dic 2026)
+* **Producción al 100 %:** `1.7.0 (848)` publicada el **28/12/2026 (19:51)** en 20 países (sustituye a `1.6.0 / 749` del 16/12).
+* **Base instalada (`27/12`):** **52 dispositivos** (`50` en `1.6.0`, `2` en `1.0.4`). **46 usuarios** con app descargada (**93,5 % en Venezuela**).
+* **Actividad:** **MAU 38** (prelim. `26/12`) / **34** (consol. `23/12`); **DAU 5–7**; relación **DAU/MAU 25,64 %**.
+* **Adquisición (30 nov – 27 dic 2026):** **1.620 impresiones**, **99–104 visitantes**, **38 adquisiciones** (**62 históricas**, **19 bajas**, tasa de pérdida reciente **1,32 %**), **24 primeros accesos** (**63 %**), **retención D7: 4**, **conversión de ficha: 32,3 % – 42,66 %**.
+* **Fuentes de tráfico (38 adquisiciones):** **20** enlaces/directo (60,6 % de visitas), **15** Exploración en Google Play, **3** sin atribución, **0 (Sin datos)** en Búsqueda en Google Play.
+* **Calidad y peso:** **5,0 ★** (2 valoraciones, 1 reseña escrita), **0 crashes / 0 ANR**, tamaño **20,2 MB** (vs mediana de **50,2 MB** en apps similares).
+* **Alerta técnica de visibilidad (`REL-06`, plazo feb 2027):** Optimización DEX en **0 % (<25 %)**; Google advierte impacto en visibilidad y publicación si no se corrige antes de febrero de 2027.
+
+---
+
+## 20. Plan de Crecimiento: De 50 a 1.000 Usuarios (90 Días · Ene–Mar 2027)
+
+### Diagnóstico del Embudo
+La ficha convierte muy bien (**~35 %**), el producto es estable (**0 crashes**) y liviano (**20,2 MB**). El cuello de botella es **volumen de tráfico** (~100 visitas/mes) y **tráfico cero en Búsqueda de Play Store**. Para llegar a **1.000 instalaciones acumuladas** se necesitan **~2.700 visitas cualificadas** a la ficha (~900 visitas/mes), activar posicionamiento ASO y subir primeros accesos (>80 %) y retención D7 (>25 %).
+
+### Fases de Ejecución
+
+| Fase | Meta | Acciones Clave |
+|---|---|---|
+| **Fase A: Base medible y ASO** (Sem. 1–2) | **150 usuarios** · ≥10 reseñas 5★ | 1. Colocar enlaces con **UTM** en bios y publicaciones.<br>2. Actualizar ficha **ASO** (descripción breve/completa) en Google Play Console desde `docs/FICHA_GOOGLE_PLAY.md`.<br>3. **Pendiente visual (opcional/fase siguiente):** tomar capturas nuevas de las funciones más llamativas de `1.7.0` (*Gastos fijos*, *Radar de precios*, *Dictado continuo*, *Lista inteligente*) para refrescar la ficha.<br>4. Pedir reseña pública a testers y usuarios cercanos (pasar de 2 a ≥10 valoraciones).<br>5. Resolver **`REL-06` (optimización DEX ≥25 %)** antes de febrero 2027. |
+| **Fase B: Motor orgánico** (Sem. 3–6) | **450 usuarios** (~400 visitas/sem) | 1. Ejecutar Serie Tutorial (Bloques 1 y 2: mar y jue 7–9 p. m. VET en TikTok, IG Reels con colab `@lili9077p` y YouTube Shorts).<br>2. **Micro-creadores (15 DMs/sem):** creadores venezolanos (5K–40K) de compras en supermercados y presupuesto familiar.<br>3. Tráfico recurrente desde `/calculadora-dolar-bcv` y Canal de WhatsApp con UTM. |
+| **Fase C: Viralidad y retención** (Sem. 7–12) | **1.000 usuarios** · D7 > 25 % | 1. Potenciar boca a boca por WhatsApp (`Recomienda Rinde Más` + listas compartidas).<br>2. Medir activación Día 1 y hábito D7 (tasa diaria + racha 7 días + correo de bienvenida).<br>3. Escalar los 2 formatos con mejor conversión UTM y descartar los de baja tracción. |
+
+### Kit de Enlaces UTM para Google Play (`referrer` codificado)
+Usar siempre estos enlaces (Google Play atribuye instalaciones en *Adquisición* cuando los parámetros viajan dentro de `referrer`):
+
+| Canal | Enlace listo para copiar |
+|---|---|
+| **TikTok (bio)** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dtiktok%26utm_medium%3Dbio%26utm_campaign%3Dorganico_2027` |
+| **Instagram (bio)** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dinstagram%26utm_medium%3Dbio%26utm_campaign%3Dorganico_2027` |
+| **Instagram (Historias)** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dinstagram%26utm_medium%3Dstory%26utm_campaign%3Dtutoriales` |
+| **YouTube Shorts** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dyoutube%26utm_medium%3Dshorts%26utm_campaign%3Dtutoriales` |
+| **Canal de WhatsApp** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dwhatsapp%26utm_medium%3Dcanal%26utm_campaign%3Dcomunidad` |
+| **Reddit** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dreddit%26utm_medium%3Dpost%26utm_campaign%3Dcomunidad` |
+| **Micro-creadores** | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dcreador%26utm_medium%3Dcollab%26utm_campaign%3Dmicro_2027` |

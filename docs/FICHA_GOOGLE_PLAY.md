@@ -1,6 +1,6 @@
-# Ficha Oficial de Google Play Store: Rinde Más
+# Ficha Oficial de Google Play Store: Rinde Más (v1.7.0 — ASO Optimizado)
 
-Documento preparado para copiar y pegar directamente en la consola de Google Play Console.
+Documento preparado para copiar y pegar directamente en Google Play Console. Actualizado el 28/12/2026 con las funciones de `v1.7.0 (848)` y palabras clave de alta intención para Venezuela.
 
 ---
 
@@ -10,6 +10,7 @@ Documento preparado para copiar y pegar directamente en la consola de Google Pla
 ```
 Rinde Más: Control de Gastos
 ```
+*(28 caracteres. Alternativa de prueba A/B futura: `Rinde Más: Gastos en Bs y $` — 27 caracteres).*
 
 ### Nombre de paquete / Application ID
 ```
@@ -18,51 +19,54 @@ com.cesarluis.rindemas
 
 ### Descripción breve (Máximo 80 caracteres)
 ```
-Control de gastos en Bs y $ a tasa BCV. Sin bancos y con respaldo en tu Google.
+Control de gastos y presupuestos para Venezuela en bolívares, dólares y euros.
 ```
+*(78 caracteres exactos).*
 
 ---
 
 ## 2. Descripción Completa (Máximo 4000 caracteres)
 
 ```
-Lleva el control real de tu dinero en Venezuela sin compartir datos bancarios ni contraseñas. Rinde Más te ayuda a organizar tus compras en bolívares y dólares a tasa oficial BCV, con escaneo inteligente de facturas y presupuestos mensuales.
+Lleva el control real de tus gastos en Venezuela en Bolívares (Bs) y Dólares ($) a tasa oficial BCV y USDT, sin compartir datos bancarios ni contraseñas. Rinde Más es 100 % gratis y sin anuncios: registra por voz, escanea facturas con IA y organiza tu presupuesto mensual sin calculadoras.
 
-🛡️ TU PRIVACIDAD ES LO PRIMERO: CERO BANCOS
-A diferencia de otras aplicaciones, en Rinde Más tu seguridad no es negociable:
-• Cero accesos bancarios: Nunca te pediremos tus claves de banco, números de tarjeta, accesos a SMS ni credenciales financieras.
-• Almacenamiento en tu teléfono: Tus transacciones viven de forma local en tu dispositivo. Funciona al 100% sin conexión a internet.
-• Respaldo privado en tu Google: Si decides sincronizar o cambiar de teléfono, tus facturas se respaldan de manera cifrada en tu propia cuenta de Google. Nadie más tiene acceso a tus datos.
-• Sin venta de información: No vendemos ni compartimos tu información con empresas ni anunciantes. Nos sostenemos con publicidad no intrusiva y una opción de pago único para eliminar anuncios.
+🎙️ REGISTRA SIN PEREZA: VOZ, FOTO O MANUAL
+• Dictado por voz continuo: Anota gastos en la calle, pasajes o Pago Móvil hablando como si mandaras una nota de voz. La app separa montos, monedas y categorías sola.
+• Escaneo de facturas con IA: Toma una foto al recibo del supermercado o farmacia y extrae cada producto con cantidad, precio e IVA automático.
+• Duplicar en un toque: Repite compras frecuentes en segundos sin volver a escribir.
 
-📸 NO ESCRIBAS A MANO: ESCANEO DE FACTURAS CON IA
-• Toma una foto a tu factura o recibo de compra.
-• Nuestra inteligencia artificial extrae cada producto con su precio unitario, cantidad y total.
-• Registra compras en segundos sin perder tiempo tecleando ítems uno por uno.
+💵 MULTIMONEDA REAL: BOLÍVARES, DÓLARES, EUROS Y USDT
+• Registra compras en Bolívares (VES), Dólares (USD), Euros (EUR) o USDT.
+• Conversión automática con la tasa oficial del Banco Central de Venezuela (BCV) y referencia USDT (P2P) actualizadas todos los días.
+• Calculadora cambiaria integrada y notificación diaria con la tasa del día.
 
-💵 MULTIMONEDA CON TASA OFICIAL BCV
-• Registra tus compras en Bolívares (VES) o Dólares (USD).
-• Conversión automática con la tasa oficial del Banco Central de Venezuela (BCV) actualizada diariamente.
-• Conoce con exactitud cuánto gastas en ambas divisas sin calculadoras externas.
+📅 GASTOS FIJOS, PRESUPUESTO Y META DE AHORRO
+• Controla tus gastos fijos y compromisos del mes (alquiler, internet, condominio, servicios) para saber cuánto dinero ya está comprometido.
+• Define un presupuesto mensual con meta de ahorro y semáforo visual que te indica cuánto puedes gastar hoy sin quedarte corto antes de la quincena.
+• Mantén el hábito sin estrés con tu racha semanal de registro.
 
-📊 PRESUPUESTOS QUE TE PROTEGEN DE GASTAR DE MÁS
-• Asigna un presupuesto general para el mes y montos específicos por categoría (Alimentos, Transporte, Salud, Hogar, etc.).
-• Visualiza barras de progreso que te muestran en tiempo real cuánto te queda disponible antes de llegar a cero.
-• Alertas preventivas cuando estés cerca de sobrepasar el límite asignado.
+🔍 RADAR Y COMPARADOR DE PRECIOS
+• Los tickets de papel térmico se borran y los precios cambian cada semana. Busca cualquier producto o consulta el Radar de Precios para saber dónde te salió más barato y cuánto pagaste hace meses.
 
-🤖 ASISTENTE FINANCIERO INTEGRADO
-• ¿En qué se te fue el dinero este mes? Pregúntaselo directamente por chat a tu asistente personal.
-• Recibe resúmenes claros, consejos de ahorro y respuestas inmediatas sin enredarte con hojas de cálculo.
+🤖 ASISTENTE FINANCIERO CON IA
+• Pregúntale por chat en qué se te fue la quincena, cuánto gastaste en un comercio o cómo ajustar tu mes.
+• Recibe consejos claros basados en tus gastos reales, sin hojas de cálculo.
 
-🛒 LISTA DE COMPRAS SIN DESPERDICIOS
-• Anota los productos que necesitas antes de salir de casa.
-• Al escanear o registrar tu factura, la app detecta los artículos y los tacha automáticamente de tu lista.
+🛒 LISTA DE COMPRAS INTELIGENTE
+• Arma tu lista con autocompletado de tus productos frecuentes y precio de referencia antes de ir al mercado.
+• Al registrar tu factura, la app detecta los artículos comprados y los tacha automáticamente.
+
+🛡️ PRIVACIDAD TOTAL: CERO BANCOS, OFFLINE Y RESPALDO ZIP
+• Nunca te pedimos claves bancarias, tarjetas ni acceso a tus cuentas.
+• Funciona 100 % offline en tu teléfono (almacenamiento local) y liviana (≈20 MB).
+• Modo Privacidad para ocultar montos con un toque si abres la app en público.
+• Respaldo en la nube opcional vinculado a tu cuenta de Google y exportación/importación local en archivo ZIP.
 
 💻 PANEL WEB SINCRONIZADO
-• Revisa tus presupuestos y registra gastos desde tu computadora o tablet ingresando a rindemas.cesarluis.com/panel con tu misma cuenta de Google.
+• Consulta tus gráficos, exporta tus gastos y administra tu presupuesto desde la computadora o iPhone en rindemas.cesarluis.com/panel.
 
-Haz rendir tu dinero hoy mismo. Descarga Rinde Más gratis y toma el control de tus finanzas personales en Venezuela.
- 
+Descarga Rinde Más gratis hoy mismo y haz que tu dinero rinda más cada quincena.
+
 ---
 Fuente de información y aviso importante:
 Las tasas de cambio denominadas "Dólar BCV" y "Euro BCV" corresponden a información pública publicada por el Banco Central de Venezuela (BCV). Puedes consultar la fuente original en: https://www.bcv.org.ve/
@@ -94,12 +98,15 @@ Rinde Más es una aplicación independiente de finanzas personales. No represent
 ## 4. Palabras Clave ASO (Búsquedas en Venezuela)
 
 * `control de gastos venezuela`
-* `presupuesto bolivares y dolares`
-* `tasa bcv gastos`
+* `gastos bolivares y dolares`
+* `tasa bcv hoy` / `tasa bcv gastos`
+* `calculadora bcv usdt`
 * `escanear facturas ia`
-* `finanzas personales venezuela`
-* `administrador de dinero sin bancos`
-* `gastos bcv`
+* `dictar gastos por voz`
+* `presupuesto familiar venezuela`
+* `gastos fijos mensuales`
+* `comparador de precios venezuela`
+* `finanzas personales sin bancos`
 
 ---
 
@@ -107,27 +114,33 @@ Rinde Más es una aplicación independiente de finanzas personales. No represent
 
 * **Ícono de la aplicación:** 512 x 512 px (formato PNG de 32 bits, hasta 1 MB).
 * **Gráfico de funciones / Imagen destacada (Portada):** 1024 x 500 px (PNG o JPEG, sin texto pequeño, ilustrativo).
-* **Capturas de pantalla del teléfono:** Mínimo 2, idealmente de 4 a 8 en resolución 1080 x 1920 px (o 1080 x 2400 px).
+* **Capturas de pantalla del teléfono:** Mínimo 2, idealmente de 6 a 8 en resolución 1080 x 1920 px (o 1080 x 2400 px).
 
 ---
 
-## 6. Textos para Gráficos y Capturas de Pantalla (Screenshots)
+## 6. Textos para Capturas de Pantalla (`v1.7.0`)
 
-1. **Captura 1 (Privacidad y Cero Bancos):**
-   * *Titular:* **Tus finanzas son tuyas: 100% sin conexión bancaria**
-   * *Subtítulo:* Tus datos se quedan en tu teléfono con respaldo privado en tu Google.
-2. **Captura 2 (Escáner OCR):**
-   * *Titular:* **Fotografía tu factura. La IA hace el resto**
-   * *Subtítulo:* Extrae cada producto, cantidad y precio sin teclear nada.
-3. **Captura 3 (Multimoneda BCV):**
-   * *Titular:* **Bolívares y Dólares con tasa oficial BCV**
-   * *Subtítulo:* Conversión instantánea para saber exactamente cuánto gastas.
-4. **Captura 4 (Presupuestos):**
-   * *Titular:* **Presupuestos que te avisan antes de quedarte en cero**
-   * *Subtítulo:* Barras de control por categoría para no pasarte del límite.
-5. **Captura 5 (Asistente IA):**
-   * *Titular:* **Tu asistente financiero personal**
-   * *Subtítulo:* Pregúntale en qué se te fue el sueldo y recibe respuestas claras.
+1. **Captura 1 (Inicio + Presupuesto + Multimoneda):**
+   * *Titular:* **Controla tus gastos en Bs y $ a tasa BCV**
+   * *Subtítulo:* Presupuesto mensual, meta de ahorro y saldo disponible en un vistazo.
+2. **Captura 2 (Dictado por voz continuo):**
+   * *Titular:* **Dicta tus gastos en la calle sin escribir**
+   * *Subtítulo:* Habla como en WhatsApp y la app clasifica montos y monedas sola.
+3. **Captura 3 (Escaneo de facturas con IA + IVA):**
+   * *Titular:* **Toma foto a tu factura. La IA hace el resto**
+   * *Subtítulo:* Extrae cada producto, cantidad, precio e IVA en segundos.
+4. **Captura 4 (Gastos fijos y compromisos):**
+   * *Titular:* **Ten claros tus gastos fijos del mes**
+   * *Subtítulo:* Alquiler, internet y servicios organizados antes de la quincena.
+5. **Captura 5 (Radar y comparador de precios):**
+   * *Titular:* **Compara precios y recuerda cuánto pagaste**
+   * *Subtítulo:* El papel se borra; tu historial te dice dónde te sale más barato.
+6. **Captura 6 (Asistente IA + Lista de compras):**
+   * *Titular:* **Tu asistente financiero y lista inteligente**
+   * *Subtítulo:* Pregúntale en qué puedes ahorrar y tacha tus compras al instante.
+7. **Captura 7 (Privacidad y Cero Bancos):**
+   * *Titular:* **100 % sin bancos, offline y gratis**
+   * *Subtítulo:* Modo Privacidad, respaldo ZIP y sincronización opcional en tu PC.
 
 ---
 

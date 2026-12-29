@@ -10,7 +10,8 @@
 ## Tareas en Curso
 - **AI-09 (detección fotos y facturas duplicadas):** Planificada en `ROADMAP.md` y documentada en `docs/DOC_PLAN_DETECCION_DUPLICADOS.md`. Migración SQLite reservada en `v22` (tras `FIN-16` `v21`).
 - **BACKUP-02 (importación CSV/MyMoney Pro):** `Pendiente`.
-- **Próxima prioridad técnica (`REL-06` — plazo 15/02/2027):** Optimización DEX/R8 en `build_apk.yml` (en `1.7.0 / 848`: DEX `12.4 MB > 10 MB`, `0%` opt, `16 KB OK`) + auditoría memoria P90 en Android Vitals, validando primero en *Prueba interna*. Tras aprobación de Google Play de `1.7.0 (848)`, actualizar `landing/public/version.json` (`1.7.0` / `848`).
+- **Marketing / Play Store pendiente:** Actualizar textos ASO en Play Console (`docs/FICHA_GOOGLE_PLAY.md`), tomar capturas nuevas de funciones llamativas de `1.7.0` (*Gastos fijos*, *Radar de precios*, *Dictado continuo*) para refrescar la ficha y pedir reseñas públicas mañana 29/12 (recordatorio creado en Google Calendar).
+- **Próxima prioridad técnica (`REL-06` — plazo 15/02/2027):** Optimización DEX/R8 en `build_apk.yml` (en `1.7.0 / 848`: DEX `12.4 MB > 10 MB`, `0%` opt, alerta activa en Android Vitals con impacto en visibilidad, `16 KB OK`) + auditoría memoria P90, validando primero en *Prueba interna*. `landing/public/version.json` ya actualizado a `1.7.0` / `848` (pendiente commit/push).
 
 ## Completadas
 - **BACKUP-01 (respaldo `.zip`) y Radar de Precios — Ventana `Todo`:** ✅ Validadas por César y archivadas en `ROADMAP_HISTORICO.md` (28/12/2026; incluidas en release `1.7.0 (848)` / run `#843`). Ver `docs/DOC_RESPALDO_E_IMPORTACION.md` y `docs/DOC_RADAR_PRECIOS_VENTANA_TODO.md`.
@@ -56,7 +57,7 @@
 - **Reproducibilidad:** ✅ Flutter `3.47.9` y `pubspec.lock` versionado.
 
 ## Producción
-- **Google Play:** **PUBLICADA en Producción el 16/12/2026 (9:01 a. m.)** — versión `749 (1.6.0)` al 100 % en 20 países de América. `REL-05` cerrado al 100 % (landing, QR, `version.json`, `DAILY_RATES_TOPIC = "tasa_diaria"` y rotación `upload key` validada el 22/12/2026).
+- **Google Play:** **PUBLICADA en Producción** — versión **`1.7.0 (848)`** al 100 % en 20 países desde el **28/12/2026 (19:51)** (sustituyó `1.6.0 / 749` del 16/12). Línea base 27/12: 52 dispositivos (46 usuarios, 93,5 % VE), MAU 38, conversión ficha 32–43 %, 5,0 ★ (2 votos, 1 reseña), 0 crashes, 20,2 MB; plan 50 → 1.000 usuarios y UTM en `docs/DOC_BITACORA_MARKETING.md` y ASO `v1.7.0` en `docs/FICHA_GOOGLE_PLAY.md`. Página de desarrollador y Verificación Android (`Registrada`) confirmadas el 28/12/2026.
 
 ## Decisiones Técnicas
 - Resaltado en búsquedas: `AppColors.primaryLight` + subrayado negro en fragmento; contenedor suave en fila del ítem; prefijo de cantidad aislado para evitar falsos positivos numéricos.
