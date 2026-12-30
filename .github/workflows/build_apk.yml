@@ -533,11 +533,13 @@ jobs:
         run: |
           mkdir -p android/app/src/main/res/values
           mkdir -p android/app/src/main/res/drawable
+          mkdir -p android/app/src/main/res/drawable-v26
           mkdir -p android/app/src/main/res/xml
 
           cat << 'EOF' > android/app/src/main/res/values/quick_capture_strings.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
+              <color name="shortcut_yellow_bg">#FBF18F</color>
               <string name="shortcut_scan_short">Escanear</string>
               <string name="shortcut_scan_long">Escanear factura</string>
               <string name="shortcut_voice_short">Dictar</string>
@@ -553,7 +555,7 @@ jobs:
               android:viewportHeight="48">
               <path
                   android:fillColor="#FBF18F"
-                  android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+                  android:pathData="M0,0h48v48h-48z" />
               <path
                   android:fillColor="#111827"
                   android:pathData="M20,15l-1.83,2H15c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V19c0,-1.1 -0.9,-2 -2,-2h-3.17L28,15H20zM24,30c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" />
@@ -571,11 +573,66 @@ jobs:
               android:viewportHeight="48">
               <path
                   android:fillColor="#FBF18F"
-                  android:pathData="M24,24m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+                  android:pathData="M0,0h48v48h-48z" />
               <path
                   android:fillColor="#111827"
                   android:pathData="M24,26c1.66,0 3,-1.34 3,-3v-6c0,-1.66 -1.34,-3 -3,-3s-3,1.34 -3,3v6c0,1.66 1.34,3 3,3zM29.3,23c0,3 -2.54,5.1 -5.3,5.1s-5.3,-2.1 -5.3,-5.1H17c0,3.41 2.72,6.23 6,6.72V33h2v-3.28c3.28,-0.49 6,-3.31 6,-6.72h-1.7z" />
           </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_shortcut_scan_fg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <group
+                  android:translateX="30"
+                  android:translateY="31"
+                  android:scaleX="2"
+                  android:scaleY="2">
+                  <path
+                      android:fillColor="#111827"
+                      android:pathData="M9,2L7.17,4H4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" />
+                  <path
+                      android:fillColor="#111827"
+                      android:pathData="M12,12m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+              </group>
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable/ic_shortcut_voice_fg.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <group
+                  android:translateX="30"
+                  android:translateY="30"
+                  android:scaleX="2"
+                  android:scaleY="2">
+                  <path
+                      android:fillColor="#111827"
+                      android:pathData="M12,14c1.66,0 3,-1.34 3,-3V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.49 6,-3.31 6,-6.72h-1.7z" />
+              </group>
+          </vector>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable-v26/ic_shortcut_scan.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/shortcut_yellow_bg" />
+              <foreground android:drawable="@drawable/ic_shortcut_scan_fg" />
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > android/app/src/main/res/drawable-v26/ic_shortcut_voice.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/shortcut_yellow_bg" />
+              <foreground android:drawable="@drawable/ic_shortcut_voice_fg" />
+          </adaptive-icon>
           EOF
 
           cat << 'EOF' > android/app/src/main/res/xml/shortcuts.xml
