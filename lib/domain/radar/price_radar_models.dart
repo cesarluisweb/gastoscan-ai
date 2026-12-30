@@ -198,6 +198,12 @@ class PriceRadarEntry {
   /// ID local en `radar_observaciones` cuando [source] es [RadarEntrySource.priceList].
   final int? observacionId;
 
+  /// Identificador de lote/lista de precios (`RADAR-04 v2`) para agrupar por comercio y fecha.
+  final String? listaId;
+
+  /// Ruta local opcional de la fotografía de la lista de precios (`RADAR-04 v2`).
+  final String? rutaFotoLocal;
+
   const PriceRadarEntry({
     required this.gastoId,
     required this.descripcion,
@@ -213,6 +219,8 @@ class PriceRadarEntry {
     this.measureFromOverride = false,
     this.source = RadarEntrySource.purchase,
     this.observacionId,
+    this.listaId,
+    this.rutaFotoLocal,
   });
 
   bool get isPriceList => source == RadarEntrySource.priceList;
@@ -236,6 +244,8 @@ class PriceRadarEntry {
       measureFromOverride: fromOverride,
       source: source,
       observacionId: observacionId,
+      listaId: listaId,
+      rutaFotoLocal: rutaFotoLocal,
     );
   }
 
@@ -399,6 +409,8 @@ class RadarObservationModel {
   final double precioUsd;
   final bool incluyeIva;
   final String? unidadTexto;
+  final String? listaId;
+  final String? rutaFotoLocal;
   final String creadoEn;
   final String? eliminadoEn;
 
@@ -416,6 +428,8 @@ class RadarObservationModel {
     required this.precioUsd,
     this.incluyeIva = true,
     this.unidadTexto,
+    this.listaId,
+    this.rutaFotoLocal,
     required this.creadoEn,
     this.eliminadoEn,
   });
@@ -437,6 +451,8 @@ class RadarObservationModel {
       'precio_usd': precioUsd,
       'incluye_iva': incluyeIva ? 1 : 0,
       'unidad_texto': unidadTexto,
+      'lista_id': listaId,
+      'ruta_foto_local': rutaFotoLocal,
       'creado_en': creadoEn,
       'eliminado_en': eliminadoEn,
     };
@@ -457,6 +473,7 @@ class RadarObservationModel {
       'incluye_iva': incluyeIva ? 1 : 0,
       if (unidadTexto != null && unidadTexto!.trim().isNotEmpty)
         'unidad_texto': unidadTexto,
+      if (listaId != null && listaId!.trim().isNotEmpty) 'lista_id': listaId,
       'creado_en': creadoEn,
     };
   }
@@ -467,6 +484,8 @@ class RadarObservationModel {
     final rawIva = map['incluye_iva'];
     final incluyeIva = rawIva is bool ? rawIva : ((rawIva as num?)?.toInt() ?? 1) != 0;
     final rawUnidad = map['unidad_texto']?.toString().trim();
+    final rawListaId = map['lista_id']?.toString().trim();
+    final rawFoto = map['ruta_foto_local']?.toString().trim();
 
     return RadarObservationModel(
       id: (map['id'] as num?)?.toInt(),
@@ -482,6 +501,8 @@ class RadarObservationModel {
       precioUsd: (map['precio_usd'] as num?)?.toDouble() ?? 0.0,
       incluyeIva: incluyeIva,
       unidadTexto: (rawUnidad == null || rawUnidad.isEmpty) ? null : rawUnidad,
+      listaId: (rawListaId == null || rawListaId.isEmpty) ? null : rawListaId,
+      rutaFotoLocal: (rawFoto == null || rawFoto.isEmpty) ? null : rawFoto,
       creadoEn: (map['creado_en']?.toString() ?? '').trim(),
       eliminadoEn: map['eliminado_en']?.toString(),
     );
@@ -502,6 +523,9 @@ class RadarObservationModel {
     bool? incluyeIva,
     String? unidadTexto,
     bool clearUnidadTexto = false,
+    String? listaId,
+    String? rutaFotoLocal,
+    bool clearRutaFotoLocal = false,
     String? creadoEn,
     String? eliminadoEn,
     bool clearEliminadoEn = false,
@@ -520,10 +544,42 @@ class RadarObservationModel {
       precioUsd: precioUsd ?? this.precioUsd,
       incluyeIva: incluyeIva ?? this.incluyeIva,
       unidadTexto: clearUnidadTexto ? null : (unidadTexto ?? this.unidadTexto),
+      listaId: listaId ?? this.listaId,
+      rutaFotoLocal: clearRutaFotoLocal
+          ? null
+          : (rutaFotoLocal ?? this.rutaFotoLocal),
       creadoEn: creadoEn ?? this.creadoEn,
       eliminadoEn: clearEliminadoEn ? null : (eliminadoEn ?? this.eliminadoEn),
     );
   }
+}
+
+/// Resumen agrupado de una lista de precios guardada por comercio y fecha (`RADAR-04 v2`).
+@immutable
+class RadarPriceListSummary {
+  final String listaKey;
+  final String? listaId;
+  final String comercio;
+  final String comercioNorm;
+  final String fecha;
+  final int ageDays;
+  final String? rutaFotoLocal;
+  final List<PriceRadarEntry> entries;
+
+  const RadarPriceListSummary({
+    required this.listaKey,
+    this.listaId,
+    required this.comercio,
+    required this.comercioNorm,
+    required this.fecha,
+    required this.ageDays,
+    this.rutaFotoLocal,
+    required this.entries,
+  });
+
+  int get itemCount => entries.length;
+  bool get hasPhoto =>
+      rutaFotoLocal != null && rutaFotoLocal!.trim().isNotEmpty;
 }
 
 /// Artículo editable en la pantalla de revisión en lote (`ReviewPriceListScreen` — `RADAR-04`).

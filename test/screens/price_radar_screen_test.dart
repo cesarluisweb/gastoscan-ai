@@ -134,6 +134,8 @@ void main() {
         find.byKey(const ValueKey('radar_freq_aceite mazeite')),
         findsOneWidget,
       );
+      await tester.tap(find.byKey(const Key('price_radar_window_toggle')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('price_radar_window_30d')));
       await tester.pumpAndSettle();
       expect(
@@ -142,6 +144,8 @@ void main() {
       );
 
       // Volver a 60 d y abrir detalle de Harina PAN
+      await tester.tap(find.byKey(const Key('price_radar_window_toggle')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('price_radar_window_60d')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('radar_freq_harina pan')));
@@ -419,7 +423,7 @@ void main() {
       // Solo cargo 60 d inicialmente y sin overflow en 360 dp
       expect(calledWindows, [60]);
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('price_radar_window_all')), findsOneWidget);
+      expect(find.byKey(const Key('price_radar_window_toggle')), findsOneWidget);
 
       // Buscar producto antiguo en 60 d -> boton de rescate "Buscar en todo el historial"
       await tester.enterText(
@@ -456,7 +460,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('TODO TU HISTORIAL'), findsOneWidget);
 
+      await tester.tap(find.byKey(const Key('price_radar_window_toggle')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('price_radar_window_60d')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('price_radar_window_toggle')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('price_radar_window_all')));
       await tester.pumpAndSettle();

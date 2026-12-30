@@ -1,6 +1,6 @@
 # Plan Técnico: RADAR-04 — Escaneo de Listas de Precios para el Radar
 
-- **Estado:** `Pendiente de validación 🧪` *(CI verde `52562462832`, `run #851`, SHA `1dc3ff7`, SQLite `v22`, Worker `6864e244` desplegado en producción, 54/54 tests Worker OK)*
+- **Estado:** `Implementada 🔧` *(v2 commiteada localmente en `main` sin `git push`, pendiente de push conjunto con otros cambios en curso; incluye Opción A, `+ Precios` Foto/Galería/Voz/Manual, comprobante arriba, fecha editable, lista completa por comercio, SQLite `v23` y fix `500g` en `PriceRadarMeasureSheet`)*
 - **Relación con otras tareas:** Extiende `RADAR-01` / `RADAR-02` / `RADAR-03` (`PriceRadarScreen`, `PriceRadarEngine`), reutiliza chips de comercios frecuentes (`UX-15`) y el gateway IA (`rindemas-gateway`). Prepara la base de datos de observaciones para la Fase 8 (*Crowdsourcing de precios*).
 - **Principio central:** Los precios de una lista son **cotizaciones observadas**, nunca gastos. No afectan presupuesto, balance, racha ni reportes de egresos.
 

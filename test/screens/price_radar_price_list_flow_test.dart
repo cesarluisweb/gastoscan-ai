@@ -77,13 +77,22 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Existe tarjeta Escanear lista de precios y fila de filtros Todos / Compras / Listas (1)
+    // Existe boton + Precios en AppBar y fila de filtros Opcion A (Todos / Compras / Listas (1) + 60 d)
     expect(find.byKey(const Key('price_radar_scan_list_btn')), findsOneWidget);
+    expect(find.byKey(const Key('price_radar_filters_bar')), findsOneWidget);
     expect(find.byKey(const Key('price_radar_source_filter_row')), findsOneWidget);
     expect(find.text('Listas (1)'), findsOneWidget);
 
-    // Entrar al detalle de Pollo entero (tarjeta en lista, no chip rapido superior)
-    await tester.tap(find.text('Pollo entero').last);
+    // Probar pestana Listas (1): muestra tarjeta agrupada por comercio y abre lista completa
+    await tester.tap(find.byKey(const Key('price_radar_source_priceLists')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('price_radar_lists_by_store')), findsOneWidget);
+    await tester.tap(find.text('Carniceria El Llano'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('price_list_detail_search_field')), findsOneWidget);
+
+    // Tocar producto dentro de la lista salta directo al comparador del Radar
+    await tester.tap(find.text('Pollo entero'));
     await tester.pumpAndSettle();
 
     // Aparece badge Lista y texto Ver detalle

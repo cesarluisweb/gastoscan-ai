@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/uuid_generator.dart';
 import '../../data/datasources/local/database_helper.dart';
 import '../../domain/radar/price_radar_models.dart';
+import '../../services/image_service.dart';
 import '../widgets/frequent_commerce_chips.dart';
+import '../widgets/receipt_viewer_dialog.dart';
 
 typedef RadarObservationsBatchSaver = Future<int> Function(
   List<RadarObservationModel> observations,
@@ -11,22 +15,35 @@ typedef RadarObservationsBatchSaver = Future<int> Function(
 
 typedef FrequentCommercesLoader = Future<List<String>> Function();
 
-/// Pantalla de revisión rápida en lote de una lista de precios escaneada (`RADAR-04`).
+typedef RadarPhotoPersister = Future<String?> Function(File file);
+
+/// Pantalla de revisión y carga en lote de precios para el Radar (`RADAR-04`).
+/// Soporta entrada desde foto/galería, dictado por voz o ingreso manual.
 /// Registra observaciones exclusivamente en `radar_observaciones`, sin crear gastos.
 class ReviewPriceListScreen extends StatefulWidget {
   final PriceListExtractionResult extraction;
   final double bcvRate;
+  final File? imageFile;
+  final String? existingListaId;
+  final String? existingPhotoPath;
+  final DateTime? initialDate;
   final DateTime? currentDate;
   final RadarObservationsBatchSaver? onSaveBatch;
   final FrequentCommercesLoader? frequentCommercesLoader;
+  final RadarPhotoPersister? photoPersister;
 
   const ReviewPriceListScreen({
     super.key,
     required this.extraction,
     required this.bcvRate,
+    this.imageFile,
+    this.existingListaId,
+    this.existingPhotoPath,
+    this.initialDate,
     this.currentDate,
     this.onSaveBatch,
     this.frequentCommercesLoader,
+    this.photoPersister,
   });
 
   @override
@@ -40,6 +57,8 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
   late bool _pricesIncludeIva;
   late DateTime _selectedDate;
   List<String> _frequentCommerces = const [];
+  File? _pickedImage;
+  bool _imageDeleted = false;
   bool _isSaving = false;
 
   @override
@@ -50,7 +69,7 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
     );
     _items = List<PriceListDraftItem>.from(widget.extraction.items);
     _pricesIncludeIva = widget.extraction.preciosIncluyenIva;
-    _selectedDate = _resolveInitialDate(widget.currentDate);
+    _selectedDate = _resolveInitialDate(widget.initialDate ?? widget.currentDate);
     _commerceCtrl.addListener(_onCommerceChanged);
     _commerceFocusNode.addListener(_onCommerceChanged);
     _loadFrequentCommerces();
@@ -64,6 +83,18 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
     return DateTime(vet.year, vet.month, vet.day);
   }
 
+  File? get _activeImageFile {
+    if (_imageDeleted) return null;
+    if (_pickedImage != null) return _pickedImage;
+    if (widget.imageFile != null) return widget.imageFile;
+    final existing = widget.existingPhotoPath?.trim();
+    if (existing != null && existing.isNotEmpty) {
+      final f = File(existing);
+      if (f.existsSync()) return f;
+    }
+    return null;
+  }
+
   void _onCommerceChanged() {
     if (mounted) setState(() {});
   }
@@ -71,12 +102,16 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
   Future<void> _loadFrequentCommerces() async {
     try {
       final loader = widget.frequentCommercesLoader ??
-          () => DatabaseHelper.instance.getFrequentCommerces(limit: 8);
+          () => DatabaseHelper.instance.getFrequentCommercesIncludingRadar(
+                limit: 10,
+              );
       final list = await loader();
       if (!mounted) return;
       setState(() => _frequentCommerces = list);
     } catch (e, stackTrace) {
-      debugPrint('Error cargando comercios frecuentes en ReviewPriceListScreen: $e\n$stackTrace');
+      debugPrint(
+        'Error cargando comercios frecuentes en ReviewPriceListScreen: $e\n$stackTrace',
+      );
     }
   }
 
@@ -125,6 +160,149 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
     }
   }
 
+  Future<void> _pickPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Foto de la lista de precios',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.photo_camera_outlined,
+                    color: AppColors.textPrimary,
+                  ),
+                  title: const Text(
+                    'Tomar foto',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(sheetCtx, ImageSource.camera),
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.photo_library_outlined,
+                    color: AppColors.textPrimary,
+                  ),
+                  title: const Text(
+                    'Elegir de galería',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (source == null || !mounted) return;
+    try {
+      final picker = ImagePicker();
+      final xfile = await picker.pickImage(source: source);
+      if (xfile == null || !mounted) return;
+      setState(() {
+        _pickedImage = File(xfile.path);
+        _imageDeleted = false;
+      });
+    } catch (e, stackTrace) {
+      debugPrint('Error seleccionando foto de lista: $e\n$stackTrace');
+    }
+  }
+
+  Future<void> _confirmDeletePhoto() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          '¿Eliminar foto?',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: const Text(
+          'La foto dejará de mostrarse en esta lista. Los precios detectados se conservan.',
+          style: TextStyle(fontSize: 13.5, color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'Cancelar',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            key: const Key('price_list_confirm_delete_photo_btn'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Eliminar',
+              style: TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true && mounted) {
+      setState(() {
+        _pickedImage = null;
+        _imageDeleted = true;
+      });
+    }
+  }
+
+  void _openFullImage(File file) {
+    final comercio = _commerceCtrl.text.trim();
+    ReceiptViewerDialog.show(
+      context,
+      imagePath: file.path,
+      title: comercio.isNotEmpty ? comercio : 'Lista de precios',
+      subtitle: 'Lista del $_selectedDateDisplay',
+    );
+  }
+
   Future<void> _editItem(int index) async {
     final current = _items[index];
     final updated = await showModalBottomSheet<PriceListDraftItem>(
@@ -134,12 +312,40 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _EditPriceListItemSheet(item: current),
+      builder: (_) => _EditPriceListItemSheet(
+        item: current,
+        isNew: false,
+      ),
     );
 
     if (updated != null && mounted) {
       setState(() {
         _items[index] = updated;
+      });
+    }
+  }
+
+  Future<void> _addManualItem() async {
+    final created = await showModalBottomSheet<PriceListDraftItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => _EditPriceListItemSheet(
+        item: PriceListDraftItem(
+          descripcion: '',
+          precio: 0,
+          moneda: widget.extraction.monedaPredominante,
+        ),
+        isNew: true,
+      ),
+    );
+
+    if (created != null && mounted) {
+      setState(() {
+        _items.add(created);
       });
     }
   }
@@ -167,6 +373,28 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
     );
   }
 
+  Future<String?> _persistPhotoIfNeeded() async {
+    final file = _activeImageFile;
+    if (file == null) return null;
+    if (widget.photoPersister != null) {
+      return await widget.photoPersister!(file);
+    }
+    // Si ya es una ruta guardada previamente y no se cambió, conservarla
+    if (_pickedImage == null &&
+        widget.imageFile == null &&
+        widget.existingPhotoPath != null) {
+      return widget.existingPhotoPath;
+    }
+    try {
+      return await ImageService.saveImagePermanently(file);
+    } catch (e, stackTrace) {
+      debugPrint(
+        'Aviso guardando foto de lista de precios permanentemente: $e\n$stackTrace',
+      );
+      return file.path;
+    }
+  }
+
   Future<void> _saveSelected() async {
     if (_isSaving) return;
     final commerce = _commerceCtrl.text.trim();
@@ -178,7 +406,7 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
 
     final selectedItems = _items.where((i) => i.selected).toList();
     if (selectedItems.isEmpty) {
-      _showSnack('Selecciona al menos un producto.');
+      _showSnack('Agrega o selecciona al menos un producto.');
       return;
     }
 
@@ -195,6 +423,10 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
     try {
       final nowIso = DateTime.now().toIso8601String();
       final comercioNorm = DatabaseHelper.normalizeCommerce(commerce);
+      final listaId = (widget.existingListaId?.trim().isNotEmpty == true)
+          ? widget.existingListaId!.trim()
+          : UuidGenerator.generate();
+      final savedPhotoPath = await _persistPhotoIfNeeded();
       final observations = <RadarObservationModel>[];
 
       for (final item in selectedItems) {
@@ -218,6 +450,8 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
             precioUsd: unitUsd,
             incluyeIva: _pricesIncludeIva,
             unidadTexto: item.unidad,
+            listaId: listaId,
+            rutaFotoLocal: savedPhotoPath,
             creadoEn: nowIso,
           ),
         );
@@ -237,7 +471,9 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
       if (!mounted) return;
       Navigator.pop<int>(context, savedCount);
     } catch (e, stackTrace) {
-      debugPrint('Error guardando lote en ReviewPriceListScreen: $e\n$stackTrace');
+      debugPrint(
+        'Error guardando lote en ReviewPriceListScreen: $e\n$stackTrace',
+      );
       if (!mounted) return;
       setState(() => _isSaving = false);
       _showSnack('No pudimos guardar los precios. Intenta nuevamente.');
@@ -253,6 +489,146 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
         ),
         backgroundColor: AppColors.primaryDark,
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Widget _buildImageHeader() {
+    final fileToShow = _activeImageFile;
+    if (fileToShow == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: OutlinedButton.icon(
+          key: const Key('price_list_attach_photo_btn'),
+          onPressed: _pickPhoto,
+          icon: const Icon(
+            Icons.add_a_photo_outlined,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
+          label: const Text(
+            'Adjuntar foto de la lista (Opcional)',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            backgroundColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+            minimumSize: const Size(double.infinity, 46),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            key: const Key('price_list_photo_preview'),
+            onTap: () => _openFullImage(fileToShow),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                height: 140,
+                width: double.infinity,
+                color: Colors.black,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.file(
+                      fileToShow,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          const Center(
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.white54,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      bottom: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.zoom_in, color: Colors.white, size: 16),
+                            SizedBox(width: 4),
+                            Text(
+                              'Tocar para ampliar',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            alignment: WrapAlignment.spaceEvenly,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton.icon(
+                key: const Key('price_list_change_photo_btn'),
+                onPressed: _pickPhoto,
+                icon: const Icon(
+                  Icons.edit,
+                  size: 16,
+                  color: AppColors.textPrimary,
+                ),
+                label: const Text(
+                  'Cambiar foto',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                key: const Key('price_list_delete_photo_btn'),
+                onPressed: _confirmDeletePhoto,
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 16,
+                  color: AppColors.error,
+                ),
+                label: const Text(
+                  'Eliminar foto',
+                  style: TextStyle(fontSize: 12.5, color: AppColors.error),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -311,7 +687,10 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               children: [
-                // Tarjeta de comercio + fecha + IVA
+                // Comprobante / Foto de la lista arriba (igual que ReviewExpenseScreen)
+                _buildImageHeader(),
+
+                // Tarjeta de comercio + fecha editable + IVA
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -359,72 +738,122 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
                           _commerceFocusNode.unfocus();
                         },
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       const Divider(height: 1, color: AppColors.border),
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,
                         child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+                          spacing: 10,
+                          runSpacing: 10,
                           alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.end,
                           children: [
-                            InkWell(
-                              key: const Key('price_list_date_btn'),
-                              borderRadius: BorderRadius.circular(8),
-                              onTap: _pickDate,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 4,
+                            // Campo Fecha con apariencia claramente editable
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'FECHA DE LA LISTA',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.calendar_today_outlined,
-                                      size: 14,
-                                      color: AppColors.textSecondary,
+                                const SizedBox(height: 4),
+                                Material(
+                                  color: AppColors.background,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    side: const BorderSide(
+                                      color: AppColors.border,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      _selectedDateDisplay,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textSecondary,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    key: const Key('price_list_date_btn'),
+                                    onTap: _pickDate,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 7,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 14,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            _selectedDateDisplay,
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.textPrimary,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.arrow_drop_down_rounded,
+                                            size: 18,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                color: AppColors.cardLighter,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _buildIvaChip(
-                                    keyName: 'price_list_iva_included',
-                                    label: 'Precio final',
-                                    selected: _pricesIncludeIva,
-                                    onTap: () =>
-                                        setState(() => _pricesIncludeIva = true),
+                            // Selector IVA
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'IMPUESTO',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textSecondary,
                                   ),
-                                  _buildIvaChip(
-                                    keyName: 'price_list_iva_extra',
-                                    label: '+16 % IVA',
-                                    selected: !_pricesIncludeIva,
-                                    onTap: () =>
-                                        setState(() => _pricesIncludeIva = false),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.cardLighter,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: AppColors.border),
                                   ),
-                                ],
-                              ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      _buildIvaChip(
+                                        keyName: 'price_list_iva_included',
+                                        label: 'Precio final',
+                                        selected: _pricesIncludeIva,
+                                        onTap: () => setState(
+                                          () => _pricesIncludeIva = true,
+                                        ),
+                                      ),
+                                      _buildIvaChip(
+                                        keyName: 'price_list_iva_extra',
+                                        label: '+16 % IVA',
+                                        selected: !_pricesIncludeIva,
+                                        onTap: () => setState(
+                                          () => _pricesIncludeIva = false,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -438,7 +867,7 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Artículos detectados ($selectedCount/${_items.length})',
+                        'Artículos (${selectedCount}/${_items.length})',
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.bold,
@@ -446,36 +875,37 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
                         ),
                       ),
                     ),
-                    TextButton(
-                      key: const Key('price_list_toggle_all_btn'),
-                      onPressed: _items.isEmpty ? null : _toggleAll,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        _allSelected ? 'Desmarcar todos' : 'Marcar todos',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
+                    if (_items.isNotEmpty)
+                      TextButton(
+                        key: const Key('price_list_toggle_all_btn'),
+                        onPressed: _toggleAll,
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text(
+                          _allSelected ? 'Desmarcar todos' : 'Marcar todos',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 if (_items.isEmpty)
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: const Text(
-                      'No detectamos precios válidos en esta imagen. Intenta con una foto más nítida o mejor iluminada.',
+                      'Aún no hay artículos en esta lista. Toca "Agregar artículo" para añadir precios manualmente.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -604,9 +1034,38 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
                       ),
                     );
                   }),
+
+                // Botón + Agregar artículo (útil en modo manual y tras escanear)
+                const SizedBox(height: 6),
+                OutlinedButton.icon(
+                  key: const Key('price_list_add_item_btn'),
+                  onPressed: _addManualItem,
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: AppColors.textPrimary,
+                  ),
+                  label: const Text(
+                    'Agregar artículo',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.surface,
+                    side: const BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                  ),
+                ),
+
                 if (_items.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.only(top: 10),
                     child: Text(
                       widget.bcvRate > 0
                           ? 'Conversión calculada con tasa BCV (${widget.bcvRate.toStringAsFixed(2)} Bs./USD). Toca un artículo para editarlo.'
@@ -682,13 +1141,13 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
   }) {
     return Material(
       color: selected ? AppColors.primary : Colors.transparent,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(7),
       child: InkWell(
         key: Key(keyName),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(7),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Text(
             label,
             style: TextStyle(
@@ -705,8 +1164,12 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
 
 class _EditPriceListItemSheet extends StatefulWidget {
   final PriceListDraftItem item;
+  final bool isNew;
 
-  const _EditPriceListItemSheet({required this.item});
+  const _EditPriceListItemSheet({
+    required this.item,
+    required this.isNew,
+  });
 
   @override
   State<_EditPriceListItemSheet> createState() =>
@@ -724,7 +1187,7 @@ class _EditPriceListItemSheetState extends State<_EditPriceListItemSheet> {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.item.descripcion);
     _priceCtrl = TextEditingController(
-      text: widget.item.precio.toStringAsFixed(2),
+      text: widget.item.precio > 0 ? widget.item.precio.toStringAsFixed(2) : '',
     );
     _unitCtrl = TextEditingController(text: widget.item.unidad ?? '');
     _moneda = widget.item.moneda;
@@ -813,10 +1276,10 @@ class _EditPriceListItemSheetState extends State<_EditPriceListItemSheet> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Editar artículo',
-                    style: TextStyle(
+                    widget.isNew ? 'Agregar artículo' : 'Editar artículo',
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary,
@@ -984,12 +1447,13 @@ class _EditPriceListItemSheetState extends State<_EditPriceListItemSheet> {
                         moneda: _moneda,
                         unidad: nextUnit.isEmpty ? null : nextUnit,
                         clearUnidad: nextUnit.isEmpty,
+                        selected: true,
                       ),
                     );
                   },
-                  child: const Text(
-                    'Aplicar',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  child: Text(
+                    widget.isNew ? 'Agregar' : 'Aplicar',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
               ],

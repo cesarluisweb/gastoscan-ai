@@ -665,4 +665,57 @@ class PriceRadarEngine {
         return entries.where((e) => e.isPriceList).toList(growable: false);
     }
   }
+
+  /// [RADAR-04 v2] Agrupa las observaciones de listas de precios por lista (`listaId`) o
+  /// por `(comercioNorm, fecha)` para ver listas completas por comercio.
+  static List<RadarPriceListSummary> buildPriceListSummaries(
+    List<PriceRadarEntry> entries, {
+    int windowDays = 60,
+  }) {
+    final bool isAllTime = windowDays <= allTimeWindowDays;
+    final Map<String, List<PriceRadarEntry>> buckets = {};
+
+    for (final entry in entries) {
+      if (!entry.isPriceList) continue;
+      if (!isAllTime && entry.ageDays > windowDays) continue;
+      final lid = entry.listaId?.trim();
+      final key = (lid != null && lid.isNotEmpty)
+          ? 'id:$lid'
+          : '${entry.comercioNorm}|${entry.fecha}';
+      buckets.putIfAbsent(key, () => <PriceRadarEntry>[]).add(entry);
+    }
+
+    final summaries = <RadarPriceListSummary>[];
+    for (final MapEntry(key: key, value: items) in buckets.entries) {
+      items.sort((a, b) => a.descripcion.toLowerCase().compareTo(b.descripcion.toLowerCase()));
+      final first = items.first;
+      String? photoPath;
+      for (final item in items) {
+        final p = item.rutaFotoLocal?.trim();
+        if (p != null && p.isNotEmpty) {
+          photoPath = p;
+          break;
+        }
+      }
+      summaries.add(
+        RadarPriceListSummary(
+          listaKey: key,
+          listaId: first.listaId,
+          comercio: first.comercio,
+          comercioNorm: first.comercioNorm,
+          fecha: first.fecha,
+          ageDays: first.ageDays,
+          rutaFotoLocal: photoPath,
+          entries: List<PriceRadarEntry>.unmodifiable(items),
+        ),
+      );
+    }
+
+    summaries.sort((a, b) {
+      final dateCmp = b.fecha.compareTo(a.fecha);
+      if (dateCmp != 0) return dateCmp;
+      return a.comercio.toLowerCase().compareTo(b.comercio.toLowerCase());
+    });
+    return summaries;
+  }
 }

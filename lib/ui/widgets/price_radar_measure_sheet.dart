@@ -62,13 +62,13 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
         );
         _unit = current.rawUnit;
       } else {
-        _qtyCtrl = TextEditingController(text: '500');
+        _qtyCtrl = TextEditingController();
       }
     } else {
       _mode = widget.group.hasFractionalQuantity
           ? RadarMeasureOverrideMode.weighedKg
           : RadarMeasureOverrideMode.package;
-      _qtyCtrl = TextEditingController(text: '500');
+      _qtyCtrl = TextEditingController();
     }
   }
 
@@ -185,9 +185,13 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    explicitCount > 0
-                        ? 'Solo aplica a compras sin medida en el nombre ($withoutExplicit de $totalCount). Las que ya indican tamaño se respetan.'
-                        : 'Define cómo se mide este producto para comparar su precio real en el Radar.',
+                    widget.currentOverride == null
+                        ? (explicitCount > 0
+                            ? 'Sin medida guardada en $withoutExplicit de $totalCount registros. Las compras que ya indican tamaño se respetan.'
+                            : 'Sin medida guardada (comparando por unidad). Define cómo se mide este producto para comparar su precio real.')
+                        : (explicitCount > 0
+                            ? 'Solo aplica a compras sin medida en el nombre ($withoutExplicit de $totalCount). Las que ya indican tamaño se respetan.'
+                            : 'Define cómo se mide este producto para comparar su precio real en el Radar.'),
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textSecondary,
@@ -270,7 +274,7 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
                                         _validationError = null;
                                       }),
                                       decoration: InputDecoration(
-                                        hintText: '900',
+                                        hintText: 'Ej. 500',
                                         hintStyle: const TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,

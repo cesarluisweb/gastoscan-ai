@@ -175,49 +175,78 @@ class GeminiService {
         }),
       ).timeout(const Duration(seconds: 60));
 
-      if (response.statusCode == 200) {
-        final jsonResult = jsonDecode(response.body) as Map<String, dynamic>;
-        return PriceListExtractionResult.fromJson(jsonResult);
-      }
-      if (response.statusCode == 401) {
-        throw Exception('No estás autenticado o tu sesión caducó. Intenta nuevamente.');
-      }
-
-      try {
-        final errorBody = jsonDecode(response.body);
-        if (errorBody is Map) {
-          if (errorBody['isCustomKey'] == true && errorBody['error'] != null) {
-            throw Exception(errorBody['error'].toString());
-          }
-          if (response.statusCode == 429 &&
-              errorBody['dailyLimitReached'] == true &&
-              errorBody['error'] != null) {
-            throw Exception(errorBody['error'].toString());
-          }
-          final msg = errorBody['error']?.toString();
-          if (msg != null && msg.isNotEmpty) {
-            throw Exception(msg);
-          }
-        }
-      } catch (e) {
-        if (e is Exception && !e.toString().contains('FormatException')) {
-          rethrow;
-        }
-      }
-
-      if (response.statusCode == 429) {
-        throw Exception('Límite de solicitudes alcanzado. Intenta en unos segundos.');
-      }
-      if (response.statusCode == 502 ||
-          response.statusCode == 503 ||
-          response.statusCode == 504) {
-        throw Exception('El servicio de IA está temporalmente ocupado. Intenta en un momento.');
-      }
-      throw Exception('No pudimos leer la lista de precios. Intenta con una foto más clara.');
+      return _handlePriceListResponse(response);
     } catch (e) {
       if (e is Exception) rethrow;
       throw Exception('No pudimos leer la lista de precios. Intenta nuevamente.');
     }
+  }
+
+  /// [RADAR-04 v2] Extrae artículos y precios desde texto dictado por voz (o pegado)
+  /// usando el mismo modo `lista_precios` del Worker en modo texto.
+  Future<PriceListExtractionResult> analyzePriceListText({
+    required String text,
+    String apiKey = 'proxy',
+  }) async {
+    try {
+      final headers = await _buildHeaders(explicitKey: apiKey);
+      final uri = Uri.parse('$_baseUrl/analyze-receipt');
+      final response = await _client.post(
+        uri,
+        headers: headers,
+        body: jsonEncode({
+          'tipo': 'lista_precios',
+          'ocrText': text.trim(),
+        }),
+      ).timeout(const Duration(seconds: 30));
+
+      return _handlePriceListResponse(response);
+    } catch (e) {
+      if (e is Exception) rethrow;
+      throw Exception('No pudimos interpretar los precios dictados. Intenta nuevamente.');
+    }
+  }
+
+  PriceListExtractionResult _handlePriceListResponse(http.Response response) {
+    if (response.statusCode == 200) {
+      final jsonResult = jsonDecode(response.body) as Map<String, dynamic>;
+      return PriceListExtractionResult.fromJson(jsonResult);
+    }
+    if (response.statusCode == 401) {
+      throw Exception('No estás autenticado o tu sesión caducó. Intenta nuevamente.');
+    }
+
+    try {
+      final errorBody = jsonDecode(response.body);
+      if (errorBody is Map) {
+        if (errorBody['isCustomKey'] == true && errorBody['error'] != null) {
+          throw Exception(errorBody['error'].toString());
+        }
+        if (response.statusCode == 429 &&
+            errorBody['dailyLimitReached'] == true &&
+            errorBody['error'] != null) {
+          throw Exception(errorBody['error'].toString());
+        }
+        final msg = errorBody['error']?.toString();
+        if (msg != null && msg.isNotEmpty) {
+          throw Exception(msg);
+        }
+      }
+    } catch (e) {
+      if (e is Exception && !e.toString().contains('FormatException')) {
+        rethrow;
+      }
+    }
+
+    if (response.statusCode == 429) {
+      throw Exception('Límite de solicitudes alcanzado. Intenta en unos segundos.');
+    }
+    if (response.statusCode == 502 ||
+        response.statusCode == 503 ||
+        response.statusCode == 504) {
+      throw Exception('El servicio de IA está temporalmente ocupado. Intenta en un momento.');
+    }
+    throw Exception('No pudimos leer la lista de precios. Intenta nuevamente.');
   }
 
   /// Analiza el texto estructurado extraído localmente por ML Kit Text Recognition

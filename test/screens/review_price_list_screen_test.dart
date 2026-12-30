@@ -133,4 +133,59 @@ void main() {
     expect(saveCalled, isFalse);
     expect(find.text('Indica el nombre del comercio para guardar.'), findsOneWidget);
   });
+
+  testWidgets('ReviewPriceListScreen permite agregar articulo manual desde lista vacia',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    List<RadarObservationModel>? savedBatch;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReviewPriceListScreen(
+          extraction: const PriceListExtractionResult(items: []),
+          bcvRate: 86.40,
+          currentDate: DateTime(2026, 12, 30),
+          frequentCommercesLoader: () async => const ['Bodegon La Esquina'],
+          onSaveBatch: (obs) async {
+            savedBatch = obs;
+            return obs.length;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('price_list_attach_photo_btn')), findsOneWidget);
+    expect(find.byKey(const Key('price_list_date_btn')), findsOneWidget);
+
+    // Elegir comercio frecuente y agregar articulo manual
+    await tester.enterText(
+      find.byKey(const Key('price_list_commerce_field')),
+      'Bodegon La Esquina',
+    );
+    await tester.tap(find.byKey(const Key('price_list_add_item_btn')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('price_list_edit_name_field')),
+      'Huevos 30 ud',
+    );
+    await tester.enterText(
+      find.byKey(const Key('price_list_edit_price_field')),
+      '4.20',
+    );
+    await tester.tap(find.byKey(const Key('price_list_edit_apply_btn')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('price_list_save_btn')));
+    await tester.pumpAndSettle();
+
+    expect(savedBatch, isNotNull);
+    expect(savedBatch, hasLength(1));
+    expect(savedBatch!.single.descripcion, equals('Huevos 30 ud'));
+    expect(savedBatch!.single.listaId, isNotNull);
+  });
 }

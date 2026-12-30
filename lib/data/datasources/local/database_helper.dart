@@ -94,7 +94,7 @@ class DatabaseHelper {
   static Database? get testDatabase => _database;
 
   /// [E0-01] Abre una base de datos SQLite de prueba en memoria utilizando el esquema
-  /// y las migraciones oficiales de produccion de DatabaseHelper (v22).
+  /// y las migraciones oficiales de produccion de DatabaseHelper (v23).
   @visibleForTesting
   static Future<Database> openTestDatabase({
     required DatabaseFactory factory,
@@ -104,7 +104,7 @@ class DatabaseHelper {
     final db = await factory.openDatabase(
       dbPath,
       options: OpenDatabaseOptions(
-        version: 22,
+        version: 23,
         onCreate: instance._createDB,
         onUpgrade: instance._upgradeDB,
         onConfigure: instance._onConfigure,
@@ -128,7 +128,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 22,
+      version: 23,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onConfigure: _onConfigure,
@@ -537,6 +537,19 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_fecha ON radar_observaciones (fecha DESC);');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_comercio ON radar_observaciones (comercio_norm);');
     }
+    if (oldVersion < 23) {
+      try {
+        await db.execute('ALTER TABLE radar_observaciones ADD COLUMN lista_id TEXT');
+      } catch (e) {
+        debugPrint('DatabaseHelper v23: columna lista_id ya existía: $e');
+      }
+      try {
+        await db.execute('ALTER TABLE radar_observaciones ADD COLUMN ruta_foto_local TEXT');
+      } catch (e) {
+        debugPrint('DatabaseHelper v23: columna ruta_foto_local ya existía: $e');
+      }
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_lista_id ON radar_observaciones (lista_id);');
+    }
   }
 
   Future<void> _onConfigure(Database db) async {
@@ -745,12 +758,15 @@ class DatabaseHelper {
         precio_usd REAL NOT NULL,
         incluye_iva INTEGER NOT NULL DEFAULT 1,
         unidad_texto TEXT,
+        lista_id TEXT,
+        ruta_foto_local TEXT,
         creado_en TEXT NOT NULL,
         eliminado_en TEXT
       )
     ''');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_fecha ON radar_observaciones (fecha DESC);');
     await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_comercio ON radar_observaciones (comercio_norm);');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_radar_obs_lista_id ON radar_observaciones (lista_id);');
 
     // Tabla virtual FTS5 independiente para búsqueda profunda
     try {
@@ -1960,7 +1976,7 @@ class DatabaseHelper {
 
     final obsRows = await db.rawQuery('''
       SELECT id, descripcion, descripcion_norm, comercio, comercio_norm,
-             fecha, precio_usd, unidad_texto
+             fecha, precio_usd, unidad_texto, lista_id, ruta_foto_local
       FROM radar_observaciones
       WHERE eliminado_en IS NULL
         $obsDateFilterSql
@@ -1993,6 +2009,8 @@ class DatabaseHelper {
       final baseKey = PriceRadarEngine.extractBaseProductKey(rawDesc);
       final rawComercio = (row['comercio'] as String?) ?? 'Otro comercio';
       final obsId = (row['id'] as num?)?.toInt();
+      final rawListaId = ((row['lista_id'] as String?) ?? '').trim();
+      final rawFoto = ((row['ruta_foto_local'] as String?) ?? '').trim();
 
       entries.add(
         PriceRadarEntry(
@@ -2011,6 +2029,8 @@ class DatabaseHelper {
           measure: measure,
           source: RadarEntrySource.priceList,
           observacionId: obsId,
+          listaId: rawListaId.isEmpty ? null : rawListaId,
+          rutaFotoLocal: rawFoto.isEmpty ? null : rawFoto,
         ),
       );
     }
@@ -2110,6 +2130,65 @@ class DatabaseHelper {
       where: 'id = ? AND eliminado_en IS NULL',
       whereArgs: [id],
     );
+  }
+
+  /// [RADAR-04 v2] Elimina lógicamente todos los artículos de una lista guardada.
+  Future<int> softDeleteRadarPriceList({
+    String? listaId,
+    required String comercioNorm,
+    required String fecha,
+  }) async {
+    final db = await instance.database;
+    final nowIso = DateTime.now().toIso8601String();
+    final cleanListaId = listaId?.trim() ?? '';
+    if (cleanListaId.isNotEmpty) {
+      return await db.update(
+        'radar_observaciones',
+        {'eliminado_en': nowIso},
+        where: 'lista_id = ? AND eliminado_en IS NULL',
+        whereArgs: [cleanListaId],
+      );
+    }
+    return await db.update(
+      'radar_observaciones',
+      {'eliminado_en': nowIso},
+      where: 'comercio_norm = ? AND fecha = ? AND eliminado_en IS NULL',
+      whereArgs: [comercioNorm, fecha],
+    );
+  }
+
+  /// [RADAR-04 v2] Devuelve comercios frecuentes combinando historial de gastos y listas del Radar.
+  Future<List<String>> getFrequentCommercesIncludingRadar({int limit = 10}) async {
+    final base = await getFrequentCommerces(limit: limit);
+    final db = await instance.database;
+    final radarRows = await db.rawQuery('''
+      SELECT comercio, comercio_norm, COUNT(*) AS cnt, MAX(fecha) AS last_fecha
+      FROM radar_observaciones
+      WHERE eliminado_en IS NULL
+        AND TRIM(comercio) != ''
+      GROUP BY comercio_norm
+      ORDER BY cnt DESC, last_fecha DESC
+      LIMIT ?
+    ''', [limit]);
+
+    final seen = <String>{};
+    final merged = <String>[];
+    for (final c in base) {
+      final norm = normalizeCommerce(c);
+      if (norm.isNotEmpty && seen.add(norm)) {
+        merged.add(c);
+      }
+    }
+    for (final row in radarRows) {
+      final raw = (row['comercio'] as String?)?.trim() ?? '';
+      if (raw.isEmpty) continue;
+      final norm = normalizeCommerce(raw);
+      if (norm.isNotEmpty && seen.add(norm)) {
+        merged.add(formatCommerceDisplay(raw));
+      }
+      if (merged.length >= limit) break;
+    }
+    return merged;
   }
 
   /// Obtiene un gasto específico no eliminado junto con sus artículos por ID local.

@@ -14,6 +14,8 @@ import '../../services/connectivity_service.dart';
 import '../../services/image_service.dart';
 import '../../services/price_radar_override_store.dart';
 import '../widgets/price_radar_measure_sheet.dart';
+import '../widgets/voice_price_list_sheet.dart';
+import 'price_list_detail_screen.dart';
 import 'review_expense_screen.dart';
 import 'review_price_list_screen.dart';
 
@@ -108,8 +110,11 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
   bool get _hasAnyPriceListEntries =>
       _activeEntries.any((e) => e.isPriceList);
 
-  int get _priceListEntriesCount =>
-      _activeEntries.where((e) => e.isPriceList).length;
+  List<RadarPriceListSummary> get _priceListSummaries =>
+      PriceRadarEngine.buildPriceListSummaries(
+        _activeEntries,
+        windowDays: _windowDays,
+      );
 
   List<PriceRadarEntry> get _filteredActiveEntries =>
       PriceRadarEngine.filterBySource(_activeEntries, _sourceFilter);
@@ -552,7 +557,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
 
   Future<void> _openScanPriceListSheet() async {
     if (_isScanningPriceList) return;
-    final source = await showModalBottomSheet<ImageSource>(
+    final action = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
@@ -582,7 +587,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                   children: [
                     const Expanded(
                       child: Text(
-                        'Escanear lista de precios',
+                        'Registrar precios en Radar',
                         style: TextStyle(
                           fontSize: 15.5,
                           fontWeight: FontWeight.bold,
@@ -602,7 +607,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                   ],
                 ),
                 const Text(
-                  'Los precios se guardan solo en tu Radar, sin afectar tu presupuesto.',
+                  'Se guardan solo en tu Radar, sin afectar tu presupuesto ni crear gastos.',
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textSecondary,
@@ -614,7 +619,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                   icon: Icons.photo_camera_outlined,
                   title: 'Tomar foto',
                   subtitle: 'Pizarra, cartel o hablador del comercio',
-                  onTap: () => Navigator.pop(sheetCtx, ImageSource.camera),
+                  onTap: () => Navigator.pop(sheetCtx, 'camera'),
                 ),
                 const SizedBox(height: 8),
                 _buildSourceOptionTile(
@@ -622,7 +627,23 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                   icon: Icons.photo_library_outlined,
                   title: 'Elegir de galería',
                   subtitle: 'Lista de WhatsApp o captura de catálogo',
-                  onTap: () => Navigator.pop(sheetCtx, ImageSource.gallery),
+                  onTap: () => Navigator.pop(sheetCtx, 'gallery'),
+                ),
+                const SizedBox(height: 8),
+                _buildSourceOptionTile(
+                  keyName: 'price_radar_voice_opt',
+                  icon: Icons.mic_none_outlined,
+                  title: 'Dictar precios',
+                  subtitle: 'Habla o pega una lista de texto',
+                  onTap: () => Navigator.pop(sheetCtx, 'voice'),
+                ),
+                const SizedBox(height: 8),
+                _buildSourceOptionTile(
+                  keyName: 'price_radar_manual_opt',
+                  icon: Icons.edit_outlined,
+                  title: 'Agregar manual',
+                  subtitle: 'Escribe producto, precio y comercio sin internet',
+                  onTap: () => Navigator.pop(sheetCtx, 'manual'),
                 ),
               ],
             ),
@@ -631,8 +652,171 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
       },
     );
 
-    if (source == null || !mounted) return;
-    await _runPriceListScan(source);
+    if (action == null || !mounted) return;
+    if (action == 'camera') {
+      await _runPriceListScan(ImageSource.camera);
+    } else if (action == 'gallery') {
+      await _runPriceListScan(ImageSource.gallery);
+    } else if (action == 'voice') {
+      await _runVoicePriceList();
+    } else if (action == 'manual') {
+      await _openManualPriceList();
+    }
+  }
+
+  Future<void> _openManualPriceList() async {
+    final savedCount = await Navigator.push<int>(
+      context,
+      MaterialPageRoute<int>(
+        builder: (_) => ReviewPriceListScreen(
+          extraction: const PriceListExtractionResult(items: []),
+          bcvRate: _resolveCurrentBcvRate(),
+          currentDate: widget.currentDate,
+          onSaveBatch: widget.onSavePriceListBatch,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (savedCount != null && savedCount > 0) {
+      await _loadEntries();
+      if (!mounted) return;
+      final msg = savedCount == 1
+          ? '1 precio guardado en tu Radar.'
+          : '$savedCount precios guardados en tu Radar.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg, style: const TextStyle(color: Colors.black)),
+          backgroundColor: AppColors.primaryDark,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _runVoicePriceList() async {
+    final spoken = await VoicePriceListSheet.show(context);
+    if (spoken == null || spoken.trim().isEmpty || !mounted) return;
+    setState(() => _isScanningPriceList = true);
+    try {
+      final connected = await ConnectivityService.instance.isConnected();
+      if (!connected) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Necesitas internet para interpretar precios dictados.',
+                style: TextStyle(color: Colors.black),
+              ),
+              backgroundColor: AppColors.primaryDark,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        return;
+      }
+      final gemini = GeminiService();
+      PriceListExtractionResult extraction;
+      try {
+        extraction = await gemini.analyzePriceListText(text: spoken);
+      } finally {
+        gemini.close();
+      }
+      if (!mounted) return;
+      if (extraction.items.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No detectamos precios claros. Puedes agregarlos manualmente.',
+              style: TextStyle(color: Colors.black),
+            ),
+            backgroundColor: AppColors.primaryDark,
+            duration: Duration(seconds: 3),
+          ),
+        );
+        return;
+      }
+      final savedCount = await Navigator.push<int>(
+        context,
+        MaterialPageRoute<int>(
+          builder: (_) => ReviewPriceListScreen(
+            extraction: extraction,
+            bcvRate: _resolveCurrentBcvRate(),
+            currentDate: widget.currentDate,
+            onSaveBatch: widget.onSavePriceListBatch,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (savedCount != null && savedCount > 0) {
+        await _loadEntries();
+        if (!mounted) return;
+        final msg = savedCount == 1
+            ? '1 precio guardado en tu Radar.'
+            : '$savedCount precios guardados en tu Radar.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg, style: const TextStyle(color: Colors.black)),
+            backgroundColor: AppColors.primaryDark,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e, stackTrace) {
+      debugPrint('Error interpretando dictado de precios: $e\n$stackTrace');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No pudimos interpretar los precios dictados. Intenta nuevamente.',
+            style: TextStyle(color: Colors.black),
+          ),
+          backgroundColor: AppColors.primaryDark,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isScanningPriceList = false);
+      }
+    }
+  }
+
+  Future<void> _openPriceListSummary(RadarPriceListSummary summary) async {
+    final result = await Navigator.push<PriceListDetailResult>(
+      context,
+      MaterialPageRoute<PriceListDetailResult>(
+        builder: (_) => PriceListDetailScreen(
+          summary: summary,
+          bcvRate: _resolveCurrentBcvRate(),
+          currentDate: widget.currentDate,
+          onSaveBatch: widget.onSavePriceListBatch,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    if (result.modified) {
+      await _loadEntries();
+    }
+    final targetKey = result.compareProductBaseKey;
+    if (targetKey != null && targetKey.isNotEmpty && mounted) {
+      final groups = PriceRadarEngine.buildProductGroups(
+        _activeEntries,
+        windowDays: _windowDays,
+        measureOverrides: _measureOverrides,
+      );
+      final match = groups.cast<PriceRadarProductGroup?>().firstWhere(
+            (g) => g!.baseKey == targetKey,
+            orElse: () => null,
+          );
+      if (match != null) {
+        setState(() {
+          _sourceFilter = RadarSourceFilter.all;
+          _selectedProductBaseKey = match.baseKey;
+          _sortMode = match.defaultSortMode;
+          _selectedCommerceNorm = null;
+        });
+      }
+    }
   }
 
   Widget _buildSourceOptionTile({
@@ -761,6 +945,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
           builder: (_) => ReviewPriceListScreen(
             extraction: resolvedExtraction,
             bcvRate: bcvRate,
+            imageFile: pickedTempFile,
             currentDate: widget.currentDate,
             onSaveBatch: widget.onSavePriceListBatch,
           ),
@@ -1014,12 +1199,151 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
         Padding(
           padding: const EdgeInsets.only(right: 10),
           child: Center(
-            child: (activeProduct != null && activeProduct.canEditManualMeasure)
-                ? _buildMeasureButton(activeProduct)
-                : _buildWindowToggle(),
+            child: activeProduct != null
+                ? (activeProduct.canEditManualMeasure
+                    ? _buildMeasureButton(activeProduct)
+                    : _buildWindowDropdown())
+                : _buildAddPricesAppBarButton(),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildAddPricesAppBarButton() {
+    return Material(
+      color: AppColors.primary,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: AppColors.primaryDark),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('price_radar_scan_list_btn'),
+        onTap: _isScanningPriceList ? null : _openScanPriceListSheet,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_isScanningPriceList)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.black,
+                  ),
+                )
+              else
+                const Icon(
+                  Icons.add_rounded,
+                  size: 16,
+                  color: Colors.black,
+                ),
+              const SizedBox(width: 4),
+              Text(
+                _isScanningPriceList ? 'Leyendo...' : 'Precios',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String get _windowShortLabel {
+    if (_isAllTime) return 'Todo';
+    return '$_windowDays d';
+  }
+
+  Widget _buildWindowDropdown() {
+    return PopupMenuButton<int>(
+      key: const Key('price_radar_window_toggle'),
+      tooltip: 'Cambiar período',
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      onSelected: _selectWindow,
+      itemBuilder: (_) => [
+        _buildWindowMenuItem(30, 'Últimos 30 días', 'price_radar_window_30d'),
+        _buildWindowMenuItem(60, 'Últimos 60 días', 'price_radar_window_60d'),
+        _buildWindowMenuItem(
+          PriceRadarEngine.allTimeWindowDays,
+          'Todo el historial',
+          'price_radar_window_all',
+        ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.calendar_today_outlined,
+              size: 12.5,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              _windowShortLabel,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 2),
+            const Icon(
+              Icons.arrow_drop_down_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<int> _buildWindowMenuItem(
+    int days,
+    String label,
+    String keyName,
+  ) {
+    final bool selected = _windowDays == days;
+    return PopupMenuItem<int>(
+      key: Key(keyName),
+      value: days,
+      child: Row(
+        children: [
+          Icon(
+            selected ? Icons.check_rounded : Icons.circle_outlined,
+            size: 16,
+            color: selected ? AppColors.textPrimary : AppColors.textMuted,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1062,60 +1386,113 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     );
   }
 
-  Widget _buildWindowToggle() {
-    return Container(
-      key: const Key('price_radar_window_toggle'),
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: AppColors.cardLighter,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildWindowChip(30, '30 d', keyName: 'price_radar_window_30d'),
-          _buildWindowChip(60, '60 d', keyName: 'price_radar_window_60d'),
-          _buildWindowChip(
-            PriceRadarEngine.allTimeWindowDays,
-            'Todo',
-            keyName: 'price_radar_window_all',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWindowChip(
-    int days,
-    String label, {
-    required String keyName,
-  }) {
-    final bool selected = _windowDays == days;
-    return Material(
-      color: selected ? AppColors.primaryLight : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: selected
-            ? const BorderSide(color: AppColors.primaryDark, width: 1)
-            : BorderSide.none,
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key(keyName),
-        onTap: () => _selectWindow(days),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-            ),
-          ),
+  Widget _buildPriceListsByStoreSection(
+    List<RadarPriceListSummary> summaries,
+  ) {
+    if (summaries.isEmpty) {
+      return _buildEmptyGlobalState();
+    }
+    return Column(
+      key: const Key('price_radar_lists_by_store'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionHeader(
+          'LISTAS POR COMERCIO (${summaries.length})',
+          trailing: 'Toca para ver completa',
         ),
-      ),
+        const SizedBox(height: 8),
+        ...summaries.map((summary) {
+          final photoPath = summary.rutaFotoLocal?.trim();
+          final hasPhoto = photoPath != null &&
+              photoPath.isNotEmpty &&
+              File(photoPath).existsSync();
+          final parts = summary.fecha.split('-');
+          final dateLabel = parts.length == 3
+              ? '${parts[2]}/${parts[1]}/${parts[0]}'
+              : summary.fecha;
+
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: const BorderSide(color: AppColors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: ValueKey('price_radar_list_card_${summary.listaKey}'),
+                onTap: () => _openPriceListSummary(summary),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          color: hasPhoto
+                              ? Colors.black
+                              : AppColors.primaryLight,
+                          child: hasPhoto
+                              ? Image.file(
+                                  File(photoPath),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Icon(
+                                    Icons.receipt_long_outlined,
+                                    size: 20,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.list_alt_rounded,
+                                  size: 20,
+                                  color: AppColors.textPrimary,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              summary.comercio,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${_formatAge(summary.ageDays)} · $dateLabel · ${summary.itemCount} ${summary.itemCount == 1 ? 'producto' : 'productos'}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: AppColors.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
     );
   }
 
@@ -1279,114 +1656,55 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                 ),
 
                 const SizedBox(height: 10),
-                // [RADAR-04] Tarjeta compacta: Escanear lista de precios
-                Material(
-                  color: AppColors.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: const Key('price_radar_scan_list_btn'),
-                    onTap: _isScanningPriceList ? null : _openScanPriceListSheet,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.primaryDark),
-                            ),
-                            child: _isScanningPriceList
-                                ? const Padding(
-                                    padding: EdgeInsets.all(9),
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.black,
+                // [RADAR-04 v2 · Opción A] 1 fila compacta: Origen a la izquierda + Período 60 d ▾ a la derecha
+                if (!_isLoadingAll)
+                  Row(
+                    key: const Key('price_radar_filters_bar'),
+                    children: [
+                      Expanded(
+                        child: _hasAnyPriceListEntries
+                            ? SizedBox(
+                                key: const Key('price_radar_source_filter_row'),
+                                height: 30,
+                                child: ListView(
+                                  scrollDirection: Axis.horizontal,
+                                  children: [
+                                    _buildSourceFilterChip(
+                                      filter: RadarSourceFilter.all,
+                                      label: 'Todos',
                                     ),
-                                  )
-                                : const Icon(
-                                    Icons.photo_camera_outlined,
-                                    size: 19,
-                                    color: AppColors.textPrimary,
-                                  ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _isScanningPriceList
-                                      ? 'Leyendo lista de precios...'
-                                      : 'Escanear lista de precios',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
+                                    const SizedBox(width: 6),
+                                    _buildSourceFilterChip(
+                                      filter: RadarSourceFilter.purchases,
+                                      label: 'Compras',
+                                    ),
+                                    const SizedBox(width: 6),
+                                    _buildSourceFilterChip(
+                                      filter: RadarSourceFilter.priceLists,
+                                      label: 'Listas (${_priceListSummaries.length})',
+                                    ),
+                                  ],
                                 ),
-                                const Text(
-                                  'Foto de pizarra, cartel o WhatsApp sin registrar gasto',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    color: AppColors.textSecondary,
-                                  ),
+                              )
+                            : const Text(
+                                'Período de comparación',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textSecondary,
                                 ),
-                              ],
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            size: 18,
-                            color: AppColors.textMuted,
-                          ),
-                        ],
+                              ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      _buildWindowDropdown(),
+                    ],
                   ),
-                ),
 
-                if (_hasAnyPriceListEntries && !_isLoadingAll) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    key: const Key('price_radar_source_filter_row'),
-                    height: 30,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _buildSourceFilterChip(
-                          filter: RadarSourceFilter.all,
-                          label: 'Todos',
-                        ),
-                        const SizedBox(width: 6),
-                        _buildSourceFilterChip(
-                          filter: RadarSourceFilter.purchases,
-                          label: 'Compras',
-                        ),
-                        const SizedBox(width: 6),
-                        _buildSourceFilterChip(
-                          filter: RadarSourceFilter.priceLists,
-                          label: 'Listas ($_priceListEntriesCount)',
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-
-                if (quickChips.isNotEmpty && !_isLoadingAll) ...[
+                if (quickChips.isNotEmpty &&
+                    !_isLoadingAll &&
+                    _sourceFilter != RadarSourceFilter.priceLists) ...[
                   const SizedBox(height: 10),
                   SizedBox(
                     key: const Key('price_radar_quick_chips_row'),
@@ -1464,6 +1782,13 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                   ],
                 ),
               ),
+            ),
+          )
+        else if (_sourceFilter == RadarSourceFilter.priceLists && !hasQuery)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+            sliver: SliverToBoxAdapter(
+              child: _buildPriceListsByStoreSection(_priceListSummaries),
             ),
           )
         else if (allGroups.isEmpty)
