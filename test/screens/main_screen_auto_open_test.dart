@@ -237,12 +237,23 @@ void main() {
       expect(scanQueueProvider.isAppInForeground, isTrue);
       expect(scanQueueProvider.isAutoOpenArmed, isTrue);
 
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(scanQueueProvider.isAppInForeground, isTrue);
+      expect(scanQueueProvider.isAutoOpenArmed, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
       await tester.pump();
 
       expect(scanQueueProvider.isAppInForeground, isFalse);
       expect(scanQueueProvider.isAutoOpenArmed, isFalse);
 
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
       expect(scanQueueProvider.isAppInForeground, isTrue);

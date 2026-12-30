@@ -291,7 +291,13 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(const Key('pending_1')), findsOneWidget);
-      expect(find.textContaining('Central Madeirense'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('pending_1')),
+          matching: find.textContaining('Central Madeirense'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('displays "Por revisar" badge when pending item has zero total', (tester) async {
