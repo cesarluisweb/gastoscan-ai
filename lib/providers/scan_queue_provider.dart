@@ -9,10 +9,14 @@ import '../services/image_service.dart';
 import '../services/notification_service.dart';
 import '../services/local_ocr_service.dart';
 import '../services/semantic_validator.dart';
+import '../core/utils/currency_formatter.dart';
 import '../core/utils/image_hash_service.dart';
 import 'dart:io';
 
 class ScanQueueProvider with ChangeNotifier {
+  static const Duration autoOpenWindow = Duration(seconds: 12);
+  static const Duration calmCopyDelay = Duration(seconds: 5);
+
   final DatabaseHelper _dbHelper;
   final GeminiService _geminiService;
   final LocalOcrService _localOcrService;
@@ -20,6 +24,7 @@ class ScanQueueProvider with ChangeNotifier {
   final SemanticValidator _visionSemanticValidator =
       const SemanticValidator(tolerancePercentage: 0.50);
   final ConnectivityService _connectivityService;
+  final DateTime Function() _now;
   final bool autoProcess;
   StreamSubscription<bool>? _connectivitySub;
 
@@ -39,6 +44,28 @@ class ScanQueueProvider with ChangeNotifier {
   String? _lastError;
   String? get lastError => _lastError;
 
+  bool _isAppInForeground = true;
+  bool get isAppInForeground => _isAppInForeground;
+
+  bool _autoOpenArmed = false;
+  bool get isAutoOpenArmed => _autoOpenArmed;
+
+  DateTime? _autoOpenStartedAt;
+  DateTime? get autoOpenStartedAt => _autoOpenStartedAt;
+
+  bool _isSlowProcessingCopy = false;
+  bool get isSlowProcessingCopy => _isSlowProcessingCopy;
+
+  final Set<int> _currentBatchItemIds = <int>{};
+  Map<String, dynamic>? _pendingAutoOpenItem;
+  Map<String, dynamic>? get pendingAutoOpenItem => _pendingAutoOpenItem;
+
+  int _readyTransitionPulseCount = 0;
+  int get readyTransitionPulseCount => _readyTransitionPulseCount;
+
+  Timer? _calmCopyTimer;
+  Timer? _autoOpenExpiryTimer;
+
   final Completer<void> _readyCompleter = Completer<void>();
 
   /// Completa cuando la primera carga de ítems listos y pendientes desde SQLite finaliza.
@@ -50,12 +77,14 @@ class ScanQueueProvider with ChangeNotifier {
     LocalOcrService? localOcrService,
     SemanticValidator? semanticValidator,
     ConnectivityService? connectivityService,
+    DateTime Function()? now,
     this.autoProcess = true,
   })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
         _geminiService = geminiService ?? GeminiService(),
         _localOcrService = localOcrService ?? LocalOcrService(),
         _semanticValidator = semanticValidator ?? const SemanticValidator(),
         _connectivityService = connectivityService ?? ConnectivityService.instance,
+        _now = now ?? DateTime.now,
         super() {
     _initConnectivityListener();
     if (autoProcess) {
@@ -86,8 +115,89 @@ class ScanQueueProvider with ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _cancelRequested = true;
+    _cancelAutoOpenTimers();
     _connectivitySub?.cancel();
     super.dispose();
+  }
+
+  void _cancelAutoOpenTimers() {
+    _calmCopyTimer?.cancel();
+    _calmCopyTimer = null;
+    _autoOpenExpiryTimer?.cancel();
+    _autoOpenExpiryTimer = null;
+  }
+
+  /// Actualiza si la app está visible en primer plano.
+  /// Al pasar a segundo plano o apagar pantalla, cancela la auto-apertura
+  /// para enviar notificación local inmediata cuando termine el análisis.
+  void setAppInForeground(bool inForeground) {
+    if (_isAppInForeground == inForeground) return;
+    _isAppInForeground = inForeground;
+    if (!inForeground) {
+      cancelAutoOpen();
+    }
+  }
+
+  /// Arma una sesión de auto-apertura contextual para los ítems recién escaneados.
+  @visibleForTesting
+  void armAutoOpenForItems(
+    Iterable<int> itemIds, {
+    bool startTimers = true,
+  }) {
+    _cancelAutoOpenTimers();
+    _currentBatchItemIds.addAll(itemIds);
+    _pendingAutoOpenItem = null;
+    if (!_isAppInForeground) {
+      _autoOpenArmed = false;
+      _isSlowProcessingCopy = false;
+      _autoOpenStartedAt = null;
+      notifyListeners();
+      return;
+    }
+
+    _autoOpenArmed = true;
+    _autoOpenStartedAt = _now();
+    _isSlowProcessingCopy = false;
+
+    if (startTimers) {
+      _calmCopyTimer = Timer(calmCopyDelay, () {
+        if (_isDisposed || !_autoOpenArmed || !_isProcessing) return;
+        _isSlowProcessingCopy = true;
+        notifyListeners();
+      });
+      _autoOpenExpiryTimer = Timer(autoOpenWindow, () {
+        if (_isDisposed || !_autoOpenArmed) return;
+        cancelAutoOpen();
+      });
+    }
+    notifyListeners();
+  }
+
+  /// Cancela la auto-apertura sin interrumpir ni descartar el procesamiento en cola.
+  void cancelAutoOpen() {
+    _cancelAutoOpenTimers();
+    final bool hadState =
+        _autoOpenArmed || _isSlowProcessingCopy || _pendingAutoOpenItem != null;
+    _autoOpenArmed = false;
+    _isSlowProcessingCopy = false;
+    _pendingAutoOpenItem = null;
+    if (hadState) {
+      notifyListeners();
+    }
+  }
+
+  /// Consume atómicamente el comprobante listo pendiente de auto-apertura.
+  Map<String, dynamic>? takePendingAutoOpenItem() {
+    final item = _pendingAutoOpenItem;
+    _pendingAutoOpenItem = null;
+    return item;
+  }
+
+  /// Señaliza al banner que un comprobante quedó listo sin auto-abrirse
+  /// (para pulso visual sutil y háptica ligera).
+  void notifyReadyWithoutAutoOpen() {
+    _readyTransitionPulseCount++;
+    notifyListeners();
   }
 
   @override
@@ -141,12 +251,12 @@ class ScanQueueProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  /// Persistencia temprana con deduplicación: Extrae el hash SHA-256, comprueba
-  /// duplicados en cola, extrae el OCR local y guarda el comprobante en SQLite.
+  /// Persistencia temprana con deduplicación: extrae el hash SHA-256, comprueba
+  /// duplicados en cola y guarda de inmediato en SQLite para mostrar el banner en 0 ms.
+  /// El OCR local se ejecuta dentro de [processPendingItems] sin bloquear el retorno a la UI.
   Future<bool> enqueue(String imagePath) async {
     final file = File(imagePath);
     String? hash;
-    String? initialOcr;
 
     if (await file.exists()) {
       try {
@@ -161,24 +271,23 @@ class ScanQueueProvider with ChangeNotifier {
       } catch (e) {
         debugPrint('Aviso calculando hash en enqueue: $e');
       }
-
-      try {
-        final ocrResult = await _localOcrService.processImage(file);
-        initialOcr = ocrResult.structuredText;
-      } catch (e) {
-        debugPrint('Fallo silencioso en OCR previo: $e');
-      }
     }
 
-    await _dbHelper.insertScanQueueItem(imagePath, ocrText: initialOcr, imageHash: hash);
+    final int insertedId = await _dbHelper.insertScanQueueItem(
+      imagePath,
+      ocrText: null,
+      imageHash: hash,
+    );
     await loadPendingItems();
     if (autoProcess) {
       final isOnline = await _connectivityService.isConnected();
       if (isOnline) {
+        armAutoOpenForItems([insertedId], startTimers: true);
         processPendingItems();
       } else {
         _isWaitingForConnection = true;
         _lastError = 'Guardada sin conexión. Se procesará al reconectar.';
+        cancelAutoOpen();
         notifyListeners();
       }
     }
@@ -186,13 +295,12 @@ class ScanQueueProvider with ChangeNotifier {
   }
 
   Future<int> enqueueMultiple(List<String> imagePaths) async {
-    int enqueuedCount = 0;
+    final List<int> insertedIds = [];
     final Set<String> seenHashesInBatch = {};
 
     for (final path in imagePaths) {
       final file = File(path);
       String? hash;
-      String? initialOcr;
 
       if (await file.exists()) {
         try {
@@ -212,33 +320,32 @@ class ScanQueueProvider with ChangeNotifier {
         } catch (e) {
           debugPrint('Aviso calculando hash en enqueueMultiple: $e');
         }
-
-        try {
-          final ocrResult = await _localOcrService.processImage(file);
-          initialOcr = ocrResult.structuredText;
-        } catch (e) {
-          debugPrint('Fallo silencioso en OCR previo: $e');
-        }
       }
 
-      await _dbHelper.insertScanQueueItem(path, ocrText: initialOcr, imageHash: hash);
-      enqueuedCount++;
+      final int insertedId = await _dbHelper.insertScanQueueItem(
+        path,
+        ocrText: null,
+        imageHash: hash,
+      );
+      insertedIds.add(insertedId);
     }
 
-    if (enqueuedCount > 0) {
+    if (insertedIds.isNotEmpty) {
       await loadPendingItems();
       if (autoProcess) {
         final isOnline = await _connectivityService.isConnected();
         if (isOnline) {
+          armAutoOpenForItems(insertedIds, startTimers: true);
           processPendingItems();
         } else {
           _isWaitingForConnection = true;
           _lastError = 'Guardada sin conexión. Se procesará al reconectar.';
+          cancelAutoOpen();
           notifyListeners();
         }
       }
     }
-    return enqueuedCount;
+    return insertedIds.length;
   }
 
   Future<void> addPendingItem(String imagePath) async {
@@ -318,6 +425,8 @@ class ScanQueueProvider with ChangeNotifier {
     _cancelRequested = true;
     _lastError = null;
     _isWaitingForConnection = false;
+    _currentBatchItemIds.clear();
+    cancelAutoOpen();
 
     // Eliminar archivos fisicos de imagen asociados a los items pendientes
     // protegiendo imagenes compartidas con items en estado 'ready'
@@ -382,6 +491,7 @@ class ScanQueueProvider with ChangeNotifier {
         _isProcessing = false;
         _isWaitingForConnection = true;
         _lastError = 'Guardada sin conexión. Se procesará al reconectar.';
+        cancelAutoOpen();
         notifyListeners();
         return;
       }
@@ -494,7 +604,8 @@ class ScanQueueProvider with ChangeNotifier {
             if (_cancelRequested || _isDisposed) break;
 
             if (extractedList.isNotEmpty) {
-              final firstJson = jsonEncode(extractedList.first.toMap());
+              final firstExtraction = extractedList.first;
+              final firstJson = jsonEncode(firstExtraction.toMap());
               await _dbHelper.updateScanQueueItem(
                 id,
                 'ready',
@@ -506,6 +617,53 @@ class ScanQueueProvider with ChangeNotifier {
                 final extraJson = jsonEncode(extractedList[i].toMap());
                 await _dbHelper.insertReadyScanQueueItem(imagePath, extraJson, ocrText: ocrText);
               }
+
+              await loadPendingItems();
+              await loadReadyItems();
+
+              final bool wasInCurrentBatch = _currentBatchItemIds.remove(id);
+              final String? totalFmt = firstExtraction.totalOriginal > 0
+                  ? CurrencyFormatter.formatAmount(
+                      firstExtraction.totalOriginal,
+                      firstExtraction.moneda,
+                    )
+                  : null;
+
+              if (!_isAppInForeground) {
+                _autoOpenArmed = false;
+                _isSlowProcessingCopy = false;
+                _cancelAutoOpenTimers();
+                unawaited(
+                  NotificationService.instance.showScanReadyNowNotification(
+                    count: _readyItems.length,
+                    comercio: firstExtraction.comercio,
+                    totalFormateado: totalFmt,
+                  ),
+                );
+              } else if (wasInCurrentBatch &&
+                  _autoOpenArmed &&
+                  _autoOpenStartedAt != null &&
+                  _now().difference(_autoOpenStartedAt!) <= autoOpenWindow) {
+                Map<String, dynamic>? readyItem;
+                for (final candidate in _readyItems) {
+                  if ((candidate['id'] as num?)?.toInt() == id) {
+                    readyItem = candidate;
+                    break;
+                  }
+                }
+                readyItem ??= _readyItems.isNotEmpty ? _readyItems.first : null;
+                if (readyItem != null) {
+                  _pendingAutoOpenItem = readyItem;
+                  _autoOpenArmed = false;
+                  _isSlowProcessingCopy = false;
+                  _cancelAutoOpenTimers();
+                  notifyListeners();
+                }
+              } else {
+                _readyTransitionPulseCount++;
+                notifyListeners();
+              }
+              continue;
             } else {
               // No borrar la imagen en silencio. Pasar directamente a error para no quemar tokens en reintentos esteriles
               final nextAttempts = currentAttempts + 1;
@@ -531,6 +689,7 @@ class ScanQueueProvider with ChangeNotifier {
                 attemptCount: nextAttempts,
                 lastError: _lastError,
               );
+              cancelAutoOpen();
               break;
             } else {
               _isWaitingForConnection = false;
@@ -563,6 +722,7 @@ class ScanQueueProvider with ChangeNotifier {
                 await Future.delayed(const Duration(seconds: 10));
               }
 
+              cancelAutoOpen();
               break;
             }
           }
@@ -578,6 +738,12 @@ class ScanQueueProvider with ChangeNotifier {
     } finally {
       _isProcessing = false;
       await loadPendingItems();
+      if (_pendingItems.isEmpty) {
+        _autoOpenArmed = false;
+        _isSlowProcessingCopy = false;
+        _cancelAutoOpenTimers();
+        _currentBatchItemIds.clear();
+      }
       notifyListeners();
     }
   }

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +13,7 @@ import '../../core/constants/app_constants.dart';
 import '../../data/models/gemini_extraction_result.dart';
 import '../../services/notification_service.dart';
 import '../../services/quick_capture_intent_service.dart';
+import '../../services/scan_review_gate.dart';
 import '../../services/document_scanner_service.dart';
 import '../../services/sync_coordinator.dart';
 import '../../services/sync_service.dart';
@@ -118,6 +118,60 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final GlobalKey<ExpenseHistoryScreenState> _expenseHistoryKey = GlobalKey<ExpenseHistoryScreenState>();
   DateTime? _lastBackPressTime;
   Timer? _reviewPromptTimer;
+  ScanQueueProvider? _scanQueueProvider;
+  bool _isHandlingAutoOpen = false;
+
+  void _cancelScanAutoOpen() {
+    _scanQueueProvider?.cancelAutoOpen();
+  }
+
+  void _onScanQueueChanged() {
+    if (!mounted || _isHandlingAutoOpen || _isHandlingAction || _isHandlingQuickCapture) return;
+    final queue = _scanQueueProvider;
+    if (queue == null || queue.pendingAutoOpenItem == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_consumePendingAutoOpen());
+    });
+  }
+
+  Future<void> _consumePendingAutoOpen() async {
+    if (!mounted || _isHandlingAutoOpen || _isHandlingAction || _isHandlingQuickCapture) return;
+    final queue = _scanQueueProvider;
+    if (queue == null || queue.pendingAutoOpenItem == null) return;
+
+    final route = ModalRoute.of(context);
+    final bool isRouteCurrent = route != null && route.isCurrent;
+    final bool isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
+    final bool isMoreSubViewOpen =
+        _currentIndex == 3 && (_moreScreenKey.currentState?.isSubViewOpen ?? false);
+    final bool isSearching =
+        _currentIndex == 1 && (_expenseHistoryKey.currentState?.isSearching ?? false);
+
+    final item = queue.takePendingAutoOpenItem();
+    if (item == null) return;
+
+    if (_showingChat || !isRouteCurrent || isKeyboardOpen || isMoreSubViewOpen || isSearching) {
+      queue.notifyReadyWithoutAutoOpen();
+      return;
+    }
+
+    _isHandlingAutoOpen = true;
+    _cancelReviewPromptTimer();
+    try {
+      HapticFeedback.lightImpact();
+      final opened = await openScanQueueItemForReview(
+        context: context,
+        scanQueue: queue,
+        item: item,
+        origin: ScanReviewOrigin.autoOpen,
+      );
+      if (!opened) {
+        queue.notifyReadyWithoutAutoOpen();
+      }
+    } finally {
+      _isHandlingAutoOpen = false;
+    }
+  }
 
   void _cancelReviewPromptTimer() {
     _reviewPromptTimer?.cancel();
@@ -155,6 +209,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _openChat({int fromIndex = 0}) {
     _cancelReviewPromptTimer();
+    _cancelScanAutoOpen();
     setState(() {
       _chatOriginIndex = fromIndex;
       _showingChat = true;
@@ -181,6 +236,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _drainLaunchActions();
       unawaited(_inicializarCapturaRapida());
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final queue = Provider.of<ScanQueueProvider>(context, listen: false);
+    if (!identical(_scanQueueProvider, queue)) {
+      _scanQueueProvider?.removeListener(_onScanQueueChanged);
+      _scanQueueProvider = queue;
+      _scanQueueProvider!.setAppInForeground(true);
+      _scanQueueProvider!.addListener(_onScanQueueChanged);
+    }
   }
 
   /// Inicialización desacoplada en segundo plano tras el primer renderizado de UI.
@@ -358,6 +425,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
     if (!mounted) return;
 
+    scanQueue.setAppInForeground(true);
     int addedCount = 0;
     if (imagePaths.length == 1) {
       final ok = await scanQueue.enqueue(imagePaths.first);
@@ -371,6 +439,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
     if (addedCount > 0) {
+      unawaited(
+        ScanReviewGateRegistry.instance.onScanEnqueued(
+          context,
+          batchCount: addedCount,
+        ),
+      );
       final message = addedCount == 1
           ? 'Comprobante agregado a la cola de escaneo.'
           : '$addedCount comprobantes agregados a la cola de escaneo.';
@@ -423,28 +497,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         if (scanQueue.readyItems.isNotEmpty) {
           final item = scanQueue.readyItems.first;
           try {
-            final result = GeminiExtractionResult.fromQueueJson(item['extracted_data']);
-            final file = File((item['image_path'] as String?) ?? '');
-
             if (action != null) {
               NotificationService.instance.markActionHandled(action.id);
             } else {
               NotificationService.instance.clearPayload();
             }
 
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ReviewExpenseScreen(
-                  imageFile: file.existsSync() ? file : null,
-                  extractedData: result,
-                  queueItemId: item['id'],
-                ),
-              ),
+            await openScanQueueItemForReview(
+              context: context,
+              scanQueue: scanQueue,
+              item: item,
+              origin: ScanReviewOrigin.notificationTap,
             );
-            if (mounted) {
-              scanQueue.loadReadyItems();
-            }
           } catch (e) {
             debugPrint('Error al abrir factura desde notificación: $e');
             if (action != null) {
@@ -498,6 +562,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _abrirCalculadoraDesdeNotificacion() {
     if (!mounted) return;
+    _cancelScanAutoOpen();
     setState(() {
       _showingChat = false;
       _currentIndex = 3;
@@ -521,6 +586,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _abrirCompromisos({int? fromIndex}) {
     if (!mounted) return;
+    _cancelScanAutoOpen();
     final VoidCallback? onBackOverride = (fromIndex != null && fromIndex != 3)
         ? () {
             if (!mounted) return;
@@ -549,6 +615,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _cancelReviewPromptTimer();
+    _scanQueueProvider?.removeListener(_onScanQueueChanged);
     NotificationService.instance.pendingActionNotifier.removeListener(_drainLaunchActions);
     NotificationService.instance.selectedPayloadNotifier.removeListener(_drainLaunchActions);
     QuickCaptureIntentService.instance.pendingEventNotifier.removeListener(_drainQuickCaptureEvents);
@@ -559,6 +626,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _scanQueueProvider?.setAppInForeground(true);
       Provider.of<ScanQueueProvider>(context, listen: false).resumeQueueWhenOnline();
       Provider.of<GastoProvider>(context, listen: false).verificarReanudacionMesActual();
       try {
@@ -572,10 +640,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _drainLaunchActions();
       unawaited(_drainQuickCaptureEvents());
       _scheduleReviewPromptCheck();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _scanQueueProvider?.setAppInForeground(false);
     }
   }
 
   void _openSearchFromAnywhere() {
+    _cancelScanAutoOpen();
     if (_showingChat) {
       _showingChat = false;
     }
@@ -618,6 +691,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _onTabTapped(int index) {
     final previousIndex = _currentIndex;
+    if (index != previousIndex) {
+      _cancelScanAutoOpen();
+    }
     if (_showingChat) {
       _showingChat = false;
     }
@@ -694,6 +770,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void _showAddMenu(BuildContext context) {
     _dismissFabHint();
     _cancelReviewPromptTimer();
+    _cancelScanAutoOpen();
     MainScreen.showAddMenu(context);
   }
 
@@ -742,10 +819,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       final scannedPaths = await scanner.scanDocuments();
       if (scannedPaths.isNotEmpty && context.mounted) {
         final scanQueue = Provider.of<ScanQueueProvider>(context, listen: false);
+        scanQueue.setAppInForeground(true);
+        int enqueuedCount = 0;
         if (scannedPaths.length == 1) {
-          await scanQueue.enqueue(scannedPaths.first);
+          final ok = await scanQueue.enqueue(scannedPaths.first);
+          enqueuedCount = ok ? 1 : 0;
         } else {
-          await scanQueue.enqueueMultiple(scannedPaths);
+          enqueuedCount = await scanQueue.enqueueMultiple(scannedPaths);
+        }
+        if (enqueuedCount > 0 && context.mounted) {
+          unawaited(
+            ScanReviewGateRegistry.instance.onScanEnqueued(
+              context,
+              batchCount: enqueuedCount,
+            ),
+          );
         }
         HapticFeedback.mediumImpact();
       }
@@ -850,8 +938,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                           final pickedFiles = await picker.pickMultiImage(imageQuality: 90);
                           if (pickedFiles.isNotEmpty && context.mounted) {
                             final scanQueue = Provider.of<ScanQueueProvider>(context, listen: false);
+                            scanQueue.setAppInForeground(true);
                             final paths = pickedFiles.map((f) => f.path).toList();
-                            await scanQueue.enqueueMultiple(paths);
+                            final enqueuedCount = await scanQueue.enqueueMultiple(paths);
+                            if (enqueuedCount > 0 && context.mounted) {
+                              unawaited(
+                                ScanReviewGateRegistry.instance.onScanEnqueued(
+                                  context,
+                                  batchCount: enqueuedCount,
+                                ),
+                              );
+                            }
                             HapticFeedback.mediumImpact();
                           }
                         } catch (e) {
@@ -1085,8 +1182,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         SystemNavigator.pop();
       },
       child: Scaffold(
-        body: Stack(
-          children: [
+        body: NotificationListener<ScrollStartNotification>(
+          onNotification: (notification) {
+            if (notification.dragDetails != null) {
+              _cancelScanAutoOpen();
+            }
+            return false;
+          },
+          child: Stack(
+            children: [
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -1135,7 +1239,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   child: Center(child: _buildDayZeroFabHint()),
                 ),
               ),
-          ],
+            ],
+          ),
         ),
         floatingActionButton: isKeyboardOpen
             ? null

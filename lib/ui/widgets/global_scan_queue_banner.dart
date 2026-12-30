@@ -1,28 +1,124 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../data/models/gemini_extraction_result.dart';
 import '../../providers/scan_queue_provider.dart';
-import '../screens/review_expense_screen.dart';
+import '../../providers/settings_provider.dart';
+import '../../services/scan_review_gate.dart';
 
 /// Banner flotante global superior que unifica todos los estados de la cola de escaneo
 /// (listo para revisar, procesando con IA, guardado sin conexión y error).
-class GlobalScanQueueBanner extends StatelessWidget {
+class GlobalScanQueueBanner extends StatefulWidget {
   const GlobalScanQueueBanner({super.key});
+
+  @override
+  State<GlobalScanQueueBanner> createState() => _GlobalScanQueueBannerState();
+}
+
+class _GlobalScanQueueBannerState extends State<GlobalScanQueueBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  ScanQueueProvider? _scanQueue;
+  int _lastPulseCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    ScanQueueProvider? queue;
+    try {
+      queue = Provider.of<ScanQueueProvider>(context, listen: false);
+    } on ProviderNotFoundException {
+      queue = null;
+    }
+    if (!identical(_scanQueue, queue)) {
+      _scanQueue?.removeListener(_onQueueChanged);
+      _scanQueue = queue;
+      _lastPulseCount = queue?.readyTransitionPulseCount ?? 0;
+      _scanQueue?.addListener(_onQueueChanged);
+    }
+  }
+
+  void _onQueueChanged() {
+    final queue = _scanQueue;
+    if (!mounted || queue == null) return;
+    if (queue.readyTransitionPulseCount != _lastPulseCount) {
+      _lastPulseCount = queue.readyTransitionPulseCount;
+      if (queue.readyItems.isNotEmpty) {
+        _pulseController.forward(from: 0.0);
+        HapticFeedback.selectionClick();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _scanQueue?.removeListener(_onQueueChanged);
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  String _buildReadySubtitle(
+    Map<String, dynamic> item, {
+    required int count,
+    required bool hideAmounts,
+  }) {
+    if (count > 1) return 'Toca para validar y guardar';
+    try {
+      final result = GeminiExtractionResult.fromQueueJson(item['extracted_data']);
+      final String comercio = result.comercio.trim();
+      final String lower = comercio.toLowerCase();
+      final bool hasComercio = comercio.isNotEmpty &&
+          lower != 'comercio no especificado' &&
+          lower != 'comercio desconocido';
+      final String? monto = result.totalOriginal > 0
+          ? CurrencyFormatter.formatAmountMaybeMasked(
+              result.totalOriginal,
+              result.moneda,
+              hideAmounts: hideAmounts,
+            )
+          : null;
+      if (hasComercio && monto != null) return '$comercio · $monto';
+      if (hasComercio) return '$comercio · Toca para guardar';
+      if (monto != null) return '$monto · Toca para validar y guardar';
+    } catch (e) {
+      debugPrint('GlobalScanQueueBanner: No se pudo previsualizar extracted_data: $e');
+    }
+    return 'Toca para validar y guardar';
+  }
 
   @override
   Widget build(BuildContext context) {
     ScanQueueProvider? nullableQueue;
     try {
       nullableQueue = Provider.of<ScanQueueProvider>(context);
-    } catch (_) {
+    } on ProviderNotFoundException {
       nullableQueue = null;
     }
 
     if (nullableQueue == null) {
       return const SizedBox.shrink();
     }
+
+    SettingsProvider? settings;
+    try {
+      settings = Provider.of<SettingsProvider>(context);
+    } on ProviderNotFoundException {
+      settings = null;
+    }
+    final bool hideAmounts = settings?.hideAmounts ?? false;
 
     final ScanQueueProvider scanQueue = nullableQueue;
 
@@ -36,43 +132,60 @@ class GlobalScanQueueBanner extends StatelessWidget {
       final label = count == 1
           ? 'Factura lista para revisar'
           : '$count facturas listas para revisar';
+      final subtitle = _buildReadySubtitle(
+        scanQueue.readyItems.first,
+        count: count,
+        hideAmounts: hideAmounts,
+      );
 
       banners.add(Padding(
+        key: const ValueKey('banner_slot_ready'),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Container(
-          key: const Key('global_scan_ready_banner'),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFFDF5), // Fondo cálido sutil Asistente IA
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFFEF08A)), // Borde amarillo sutil
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+        child: AnimatedBuilder(
+          animation: _pulseController,
+          builder: (ctx, child) {
+            final double t = _pulseController.value;
+            final double glowAlpha = t > 0 && t < 1 ? (1.0 - t) * 0.45 : 0.0;
+            final double glowSpread = t > 0 && t < 1 ? t * 6.0 : 0.0;
+            return Container(
+              key: const Key('global_scan_ready_banner'),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFFDF5), // Fondo cálido sutil Asistente IA
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.primaryDark,
+                  width: 1.5,
+                ), // Contraste nítido cuando ya está lista
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                  if (glowAlpha > 0)
+                    BoxShadow(
+                      color: AppColors.primaryDark.withValues(alpha: glowAlpha),
+                      blurRadius: 8,
+                      spreadRadius: glowSpread,
+                    ),
+                ],
               ),
-            ],
-          ),
+              child: child,
+            );
+          },
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: () {
                 final item = scanQueue.readyItems.first;
-                final result = GeminiExtractionResult.fromQueueJson(item['extracted_data']);
-                final file = File((item['image_path'] as String?) ?? '');
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ReviewExpenseScreen(
-                      imageFile: file.existsSync() ? file : null,
-                      extractedData: result,
-                      queueItemId: item['id'],
-                    ),
+                unawaited(
+                  openScanQueueItemForReview(
+                    context: context,
+                    scanQueue: scanQueue,
+                    item: item,
+                    origin: ScanReviewOrigin.bannerTap,
                   ),
-                ).then((_) {
-                  scanQueue.loadReadyItems();
-                });
+                );
               },
               borderRadius: BorderRadius.circular(16),
               child: Padding(
@@ -85,7 +198,7 @@ class GlobalScanQueueBanner extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF9C3),
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFDE047), width: 1),
+                        border: Border.all(color: AppColors.primaryDark, width: 1),
                       ),
                       child: const Center(
                         child: Icon(
@@ -103,6 +216,8 @@ class GlobalScanQueueBanner extends StatelessWidget {
                         children: [
                           Text(
                             label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
@@ -110,9 +225,11 @@ class GlobalScanQueueBanner extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
-                          const Text(
-                            'Toca para validar y guardar',
-                            style: TextStyle(
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 11,
                             ),
@@ -120,6 +237,7 @@ class GlobalScanQueueBanner extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
@@ -155,8 +273,17 @@ class GlobalScanQueueBanner extends StatelessWidget {
       // 2. Procesamiento activo con IA (se muestra debajo de "lista para revisar")
       final count = scanQueue.pendingCount > 0 ? scanQueue.pendingCount : 1;
       final processingTitle = count == 1 ? 'Analizando foto con IA...' : 'Analizando $count fotos con IA...';
+      final String processingSubtitle;
+      if (scanQueue.isAutoOpenArmed && !scanQueue.isSlowProcessingCopy) {
+        processingSubtitle = 'Abriremos la revisión al terminar';
+      } else if (scanQueue.isAutoOpenArmed && scanQueue.isSlowProcessingCopy) {
+        processingSubtitle = 'Tardando un poco más · puedes seguir usando la app';
+      } else {
+        processingSubtitle = 'En segundo plano · quedará lista arriba';
+      }
 
       banners.add(Padding(
+        key: const ValueKey('banner_slot_processing'),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         child: Container(
           key: const Key('global_scan_processing_banner'),
@@ -213,6 +340,8 @@ class GlobalScanQueueBanner extends StatelessWidget {
                     children: [
                       Text(
                         processingTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontWeight: FontWeight.bold,
@@ -220,9 +349,11 @@ class GlobalScanQueueBanner extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'Extrayendo datos en segundo plano',
-                        style: TextStyle(
+                      Text(
+                        processingSubtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 11,
                         ),
@@ -230,14 +361,15 @@ class GlobalScanQueueBanner extends StatelessWidget {
                     ],
                   ),
                 ),
-                TextButton(
+                const SizedBox(width: 4),
+                IconButton(
+                  key: const Key('global_scan_processing_cancel_button'),
                   onPressed: () => _confirmCancelOrDiscard(context, scanQueue, isProcessing: true),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: const Text('Cancelar', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textSecondary),
+                  tooltip: 'Cancelar escaneo',
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
@@ -277,6 +409,7 @@ class GlobalScanQueueBanner extends StatelessWidget {
           : const Color(0xFFF59E0B).withValues(alpha: 0.3);
 
       banners.add(Padding(
+        key: const ValueKey('banner_slot_pending'),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         child: Container(
           key: isOffline

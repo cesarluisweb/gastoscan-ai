@@ -191,6 +191,7 @@ class AppConstants {
   static const int weekendReminderNotificationId = 1003;
   static const int broadcastNotificationId = 1004;
   static const int dailyRatesNotificationId = 1005;
+  static const int scanReadyNowNotificationId = 1006;
 
   static const String channelInactivityId = 'inactivity_reminders';
   static const String channelInactivityName = 'Recordatorios de Inactividad';

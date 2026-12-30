@@ -765,11 +765,82 @@ class NotificationService {
   Future<void> cancelPendingReviewReminder() async {
     try {
       await _notificationsPlugin.cancel(AppConstants.pendingReviewNotificationId);
+      await _notificationsPlugin.cancel(AppConstants.scanReadyNowNotificationId);
     } catch (e) {
       debugPrint('NotificationService: Excepción al cancelar recordatorio de pendientes: $e');
     }
     _scheduledPendingCount = null;
     _scheduledPendingTime = null;
+  }
+
+  /// Muestra una notificación local inmediata cuando una factura termina de
+  /// procesarse mientras la app está en segundo plano o con pantalla apagada.
+  Future<void> showScanReadyNowNotification({
+    int count = 1,
+    String? comercio,
+    String? totalFormateado,
+  }) async {
+    final habilitadas = await _sonRecordatoriosHabilitados();
+    if (!habilitadas) return;
+
+    try {
+      const AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+        'pending_reviews',
+        'Facturas Pendientes',
+        channelDescription: 'Recordatorios para revisar facturas procesadas',
+        importance: Importance.high,
+        priority: Priority.high,
+        icon: '@drawable/ic_stat_rindemas',
+        color: Color(0xFF000000),
+      );
+
+      const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      );
+
+      const NotificationDetails notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: darwinDetails,
+      );
+
+      final titulo = count <= 1
+          ? 'Factura lista para revisar'
+          : '$count facturas listas para revisar';
+
+      final String cleanComercio = (comercio ?? '').trim();
+      final String lowerComercio = cleanComercio.toLowerCase();
+      final bool hasUsefulComercio = cleanComercio.isNotEmpty &&
+          lowerComercio != 'comercio no especificado' &&
+          lowerComercio != 'comercio desconocido';
+      final String cleanTotal = (totalFormateado ?? '').trim();
+
+      final String cuerpo;
+      if (count <= 1) {
+        if (hasUsefulComercio && cleanTotal.isNotEmpty) {
+          cuerpo = '$cleanComercio · $cleanTotal · Toca para revisar y guardar.';
+        } else if (hasUsefulComercio) {
+          cuerpo = '$cleanComercio · Toca para revisar y guardar.';
+        } else if (cleanTotal.isNotEmpty) {
+          cuerpo = '$cleanTotal · Toca para revisar y guardar.';
+        } else {
+          cuerpo = 'Tu factura ya está lista. Toca para revisar y guardar.';
+        }
+      } else {
+        cuerpo = 'Tienes $count facturas listas. Toca para revisar y guardar.';
+      }
+
+      await _notificationsPlugin.show(
+        AppConstants.scanReadyNowNotificationId,
+        titulo,
+        cuerpo,
+        notificationDetails,
+        payload: 'pending_reviews',
+      );
+    } catch (e) {
+      debugPrint('NotificationService: Excepción al mostrar notificación inmediata de factura lista: $e');
+    }
   }
 
   /// Programa un recordatorio para revisar facturas pendientes.
