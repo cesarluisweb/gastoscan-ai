@@ -1248,8 +1248,8 @@ void main() {
           fecha: prevDateStr,
           comercio: 'Panadería Sol',
           moneda: 'USD',
-          totalOriginal: 700,
-          totalUsd: 700,
+          totalOriginal: 300,
+          totalUsd: 300,
           categoria: 'Alimentación',
           creadoEn: '${prevDateStr}T10:00:00Z',
         ),
@@ -1266,9 +1266,9 @@ void main() {
 
       final ctx = fakeGeminiService.lastContextData!;
       expect(ctx['comparativa_mes_anterior'], isNotNull);
-      expect(ctx['comparativa_mes_anterior']['mes_anterior_completo_usd'], 7.0);
+      expect(ctx['comparativa_mes_anterior']['mes_anterior_completo_usd'], 3.0);
       expect(ctx['resumen_mes_referenciado'], isNotNull);
-      expect(ctx['resumen_mes_referenciado']['gastos_hormiga']['total_usd'], 7.0);
+      expect(ctx['resumen_mes_referenciado']['gastos_hormiga']['total_usd'], 3.0);
     });
   });
 }

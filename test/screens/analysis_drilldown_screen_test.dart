@@ -185,13 +185,19 @@ void main() {
     );
 
     // Cambiar al chip Medias ($4-$25) -> solo Abasto Mi Bodega ($4.50)
-    await tester.tap(find.byKey(const Key('drilldown_chip_size_medias')));
+    final mediasChip = find.byKey(const Key('drilldown_chip_size_medias'));
+    await tester.ensureVisible(mediasChip);
+    await tester.pumpAndSettle();
+    await tester.tap(mediasChip);
     await tester.pumpAndSettle();
     expect(find.text('Abasto Mi Bodega'), findsOneWidget);
     expect(find.text('Panadería Danubio'), findsNothing);
 
     // Cambiar al chip Fuertes (> $25) -> solo Automercado Gama ($60.00)
-    await tester.tap(find.byKey(const Key('drilldown_chip_size_fuertes')));
+    final fuertesChip = find.byKey(const Key('drilldown_chip_size_fuertes'));
+    await tester.ensureVisible(fuertesChip);
+    await tester.pumpAndSettle();
+    await tester.tap(fuertesChip);
     await tester.pumpAndSettle();
     expect(find.text('Automercado Gama'), findsOneWidget);
   });

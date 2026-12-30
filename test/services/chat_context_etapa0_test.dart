@@ -712,13 +712,13 @@ void main() {
           id: 10,
           fecha: '2026-11-12',
           comercio: 'Panadería Sol',
-          totalCents: 600,
+          totalCents: 300,
           items: [
             ItemGastoModel(
               descripcion: 'Pan',
               cantidad: 1,
-              precioUnitario: 600,
-              total: 600,
+              precioUnitario: 300,
+              total: 300,
               categoria: 'Alimentación',
             ),
           ],
@@ -753,7 +753,7 @@ void main() {
       expect(comp['periodo_anterior'], '2026-11-01..2026-11-04');
       expect(comp['actual_a_la_fecha_usd'], 0.0);
       expect(comp['anterior_a_la_fecha_usd'], 0.0);
-      expect(comp['mes_anterior_completo_usd'], 86.0);
+      expect(comp['mes_anterior_completo_usd'], 83.0);
       expect(comp['mes_anterior_cantidad_compras'], 2);
 
       final novSummary = ChatContextBuilder.buildSingleMonthSummary(
@@ -762,10 +762,10 @@ void main() {
         gastos: novGastos,
       );
       expect(novSummary['periodo'], '2026-11');
-      expect(novSummary['total_usd'], 86.0);
+      expect(novSummary['total_usd'], 83.0);
       expect(novSummary['gastos_hormiga'], isNotNull);
       expect(novSummary['gastos_hormiga']['cantidad_compras'], 1);
-      expect(novSummary['gastos_hormiga']['total_usd'], 6.0);
+      expect(novSummary['gastos_hormiga']['total_usd'], 3.0);
     });
 
     test('buildMultiMonthRangeSummary agrega totales, promedio y desglose mensual', () {
