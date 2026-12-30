@@ -30,10 +30,10 @@ class FakeDatabaseHelper extends DatabaseHelper {
 }
 
 class _FakeSettingsProvider extends SettingsProvider {
-  bool _hide;
+  final bool _modoPrivacidad;
 
-  _FakeSettingsProvider({bool hideAmounts = false})
-      : _hide = hideAmounts,
+  _FakeSettingsProvider({bool modoPrivacidad = false})
+      : _modoPrivacidad = modoPrivacidad,
         super(
           autoLoad: false,
           connectivityService: ConnectivityService(testConnected: false),
@@ -41,7 +41,7 @@ class _FakeSettingsProvider extends SettingsProvider {
         );
 
   @override
-  bool get hideAmounts => _hide;
+  bool get modoPrivacidad => _modoPrivacidad;
 }
 
 class _SpyScanReviewGate implements ScanReviewGate {
@@ -224,7 +224,7 @@ void main() {
     });
 
     testWidgets('ready banner masks amount when privacy mode hideAmounts is active', (tester) async {
-      final settings = _FakeSettingsProvider(hideAmounts: true);
+      final settings = _FakeSettingsProvider(modoPrivacidad: true);
       addTearDown(settings.dispose);
 
       scanQueueProvider.setReadyItems([

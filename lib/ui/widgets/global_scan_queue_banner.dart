@@ -118,7 +118,7 @@ class _GlobalScanQueueBannerState extends State<GlobalScanQueueBanner>
     } on ProviderNotFoundException {
       settings = null;
     }
-    final bool hideAmounts = settings?.hideAmounts ?? false;
+    final bool hideAmounts = settings?.modoPrivacidad ?? false;
 
     final ScanQueueProvider scanQueue = nullableQueue;
 
