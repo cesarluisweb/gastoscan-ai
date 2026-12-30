@@ -24,7 +24,7 @@ description: "Consultar al modificar el Asistente Financiero en Chat, consejos d
 
 ## 3. Consejos Dinámicos en Inicio (`AiInsightService`, `AiInsightCard` — `AI-13`)
 - **Menú de Candidatos, Razonamiento Oculto y Bifurcación `v1`/`v2`:**
-  - El código reúne señales verificadas en `menu_candidatos` (diferencias de precios 60d, gastos hormiga `< $10`, variaciones por categoría con conteo de compras, variación de tasa BCV local, comercios/productos top y descubrimiento).
+  - El código reúne señales verificadas en `menu_candidatos` (diferencias de precios 60d, gastos hormiga `< $4`, variaciones por categoría con conteo de compras, variación de tasa BCV local, comercios/productos top y descubrimiento).
   - El Worker (`workers/src/index.js`) bifurca `insight_inicio` por `Array.isArray(contextData.menu_candidatos) && contextData.menu_candidatos.length > 0`:
     - *Rama `v1` legacy (APK `1.6.0` sin menú):* `maxOutputTokens: 260`, JSON estricto `{"consejo"}`.
     - *Rama `v2` (con menú):* `maxOutputTokens: 450`, JSON estricto `{"razonamiento", "candidato_id", "consejo"}`.

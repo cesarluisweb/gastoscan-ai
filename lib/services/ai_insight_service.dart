@@ -128,6 +128,10 @@ class AiInsightService {
     'ai_insight_cached_date_v3',
   ];
 
+  /// Umbral único de gasto hormiga (USD), alineado con `PurchaseRadiographyCard` y `ChatContextBuilder`.
+  static const double antExpenseThresholdUsd =
+      ChatContextBuilder.antExpenseThresholdUsd;
+
   /// Mínimo de gastos en el mes actual para disparar generación en segundo plano con Gemini.
   static const int minExpensesForBackgroundGemini = 3;
 
@@ -310,7 +314,7 @@ class AiInsightService {
       return const AiHiddenSignals();
     }
 
-    // 1. Señal en memoria: Gastos hormiga (compras individuales < $10 USD)
+    // 1. Señal en memoria: Gastos hormiga (compras individuales < $4 USD)
     Map<String, dynamic>? antExpenses;
     if (includeAntExpenses) {
       int smallCount = 0;
@@ -321,7 +325,7 @@ class AiInsightService {
 
       for (final g in gastos) {
         final usd = g.totalUsd / 100.0;
-        if (usd <= 0 || usd >= 10.0) continue;
+        if (usd <= 0 || usd >= antExpenseThresholdUsd) continue;
 
         // Ignorar si todos los ítems del gasto fuesen estrictamente impuestos
         final hasNonTaxItem = g.items.isEmpty ||
@@ -338,7 +342,7 @@ class AiInsightService {
 
       if (smallCount >= 4 && totalMesUsd > 0) {
         final pct = ((smallTotalUsd / totalMesUsd) * 100).round().clamp(1, 100);
-        if (pct >= 12 || smallTotalUsd >= 20.0) {
+        if (pct >= 12 || smallTotalUsd >= 12.0) {
           String? topSmallNormKey;
           int topSmallVisits = 0;
           for (final entry in smallCommerceCounts.entries) {
@@ -355,7 +359,7 @@ class AiInsightService {
             'cantidad_compras': smallCount,
             'total_usd': double.parse(smallTotalUsd.toStringAsFixed(2)),
             'porcentaje_del_mes': pct,
-            'umbral_usd': 10.0,
+            'umbral_usd': antExpenseThresholdUsd,
             'moneda': 'USD',
             if (topSmallCommerce != null && topSmallVisits >= 2)
               'comercio_mas_repetido': topSmallCommerce,
@@ -705,18 +709,21 @@ class AiInsightService {
       }
     }
 
-    // 3. Gastos hormiga acumulados (< $10)
+    // 3. Gastos hormiga acumulados (< $4)
     if (signals?.antExpenses != null) {
       final ant = signals!.antExpenses!;
       final cant = ant['cantidad_compras'];
       final totalStr = CurrencyFormatter.formatUsd((ant['total_usd'] as num).toDouble());
       final pct = ant['porcentaje_del_mes'];
+      final umbralStr = CurrencyFormatter.formatUsd(
+        (ant['umbral_usd'] as num?)?.toDouble() ?? antExpenseThresholdUsd,
+      );
       final com = ant['comercio_mas_repetido']?.toString();
       final comExtra = com != null ? ', con varias visitas en **$com**' : '';
       return AiDashboardInsight(
         source: 'ant_expenses',
         text:
-            'Llevas **$cant compras pequeñas** menores a **\$ 10,00** que ya suman **$totalStr** (**$pct%** de tu gasto mensual)$comExtra. ¿Revisamos cuáles se repiten más este mes?',
+            'Llevas **$cant compras pequeñas** menores a **$umbralStr** que ya suman **$totalStr** (**$pct%** de tu gasto mensual)$comExtra. ¿Revisamos cuáles se repiten más este mes?',
       );
     }
 

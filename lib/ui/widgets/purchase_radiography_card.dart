@@ -4,16 +4,34 @@ import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../data/models/gasto_model.dart';
 
+/// Rangos de clasificación de compras por magnitud en USD.
+enum PurchaseSizeBucket {
+  hormiga,
+  medias,
+  fuertes,
+}
+
 /// Tarjeta 6 — Radiografía de Compras (Gastos Hormiga vs. Fuertes)
 /// Clasifica las compras del mes en 3 rangos según su magnitud en USD
-/// (< $5, $5-$25, > $25) y destaca el gasto individual más alto.
+/// (< $4, $4-$25, > $25) y destaca el gasto individual más alto.
 class PurchaseRadiographyCard extends StatelessWidget {
+  static const double antExpenseMaxUsd = 4.0;
+  static const double mediumExpenseMaxUsd = 25.0;
+
+  static PurchaseSizeBucket classifyUsd(double usd) {
+    if (usd < antExpenseMaxUsd) return PurchaseSizeBucket.hormiga;
+    if (usd <= mediumExpenseMaxUsd) return PurchaseSizeBucket.medias;
+    return PurchaseSizeBucket.fuertes;
+  }
+
   final List<GastoModel> gastosMes;
   final String monedaPrincipal;
   final double tasaCambio;
   final double tasaEur;
   final double tasaUsdt;
   final bool hideAmounts;
+  final void Function(PurchaseSizeBucket bucket)? onBucketTap;
+  final void Function(GastoModel gasto)? onHighestExpenseTap;
 
   const PurchaseRadiographyCard({
     Key? key,
@@ -23,6 +41,8 @@ class PurchaseRadiographyCard extends StatelessWidget {
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
     this.hideAmounts = false,
+    this.onBucketTap,
+    this.onHighestExpenseTap,
   }) : super(key: key);
 
   double _convertGastoToActiveCurrency(GastoModel gasto) {
@@ -73,15 +93,19 @@ class PurchaseRadiographyCard extends StatelessWidget {
       final double usd = g.totalUsdDisplay;
       final double activeMonto = _convertGastoToActiveCurrency(g);
 
-      if (usd < 5.0) {
-        countHormiga++;
-        sumHormiga += activeMonto;
-      } else if (usd <= 25.0) {
-        countMedias++;
-        sumMedias += activeMonto;
-      } else {
-        countFuertes++;
-        sumFuertes += activeMonto;
+      switch (classifyUsd(usd)) {
+        case PurchaseSizeBucket.hormiga:
+          countHormiga++;
+          sumHormiga += activeMonto;
+          break;
+        case PurchaseSizeBucket.medias:
+          countMedias++;
+          sumMedias += activeMonto;
+          break;
+        case PurchaseSizeBucket.fuertes:
+          countFuertes++;
+          sumFuertes += activeMonto;
+          break;
       }
 
       if (usd > mayorGastoUsd) {
@@ -94,6 +118,7 @@ class PurchaseRadiographyCard extends StatelessWidget {
     final int totalCount = gastosMes.length;
 
     Widget buildRow({
+      required PurchaseSizeBucket bucket,
       required String label,
       required int count,
       required double amount,
@@ -106,8 +131,8 @@ class PurchaseRadiographyCard extends StatelessWidget {
         hideAmounts: hideAmounts,
       );
 
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+      final content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -127,7 +152,7 @@ class PurchaseRadiographyCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 180),
+                  constraints: const BoxConstraints(maxWidth: 165),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
@@ -141,6 +166,14 @@ class PurchaseRadiographyCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (onBucketTap != null) ...[
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 16,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 6),
@@ -154,6 +187,24 @@ class PurchaseRadiographyCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      );
+
+      if (onBucketTap == null) {
+        return content;
+      }
+
+      return Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: Key('purchase_radiography_row_${bucket.name}'),
+          onTap: () => onBucketTap!(bucket),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: content,
+          ),
         ),
       );
     }
@@ -177,7 +228,8 @@ class PurchaseRadiographyCard extends StatelessWidget {
         fechaFmt = '${d.day} de ${DateFormatter.getMonthName(d.month)}';
       }
 
-      mayorGastoWidget = Row(
+      final GastoModel highest = mayorGasto;
+      final rowContent = Row(
         children: [
           const Text('🏆 ', style: TextStyle(fontSize: 14)),
           Expanded(
@@ -209,8 +261,32 @@ class PurchaseRadiographyCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (onHighestExpenseTap != null) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
+          ],
         ],
       );
+
+      mayorGastoWidget = onHighestExpenseTap != null
+          ? Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const Key('purchase_radiography_highest_expense_tap'),
+                onTap: () => onHighestExpenseTap!(highest),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  child: rowContent,
+                ),
+              ),
+            )
+          : rowContent;
     }
 
     return Container(
@@ -271,19 +347,22 @@ class PurchaseRadiographyCard extends StatelessWidget {
 
           // 3 filas de clasificación
           buildRow(
-            label: '🐜 Gastos hormiga (menores a \$ 5)',
+            bucket: PurchaseSizeBucket.hormiga,
+            label: '🐜 Gastos hormiga (menores a \$ ${antExpenseMaxUsd.toInt()})',
             count: countHormiga,
             amount: sumHormiga,
             barColor: const Color(0xFF64748B), // Slate suave
           ),
           buildRow(
-            label: '🛒 Compras medias (\$ 5 a \$ 25)',
+            bucket: PurchaseSizeBucket.medias,
+            label: '🛒 Compras medias (\$ ${antExpenseMaxUsd.toInt()} a \$ ${mediumExpenseMaxUsd.toInt()})',
             count: countMedias,
             amount: sumMedias,
             barColor: const Color(0xFF3B82F6), // Azul medio
           ),
           buildRow(
-            label: '🐘 Gastos fuertes (mayores a \$ 25)',
+            bucket: PurchaseSizeBucket.fuertes,
+            label: '🐘 Gastos fuertes (mayores a \$ ${mediumExpenseMaxUsd.toInt()})',
             count: countFuertes,
             amount: sumFuertes,
             barColor: const Color(0xFFE11D48), // Rosa intenso / carmesí

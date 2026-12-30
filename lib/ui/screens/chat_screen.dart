@@ -56,6 +56,7 @@ class ChatScreen extends StatefulWidget {
   final stt.SpeechToText? speechToText;
   final ChatProvider? chatProvider;
   final AiReportService? aiReportService;
+  final String? initialPrompt;
 
   const ChatScreen({
     Key? key,
@@ -66,6 +67,7 @@ class ChatScreen extends StatefulWidget {
     this.speechToText,
     this.chatProvider,
     this.aiReportService,
+    this.initialPrompt,
   }) : super(key: key);
 
   @override
@@ -76,6 +78,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   ChatProvider? _localChatProvider;
   ChatProvider? _boundChatProvider;
   bool _draftRestored = false;
+  bool _initialPromptDispatched = false;
   final TextEditingController _textCtrl = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -118,7 +121,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _scrollToBottom();
-        _maybeTriggerPendingInsightDeepDive();
+        if (!_maybeTriggerPendingInsightDeepDive()) {
+          _maybeTriggerInitialPrompt();
+        }
       }
     });
   }
@@ -149,14 +154,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _maybeTriggerPendingInsightDeepDive() {
-    if (!mounted) return;
+  bool _maybeTriggerPendingInsightDeepDive() {
+    if (!mounted) return false;
     final chatProvider = _getChatProvider(context);
-    if (chatProvider.isLoading) return;
+    if (chatProvider.isLoading) return false;
     final pendingInsight = chatProvider.consumePendingInsightDeepDive();
     if (pendingInsight != null && pendingInsight.isNotEmpty) {
       _runInsightDeepDive(chatProvider, pendingInsight);
+      return true;
     }
+    return false;
+  }
+
+  void _maybeTriggerInitialPrompt() {
+    if (!mounted || _initialPromptDispatched) return;
+    final prompt = widget.initialPrompt?.trim();
+    if (prompt == null || prompt.isEmpty) return;
+    final chatProvider = _getChatProvider(context);
+    if (chatProvider.isLoading) return;
+    _initialPromptDispatched = true;
+    _sendMessage(prompt);
   }
 
   ShoppingListProvider? _maybeShoppingListProvider(BuildContext context) {

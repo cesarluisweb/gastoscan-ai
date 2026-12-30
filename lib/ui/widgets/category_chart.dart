@@ -22,6 +22,7 @@ class CategoryChart extends StatefulWidget {
   final double tasaUsdt;
   final bool separateCards;
   final bool hideAmounts;
+  final void Function(String categoria)? onCategoryTap;
 
   const CategoryChart({
     Key? key,
@@ -39,6 +40,7 @@ class CategoryChart extends StatefulWidget {
     this.tasaUsdt = 0.0,
     this.separateCards = false,
     this.hideAmounts = false,
+    this.onCategoryTap,
   }) : super(key: key);
 
   static IconData getCategoryIcon(String cat) => AppConstants.getCategoryIcon(cat);
@@ -48,6 +50,8 @@ class CategoryChart extends StatefulWidget {
 }
 
 class _CategoryChartState extends State<CategoryChart> {
+  bool _showInactiveCategories = false;
+
   String _fmt(double amount) {
     return CurrencyFormatter.formatAmountMaybeMasked(
       amount,
@@ -389,7 +393,7 @@ class _CategoryChartState extends State<CategoryChart> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  ...sortedCategories.map((cat) => _buildCategoryBudgetItem(context, cat)),
+                  ..._buildCategoryBudgetSectionChildren(context, sortedCategories),
                 ],
               ),
             ),
@@ -448,11 +452,87 @@ class _CategoryChartState extends State<CategoryChart> {
               ],
             ),
             const SizedBox(height: 8),
-            ...sortedCategories.map((cat) => _buildCategoryBudgetItem(context, cat)),
+            ..._buildCategoryBudgetSectionChildren(context, sortedCategories),
           ],
         ],
       ),
     );
+  }
+
+  List<Widget> _buildCategoryBudgetSectionChildren(
+    BuildContext context,
+    List<String> sortedCategories,
+  ) {
+    final activeCategories = <String>[];
+    final inactiveCategories = <String>[];
+
+    for (final cat in sortedCategories) {
+      if (_getSpent(cat) > 0 || _getBudget(cat) > 0) {
+        activeCategories.add(cat);
+      } else {
+        inactiveCategories.add(cat);
+      }
+    }
+
+    // Si el usuario aún no tiene gastos ni topes por categoría, mostrar todas
+    // para que la tarjeta no quede vacía.
+    if (activeCategories.isEmpty || inactiveCategories.isEmpty) {
+      return sortedCategories
+          .map((cat) => _buildCategoryBudgetItem(context, cat))
+          .toList();
+    }
+
+    final visibleCategories = _showInactiveCategories
+        ? <String>[...activeCategories, ...inactiveCategories]
+        : activeCategories;
+
+    return [
+      ...visibleCategories.map((cat) => _buildCategoryBudgetItem(context, cat)),
+      const SizedBox(height: 6),
+      Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('category_budget_toggle_inactive'),
+          onTap: () {
+            setState(() {
+              _showInactiveCategories = !_showInactiveCategories;
+            });
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    _showInactiveCategories
+                        ? 'Ocultar categorías sin movimiento'
+                        : 'Ver categorías sin movimiento (+${inactiveCategories.length})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  _showInactiveCategories
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ];
   }
 
   double _getSpent(String category) {
@@ -525,11 +605,13 @@ class _CategoryChartState extends State<CategoryChart> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: () => _showBudgetDialog(
-            context,
-            initialCategory: cat,
-            currentBudget: budget,
-          ),
+          onTap: widget.onCategoryTap != null
+              ? () => widget.onCategoryTap!(cat)
+              : () => _showBudgetDialog(
+                    context,
+                    initialCategory: cat,
+                    currentBudget: budget,
+                  ),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Column(
@@ -565,7 +647,7 @@ class _CategoryChartState extends State<CategoryChart> {
                     ),
                     const SizedBox(width: 8),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 180),
+                      constraints: const BoxConstraints(maxWidth: 165),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
@@ -581,6 +663,14 @@ class _CategoryChartState extends State<CategoryChart> {
                         ),
                       ),
                     ),
+                    if (widget.onCategoryTap != null) ...[
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
                   ],
                 ),
                 if (hasBudget) ...[

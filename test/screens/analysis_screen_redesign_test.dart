@@ -347,9 +347,9 @@ void main() {
       expect(find.text('Radiografía de Compras'), findsOneWidget);
       expect(find.textContaining('3 registros'), findsOneWidget);
 
-      // Las 3 clasificaciones
-      expect(find.text('🐜 Gastos hormiga (menores a \$ 5)'), findsOneWidget);
-      expect(find.text('🛒 Compras medias (\$ 5 a \$ 25)'), findsOneWidget);
+      // Las 3 clasificaciones (< $4, $4-$25, > $25)
+      expect(find.text('🐜 Gastos hormiga (menores a \$ 4)'), findsOneWidget);
+      expect(find.text('🛒 Compras medias (\$ 4 a \$ 25)'), findsOneWidget);
       expect(find.text('🐘 Gastos fuertes (mayores a \$ 25)'), findsOneWidget);
 
       // Mayor gasto: Hipermercado Mayorista ($ 120,00 el 15 de Octubre)
@@ -374,6 +374,55 @@ void main() {
       final listView = tester.widget<ListView>(listViewFinder);
       final padding = listView.padding as EdgeInsets;
       expect(padding.bottom, greaterThanOrEqualTo(100.0));
+    });
+
+    testWidgets('8. Tocar Gastos hormiga abre pantalla de desglose y Atrás regresa a Análisis', (tester) async {
+      gastoProvider.setPresupuestoGeneralVal(500.0);
+      gastoProvider.setGastos([gastoHormiga, gastoMedio, gastoFuerte]);
+      gastoProvider.setTotalesPorCategoria({'Alimentación': 123.0, 'Salud': 15.0});
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('purchase_radiography_row_hormiga')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Radiografía de compras'), findsOneWidget);
+      expect(find.text('Cafetería El Sol'), findsOneWidget);
+      expect(find.text('Hipermercado Mayorista'), findsNothing);
+
+      // Volver a Análisis mediante el botón Atrás del AppBar
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Análisis'), findsOneWidget);
+      expect(find.byKey(const Key('card_purchase_radiography')), findsOneWidget);
+    });
+
+    testWidgets('9. Tocar categoría y moneda abre desglose correspondiente', (tester) async {
+      gastoProvider.setPresupuestoGeneralVal(500.0);
+      gastoProvider.setGastos([gastoHormiga, gastoMedio, gastoFuerte]);
+      gastoProvider.setTotalesPorCategoria({'Alimentación': 123.0, 'Salud': 15.0});
+
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+
+      // Categoría Salud -> Farmacia San Juan
+      await tester.tap(find.byKey(const Key('category_budget_item_Salud')));
+      await tester.pumpAndSettle();
+      expect(find.text('Gastos por categoría'), findsOneWidget);
+      expect(find.text('Farmacia San Juan'), findsOneWidget);
+      expect(find.text('Cafetería El Sol'), findsNothing);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Moneda VES -> Farmacia San Juan
+      await tester.tap(find.byKey(const Key('currency_radiography_row_VES')));
+      await tester.pumpAndSettle();
+      expect(find.text('Por moneda registrada'), findsOneWidget);
+      expect(find.text('Farmacia San Juan'), findsOneWidget);
+      expect(find.text('Hipermercado Mayorista'), findsNothing);
     });
   });
 }

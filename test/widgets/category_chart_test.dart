@@ -158,4 +158,41 @@ void main() {
       expect(find.text('Hogar'), findsNothing);
     });
   });
+
+  group('CategoryChart plegado inteligente y toque por categoría', () {
+    testWidgets('oculta categorías sin movimiento y permite desplegarlas', (tester) async {
+      String? tappedCategory;
+      await pumpChart(
+        tester,
+        CategoryChart(
+          categoryTotals: const {'Alimentación': 45.0},
+          categoryBudgets: const {'Salud': 30.0},
+          presupuestoGeneral: 200.0,
+          totalGastadoMes: 45.0,
+          monedaPrincipal: 'USD',
+          separateCards: true,
+          onCategoryTap: (cat) => tappedCategory = cat,
+        ),
+      );
+
+      // Visibles por defecto: las que tienen gasto o presupuesto
+      expect(find.byKey(const Key('category_budget_item_Alimentación')), findsOneWidget);
+      expect(find.byKey(const Key('category_budget_item_Salud')), findsOneWidget);
+      // Ocultas por defecto: las que tienen 0 gasto y 0 presupuesto
+      expect(find.byKey(const Key('category_budget_item_Educación')), findsNothing);
+
+      // Tocar Alimentación dispara onCategoryTap
+      await tester.tap(find.byKey(const Key('category_budget_item_Alimentación')));
+      await tester.pumpAndSettle();
+      expect(tappedCategory, 'Alimentación');
+
+      // Desplegar categorías sin movimiento
+      final toggleFinder = find.byKey(const Key('category_budget_toggle_inactive'));
+      expect(toggleFinder, findsOneWidget);
+      await tester.tap(toggleFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('category_budget_item_Educación')), findsOneWidget);
+    });
+  });
 }

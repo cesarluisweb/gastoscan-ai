@@ -13,6 +13,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
   final double tasaEur;
   final double tasaUsdt;
   final bool hideAmounts;
+  final void Function(String currencyCode)? onCurrencyTap;
 
   const CurrencyRadiographyCard({
     Key? key,
@@ -22,6 +23,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
     this.tasaEur = 0.0,
     this.tasaUsdt = 0.0,
     this.hideAmounts = false,
+    this.onCurrencyTap,
   }) : super(key: key);
 
   static const Map<String, Color> currencyColors = {
@@ -68,6 +70,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // 1. Agrupar gastos por moneda de origen
     final Map<String, double> totalsByCurrency = {};
+    final Map<String, int> countsByCurrency = {};
     for (final g in gastosMes) {
       final code = g.moneda.trim().toUpperCase();
       final normCode = (code == 'BS' || code == 'VES')
@@ -75,6 +78,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
           : (code == 'USD' || code == 'USDT' || code == 'EUR' ? code : 'USD');
       final double monto = _convertGastoToActiveCurrency(g);
       totalsByCurrency[normCode] = (totalsByCurrency[normCode] ?? 0.0) + monto;
+      countsByCurrency[normCode] = (countsByCurrency[normCode] ?? 0) + 1;
     }
 
     final double totalSuma = totalsByCurrency.values.fold(0.0, (a, b) => a + b);
@@ -154,6 +158,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
           Column(
             children: entries.map((e) {
               final double pct = (e.value / totalSuma) * 100;
+              final int count = countsByCurrency[e.key] ?? 0;
               final color = currencyColors[e.key] ?? AppColors.primaryDark;
               final label = currencyLabels[e.key] ?? 'Pagado en ${e.key}';
               final formattedAmount = CurrencyFormatter.formatAmountMaybeMasked(
@@ -162,8 +167,11 @@ class CurrencyRadiographyCard extends StatelessWidget {
                 hideAmounts: hideAmounts,
               );
 
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+              final rowContent = Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: onCurrencyTap != null ? 4 : 0,
+                  vertical: onCurrencyTap != null ? 9 : 6,
+                ),
                 child: Row(
                   children: [
                     Container(
@@ -176,14 +184,30 @@ class CurrencyRadiographyCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        label,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (onCurrencyTap != null)
+                            Text(
+                              '$count ${count == 1 ? 'compra' : 'compras'}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
                       ),
                     ),
                     Text(
@@ -196,7 +220,7 @@ class CurrencyRadiographyCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 130),
+                      constraints: const BoxConstraints(maxWidth: 120),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerRight,
@@ -210,7 +234,33 @@ class CurrencyRadiographyCard extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (onCurrencyTap != null) ...[
+                      const SizedBox(width: 2),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
                   ],
+                ),
+              );
+
+              if (onCurrencyTap == null) {
+                return rowContent;
+              }
+
+              return Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: Key('currency_radiography_row_${e.key}'),
+                  onTap: () => onCurrencyTap!(e.key),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 46),
+                    child: rowContent,
+                  ),
                 ),
               );
             }).toList(),

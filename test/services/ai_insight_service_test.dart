@@ -179,15 +179,15 @@ void main() {
           ),
         };
 
-      // 5 compras pequeñas de $6,00 = $30,00 (ahorro vs $100 de octubre, gastos hormiga, diff precio y brecha FX)
-      final gastos = _buildSampleGastos(5, totalUsdCents: 600);
+      // 5 compras pequeñas de $3,00 = $15,00 (ahorro vs $100 de octubre, gastos hormiga < $4, diff precio y brecha FX)
+      final gastos = _buildSampleGastos(5, totalUsdCents: 300);
 
       final signals = await AiInsightService.computeHiddenSignals(
         gastos: gastos,
         selectedYear: 2026,
         selectedMonth: 11,
-        totalMesUsd: 30.0,
-        totalMesUsdt: 22.0,
+        totalMesUsd: 15.0,
+        totalMesUsdt: 12.0,
         currentDate: DateTime(2026, 11, 15),
         dbHelper: fakeDb,
       );
@@ -202,7 +202,8 @@ void main() {
 
       expect(signals.antExpenses, isNotNull);
       expect(signals.antExpenses!['cantidad_compras'], 5);
-      expect(signals.antExpenses!['total_usd'], 30.0);
+      expect(signals.antExpenses!['total_usd'], 15.0);
+      expect(signals.antExpenses!['umbral_usd'], 4.0);
 
       expect(signals.prevMonthComparison, isNotNull);
       expect(signals.prevMonthComparison!['categoria_con_ahorro']['categoria'], 'Alimentación');
@@ -883,15 +884,15 @@ void main() {
             ),
           ],
         ),
-        // 4 compras hormiga (< $10): 2 con "Compra general" (no debe salir "Otro comercio"), 1 "Newmarket" y 1 "New Market" (suman 2 visitas unificadas)
+        // 4 compras hormiga (< $4): 2 con "Compra general" (no debe salir "Otro comercio"), 1 "Newmarket" y 1 "New Market" (suman 2 visitas unificadas)
         GastoModel(
           id: 2,
           uuid: 'ant-1',
           fecha: '2026-11-06',
           comercio: 'Newmarket',
           moneda: 'USD',
-          totalOriginal: 600,
-          totalUsd: 600,
+          totalOriginal: 300,
+          totalUsd: 300,
           categoria: 'Alimentación',
           creadoEn: '2026-11-06T10:00:00',
         ),
@@ -901,8 +902,8 @@ void main() {
           fecha: '2026-11-07',
           comercio: 'New Market',
           moneda: 'USD',
-          totalOriginal: 700,
-          totalUsd: 700,
+          totalOriginal: 350,
+          totalUsd: 350,
           categoria: 'Alimentación',
           creadoEn: '2026-11-07T10:00:00',
         ),
@@ -912,8 +913,8 @@ void main() {
           fecha: '2026-11-08',
           comercio: 'Compra general',
           moneda: 'USD',
-          totalOriginal: 500,
-          totalUsd: 500,
+          totalOriginal: 300,
+          totalUsd: 300,
           categoria: 'Otros',
           creadoEn: '2026-11-08T10:00:00',
         ),
@@ -923,8 +924,8 @@ void main() {
           fecha: '2026-11-09',
           comercio: 'Varios',
           moneda: 'USD',
-          totalOriginal: 500,
-          totalUsd: 500,
+          totalOriginal: 300,
+          totalUsd: 300,
           categoria: 'Otros',
           creadoEn: '2026-11-09T10:00:00',
         ),
@@ -934,8 +935,8 @@ void main() {
         gastos: gastos,
         selectedYear: 2026,
         selectedMonth: 11,
-        totalMesUsd: 123.0,
-        totalMesUsdt: 123.0,
+        totalMesUsd: 112.5,
+        totalMesUsdt: 112.5,
         currentDate: DateTime(2026, 11, 15),
         dbHelper: fakeDb,
       );
@@ -943,15 +944,15 @@ void main() {
       expect(signals.antExpenses, isNotNull);
       expect(signals.antExpenses!['comercio_mas_repetido'], 'Newmarket');
 
-      // Alimentación real por ítems: $70 + $6 + $7 = $83.00 (no $113.00 de cabecera) vs $50.00 oct (+66%)
+      // Alimentación real por ítems: $70 + $3 + $3.50 = $76.50 vs $50.00 oct (+53%)
       expect(signals.prevMonthComparison, isNotNull);
       final spike = signals.prevMonthComparison!['categoria_en_alza'] as Map<String, dynamic>;
       expect(spike['categoria'], 'Alimentación');
-      expect(spike['actual_usd'], 83.0);
+      expect(spike['actual_usd'], 76.5);
 
       final compact = AiInsightService.buildCompactContextForGemini(
         gastos: gastos,
-        totalMesUsd: 123.0,
+        totalMesUsd: 112.5,
         presupuestoUsd: 500.0,
         metaAhorroUsd: 0.0,
         monedaLente: 'USD',
@@ -959,9 +960,9 @@ void main() {
         hiddenSignals: signals,
       );
       final catMap = compact['totales_categoria_usd'] as Map<String, dynamic>;
-      expect(catMap['Alimentación'], 83.0);
+      expect(catMap['Alimentación'], 76.5);
       expect(catMap['Salud'], 30.0);
-      expect(catMap['Otros'], 10.0);
+      expect(catMap['Otros'], 6.0);
 
       final topCom = compact['top_comercios'] as List;
       expect(topCom.length, 1);

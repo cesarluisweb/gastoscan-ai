@@ -19,6 +19,9 @@ class ChatContextBuilder {
   static const int minDaysForReliableProjection = 3;
   static const int minExpensesForReliableProjection = 3;
 
+  /// Umbral único de gasto hormiga (USD), compartido entre Análisis, Inicio y Chat IA.
+  static const double antExpenseThresholdUsd = 4.0;
+
   static final RegExp _trailingFiscalSuffix = RegExp(
     r'(?:\s*\([GERgerExX]+\)|\s*-(?:G|E|R))\s*$',
     caseSensitive: false,
@@ -393,7 +396,7 @@ class ChatContextBuilder {
 
     for (final g in gastos) {
       final usd = g.totalUsd / 100.0;
-      if (usd <= 0 || usd >= 10.0) continue;
+      if (usd <= 0 || usd >= antExpenseThresholdUsd) continue;
       final hasNonTaxItem = g.items.isEmpty ||
           g.items.any((it) => !DatabaseHelper.isTaxItem(it.descripcion));
       if (!hasNonTaxItem) continue;
@@ -426,7 +429,7 @@ class ChatContextBuilder {
       'cantidad_compras': smallCount,
       'total_usd': double.parse(smallTotalUsd.toStringAsFixed(2)),
       'porcentaje_del_mes': pct,
-      'umbral_usd': 10.0,
+      'umbral_usd': antExpenseThresholdUsd,
       'moneda': 'USD',
       if (topSmallCommerce != null && topSmallVisits >= 2)
         'comercio_mas_repetido': topSmallCommerce,

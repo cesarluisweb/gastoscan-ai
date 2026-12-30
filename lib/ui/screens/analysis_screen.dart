@@ -8,7 +8,9 @@ import '../../domain/commitments/commitment_models.dart';
 import '../../providers/commitments_provider.dart';
 import '../../providers/gasto_provider.dart';
 import '../../providers/settings_provider.dart';
+import 'analysis_drilldown_screen.dart';
 import 'commitments_screen.dart';
+import 'review_expense_screen.dart';
 import '../widgets/budget_bottom_sheet.dart';
 import '../widgets/category_chart.dart';
 import '../widgets/currency_lens_dropdown.dart';
@@ -237,6 +239,17 @@ class AnalysisScreen extends StatelessWidget {
                           onSetBudget: (categoria, budget) async {
                             await gastoProvider.setPresupuestoCategoria(categoria, budget);
                           },
+                          onCategoryTap: (categoria) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => AnalysisDrilldownScreen(
+                                  mode: AnalysisDrilldownMode.category,
+                                  initialFilterValue: categoria,
+                                ),
+                              ),
+                            );
+                          },
                           monedaPrincipal: activeMoneda,
                           showBudgetBars: true,
                           separateCards: true,
@@ -255,6 +268,17 @@ class AnalysisScreen extends StatelessWidget {
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
                           hideAmounts: settings.modoPrivacidad,
+                          onCurrencyTap: (currencyCode) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => AnalysisDrilldownScreen(
+                                  mode: AnalysisDrilldownMode.currency,
+                                  initialFilterValue: currencyCode,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
 
@@ -266,6 +290,27 @@ class AnalysisScreen extends StatelessWidget {
                           tasaEur: settings.tasaCambioVesEur,
                           tasaUsdt: settings.tasaCambioVesUsdt,
                           hideAmounts: settings.modoPrivacidad,
+                          onBucketTap: (bucket) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => AnalysisDrilldownScreen(
+                                  mode: AnalysisDrilldownMode.purchaseSize,
+                                  initialSizeBucket: bucket,
+                                ),
+                              ),
+                            );
+                          },
+                          onHighestExpenseTap: (gasto) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => ReviewExpenseScreen(
+                                  existingGasto: gasto,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
 

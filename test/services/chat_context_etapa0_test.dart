@@ -330,13 +330,13 @@ void main() {
           id: i + 1,
           fecha: '2026-11-0${i + 1}',
           comercio: 'Kiosco',
-          totalCents: 500,
+          totalCents: 300,
           items: [
             ItemGastoModel(
               descripcion: 'Café negro',
               cantidad: 1,
-              precioUnitario: 500,
-              total: 500,
+              precioUnitario: 300,
+              total: 300,
               categoria: 'Alimentación',
             ),
           ],
@@ -348,8 +348,8 @@ void main() {
         gastos: gastos,
         selectedYear: 2026,
         selectedMonth: 11,
-        totalMesUsd: 25.0,
-        totalMesUsdt: 25.0,
+        totalMesUsd: 15.0,
+        totalMesUsdt: 15.0,
         currentDate: DateTime(2026, 11, 15),
         dbHelper: fakeDb,
         includeAntExpenses: true,
@@ -359,7 +359,7 @@ void main() {
       expect(fakeDb.getGastosByMonthCalls, 0);
       expect(fakeDb.findPriceHistoryCalls, 0);
       expect(antOnly.antExpenses, isNotNull);
-      expect(antOnly.antExpenses!['umbral_usd'], 10.0);
+      expect(antOnly.antExpenses!['umbral_usd'], 4.0);
       expect(antOnly.antExpenses!['moneda'], 'USD');
       expect(antOnly.prevMonthComparison, isNull);
 
