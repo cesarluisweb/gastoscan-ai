@@ -1,6 +1,7 @@
 # Auto-Apertura Inteligente de Escaneo, Notificación en Segundo Plano y `ScanReviewGate`
 
-- **Estado:** `Implementada 🔧` *(pendiente de CI en verde y validación en dispositivo)*
+- **Estado:** `Pendiente de validación 🧪`
+- **Compilación verificada en CI:** `build 855` (GitHub Actions run `52758609172`, SHA `79cc0a2` sobre `b1204bd` / `2ef1ecd` / `09a0bfb`, 1.125/1.125 tests en verde, artefactos `rindemas-dev-apk` y `app-release-aab`).
 - **Dependencias añadidas:** 0
 
 ## Resumen de Cambios
@@ -26,17 +27,17 @@
 - `test/screens/main_screen_auto_open_test.dart`
 - `test/widgets/global_scan_queue_banner_test.dart`
 
-## Guía de Pruebas en Dispositivo (`Rinde Más Dev`)
+## Guía de Pruebas en Dispositivo (`Rinde Más Dev` · `build 855` · `79cc0a2`)
 
 1. **Escaneo rápido con auto-apertura (`<= 12 s`):**
-   - En `Inicio` (`lib/ui/screens/main_screen.dart`), toca **`+` → `Tomar foto de factura`** (o **Compartir → Rinde Más Dev** desde Galería/WhatsApp).
-   - **Esperado:** el banner *"Analizando foto con IA... · Abriremos la revisión al terminar"* aparece al instante al volver. Sin tocar ni hacer scroll, al terminar abre directo `ReviewExpenseScreen`.
+   - En `Inicio` (`lib/ui/screens/main_screen.dart:815` / `:925`), toca **`+` → `Tomar foto de factura`** (o **Compartir → Rinde Más Dev** desde Galería/WhatsApp).
+   - **Esperado:** el banner *"Analizando foto con IA... · Abriremos la revisión al terminar"* aparece al instante al volver. Sin tocar ni hacer scroll, al terminar (`lib/ui/screens/main_screen.dart:137`) vibra suave y abre directo `ReviewExpenseScreen`.
 2. **Cancelación por scroll o cambio de pestaña:**
-   - Escanea una factura y, apenas aparezca el banner, haz scroll en `Inicio` o cambia a `Gastos`.
-   - **Esperado:** el subtítulo pasa a *"En segundo plano · quedará lista arriba"* y al terminar **no** salta la pantalla; el banner cambia a *"Factura lista para revisar"* con borde `#FACC15`, comercio y monto.
+   - Escanea una factura y, apenas aparezca el banner, haz scroll en `Inicio` (`lib/ui/screens/main_screen.dart:1185`) o cambia a `Gastos`.
+   - **Esperado:** el subtítulo pasa a *"En segundo plano · quedará lista arriba"* y al terminar **no** salta la pantalla; el banner (`lib/ui/widgets/global_scan_queue_banner.dart:151`) cambia a *"Factura lista para revisar"* con borde `#FACC15`, comercio y monto.
 3. **Segundo plano / pantalla apagada:**
    - Escanea una factura y cambia de inmediato a otra app o apaga la pantalla.
-   - **Esperado:** al terminar el análisis llega la notificación local *"Factura lista para revisar"* con comercio y monto; tocarla abre directo `ReviewExpenseScreen`.
+   - **Esperado:** al terminar el análisis llega la notificación local *"Factura lista para revisar"* (`AppConstants.scanReadyNowNotificationId = 1006`) con comercio y monto; tocarla abre directo `ReviewExpenseScreen`.
 4. **Botón `✕` del banner de carga:**
-   - Durante el análisis, toca la **`✕`** a la derecha del banner (`lib/ui/widgets/global_scan_queue_banner.dart`).
+   - Durante el análisis, toca la **`✕`** a la derecha del banner (`lib/ui/widgets/global_scan_queue_banner.dart:366`).
    - **Esperado:** abre el diálogo `¿Detener escaneo?` sin descartar por error en 1 toque.
