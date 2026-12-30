@@ -46,6 +46,8 @@ Toda propuesta de contenido audiovisual, guion de redes o anuncio publicitario d
 
 ## 5. Ficha ASO, Atribución UTM y Canales Sociales (Verificado dic 2026)
 - **Palabras completas en ASO (Google Play):** En el título y la descripción breve (máx. 80 caracteres), escribir las monedas con palabras completas (`bolívares`, `dólares`, `euros`) en lugar de símbolos o abreviaturas (`Bs`, `$`), ya que las búsquedas orgánicas se hacen con texto completo. Mantener la promesa vigente (**100 % gratis y sin anuncios**; nunca mencionar publicidad ni pago único).
+- **Refuerzo de marca en la descripción completa:** Abrir el primer párrafo con **`Rinde Más`** para reforzar la indexación en búsquedas exactas frente a apps homónimas (`Rinde+`, `Rinde Mas`).
+- **Tono neutro y directo en títulos de ficha:** Preferir fórmulas claras como `"sin complicaciones"` sobre expresiones informales como `"sin pereza"`.
 - **Atribución UTM en Google Play (`referrer` codificado):** Todo enlace externo a la ficha debe pasar los UTM codificados dentro de `&referrer=utm_source%3D<fuente>%26utm_medium%3D<medio>%26utm_campaign%3D<campaña>` para que Play Console los atribuya en *Adquisición*.
 - **Códigos `utm_source` canónicos:** `ig` (Instagram), `yt` (YouTube), `tiktok` (TikTok), `wa` (WhatsApp), `reddit` (Reddit) y `creador` (micro-creadores).
 - **Restricción de TikTok Web:** TikTok no ofrece campo de enlace en bio desde la versión web; configurar `utm_source=tiktok` siempre desde la app móvil.

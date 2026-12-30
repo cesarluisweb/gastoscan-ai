@@ -42,7 +42,7 @@ Esta skill guía la ejecución táctica para publicar la aplicación en Google P
 * **Categoría y Formularios:** Finanzas / Herramientas. Completar cuestionario IARC de clasificación y declaración de app financiera (sin acceso bancario).
 * **Assets obligatorios:**
   * Ícono: 512 x 512 px (PNG 32 bits).
-  * Imagen destacada (Feature Graphic / Portada): 1024 x 500 px (PNG/JPEG).
+  * Imagen destacada (Feature Graphic / Portada): 1024 x 500 px (PNG/JPEG). **Zona segura 16:9:** Google Play Web recorta `68 px` por cada lado (`888 × 500 px`) en tarjetas de búsqueda; mantener texto, logo y teléfono con **≥ 110 px de margen lateral**.
   * Capturas de pantalla: Mínimo 2, sugerido 1080 x 1920 px.
 
 ---
@@ -208,6 +208,8 @@ De los modelos clásicos de distribución de software, Rinde Más adopta un enfo
 * **Declaración Financiera sin Solicitud Bancaria:** Aclarar en los formularios de la consola que la app no es una entidad financiera ni solicita credenciales bancarias.
 * **Cobro Exclusivo con Google Play Billing:** Para la venta de suscripciones digitales (Rinde Más Pro), utilizar estrictamente el sistema de facturación de Google Play.
 * **Estado de Operador (DSA / UE):** Declarar **No operador** en *Gestionar cuenta > Información sobre ti* (y confirmar en *Contenido de la aplicación*) mientras no exista monetización comercial en EEE/Reino Unido, protegiendo la privacidad de dirección física y teléfono personal.
+* **Reseñas Públicas y Prohibición de Auto-reseñas:** Nunca publicar reseñas ni calificaciones propias (ni desde la cuenta de desarrollador ni desde cuentas secundarias en el mismo dispositivo/IP); Google lo sanciona como manipulación. Responder siempre a las reseñas reales desde Play Console en el idioma del usuario; la propagación a la ficha pública tarda 24–48 h y el puntaje numérico aparece tras acumular un mínimo de calificaciones públicas.
+* **Página de Desarrollador (Web):** Configurar icono (`512 × 512 px`), encabezado (`4096 × 2304 px` JPG/PNG sin transparencia), sitio web y texto promocional (≤ 140 caracteres, `en-US` y `es-419`) en *Gestionar cuenta > Página de desarrollador*. Mantener el texto promocional atemporal y multipaís (sin atar la cuenta a Venezuela ni a una sola app).
 
 ---
 
@@ -216,5 +218,11 @@ De los modelos clásicos de distribución de software, Rinde Más adopta un enfo
 * **Actualización Anual de Target SDK (`targetSdkVersion`):** Google exige actualizar anualmente el nivel de API de destino de Android. Si no se actualiza, la app deja de mostrarse a nuevos usuarios en versiones modernas del sistema operativo.
 * **Monitoreo de Políticas:** Revisar periódicamente las advertencias de la consola de Google Play para resolver requerimientos de privacidad o seguridad antes de que venzan los plazos.
 * **Requisitos de Producto Google Play (Plazo 15/02/2027):** Verificar en *Explorador de App Bundles* si el código DEX supera 10 MB (exige ≥ 25% de optimización/reducción) y vigilar las métricas P90 de memoria (RSS/swap y bitmaps) en Android vitals.
+* **Verificación de Desarrolladores de Android (2027):** Confirmado en *Gestionar cuenta > Verificación de desarrolladores de Android* que `com.cesarluis.rindemas` figura como `Registrada` automáticamente. Solo requiere acción si se distribuyen APKs con firmas adicionales fuera de Google Play.
+
+### Automatización de Play Console con el navegador integrado
+* **Cuenta de desarrollador (`/u/1/`):** Si `https://play.google.com/console` abre `/u/0/` (`cesarluispuntocom@gmail.com`) y redirige a crear cuenta, cambiar a la sesión de `cesar77a` o abrir directamente `https://play.google.com/console/u/1/developers/5622235145050887846/home`.
+* **Subida de imágenes y archivos:** El navegador integrado bloquea la carga automática en páginas protegidas de Google. Dejar abierto el panel **Subir**, pedir a César seleccionar el archivo local en un clic y luego retomar para verificar la vista previa, guardar y enviar a revisión.
+* **Leer la ficha en vivo antes de proponer cambios:** Comparar siempre los campos actuales de Play Console con `docs/FICHA_GOOGLE_PLAY.md`; no asumir que un pendiente en `MEMORY.md` sigue sin publicarse.
 
 

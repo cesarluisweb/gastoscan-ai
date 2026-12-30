@@ -28,9 +28,9 @@ Control de gastos y presupuestos para Venezuela en bolívares, dólares y euros.
 ## 2. Descripción Completa (Máximo 4000 caracteres)
 
 ```
-Lleva el control real de tus gastos en Venezuela en Bolívares (Bs) y Dólares ($) a tasa oficial BCV y USDT, sin compartir datos bancarios ni contraseñas. Rinde Más es 100 % gratis y sin anuncios: registra por voz, escanea facturas con IA y organiza tu presupuesto mensual sin calculadoras.
+Rinde Más te permite llevar el control real de tus gastos en Venezuela en Bolívares (Bs) y Dólares ($) a tasa oficial BCV y USDT, sin compartir datos bancarios ni contraseñas. Es 100 % gratis y sin anuncios: registra por voz, escanea facturas con IA y organiza tu presupuesto mensual sin calculadoras.
 
-🎙️ REGISTRA SIN PEREZA: VOZ, FOTO O MANUAL
+🎙️ REGISTRA SIN COMPLICACIONES: VOZ, FOTO O MANUAL
 • Dictado por voz continuo: Anota gastos en la calle, pasajes o Pago Móvil hablando como si mandaras una nota de voz. La app separa montos, monedas y categorías sola.
 • Escaneo de facturas con IA: Toma una foto al recibo del supermercado o farmacia y extrae cada producto con cantidad, precio e IVA automático.
 • Duplicar en un toque: Repite compras frecuentes en segundos sin volver a escribir.
