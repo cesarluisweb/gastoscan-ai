@@ -84,6 +84,10 @@ void main() {
     expect(find.text('Listas (1)'), findsOneWidget);
 
     // Probar pestana Listas (1): muestra tarjeta agrupada por comercio y abre lista completa
+    await tester.ensureVisible(
+      find.byKey(const Key('price_radar_source_priceLists')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('price_radar_source_priceLists')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('price_radar_lists_by_store')), findsOneWidget);

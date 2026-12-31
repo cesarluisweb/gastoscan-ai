@@ -2577,7 +2577,7 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
         key: Key('price_radar_source_${filter.name}'),
         onTap: () => setState(() => _sourceFilter = filter),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Center(
             child: Text(
               label,
