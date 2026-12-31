@@ -696,4 +696,58 @@ class PriceListExtractionResult {
       modoProcesamiento: modo,
     );
   }
+
+  /// Serializa el resultado con marcador `__kind: price_list` para `scan_queue`.
+  Map<String, dynamic> toQueueMap({String? fechaIso}) {
+    return {
+      '__kind': 'price_list',
+      'comercio_sugerido': comercioSugerido,
+      'moneda_predominante': monedaPredominante,
+      'precios_incluyen_iva': preciosIncluyenIva,
+      'modo_procesamiento': modoProcesamiento,
+      if (fechaIso != null && fechaIso.trim().isNotEmpty) 'fecha_iso': fechaIso,
+      'items': items
+          .map(
+            (i) => {
+              'descripcion': i.descripcion,
+              'precio': i.precio,
+              'moneda': i.moneda,
+              'unidad': i.unidad,
+              'selected': i.selected,
+            },
+          )
+          .toList(),
+    };
+  }
+
+  /// Reconstruye un borrador o extracción de lista de precios desde `scan_queue`.
+  static PriceListExtractionResult fromQueueMap(Map<String, dynamic> json) {
+    final base = PriceListExtractionResult.fromJson(json);
+    final rawItems = json['items'];
+    if (rawItems is! List) return base;
+    final itemsWithSelection = <PriceListDraftItem>[];
+    int parsedIdx = 0;
+    for (final raw in rawItems) {
+      if (raw is! Map) continue;
+      if (parsedIdx >= base.items.length) break;
+      final desc = (raw['descripcion']?.toString() ?? '').trim();
+      final rawPrecio = raw['precio'];
+      final double? precio = rawPrecio is num
+          ? rawPrecio.toDouble()
+          : double.tryParse(rawPrecio?.toString().replaceAll(',', '.') ?? '');
+      if (desc.isEmpty || precio == null || !precio.isFinite || precio <= 0) {
+        continue;
+      }
+      final sel = raw['selected'] is bool ? raw['selected'] as bool : true;
+      itemsWithSelection.add(base.items[parsedIdx].copyWith(selected: sel));
+      parsedIdx++;
+    }
+    return PriceListExtractionResult(
+      comercioSugerido: base.comercioSugerido,
+      monedaPredominante: base.monedaPredominante,
+      preciosIncluyenIva: base.preciosIncluyenIva,
+      items: itemsWithSelection.isNotEmpty ? itemsWithSelection : base.items,
+      modoProcesamiento: base.modoProcesamiento,
+    );
+  }
 }

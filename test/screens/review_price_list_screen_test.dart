@@ -188,4 +188,30 @@ void main() {
     expect(savedBatch!.single.descripcion, equals('Huevos 30 ud'));
     expect(savedBatch!.single.listaId, isNotNull);
   });
+
+  testWidgets('ReviewPriceListScreen pide confirmacion al presionar atras con articulos sin guardar',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ReviewPriceListScreen(
+          extraction: buildSampleExtraction(),
+          bcvRate: 86.40,
+          currentDate: DateTime(2026, 12, 31),
+          frequentCommercesLoader: () async => const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('price_list_back_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('¿Guardar como borrador?'), findsOneWidget);
+    expect(find.byKey(const Key('price_list_back_continue_btn')), findsOneWidget);
+    expect(find.byKey(const Key('price_list_back_discard_btn')), findsOneWidget);
+  });
 }

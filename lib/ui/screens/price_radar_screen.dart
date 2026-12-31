@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
@@ -10,9 +12,11 @@ import '../../data/models/gasto_model.dart';
 import '../../domain/radar/price_radar_engine.dart';
 import '../../domain/radar/price_radar_models.dart';
 import '../../providers/gasto_provider.dart';
+import '../../providers/scan_queue_provider.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/image_service.dart';
 import '../../services/price_radar_override_store.dart';
+import '../../services/scan_review_gate.dart';
 import '../widgets/price_radar_measure_sheet.dart';
 import '../widgets/voice_expense_sheet.dart';
 import 'price_list_detail_screen.dart';
@@ -693,9 +697,13 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
       sheetTitle: 'Dictar precios',
       sheetSubtitle:
           'Di el comercio, los productos, sus precios y la unidad (sin crear gasto).',
+      inputHintText:
+          'Ej: "En Carnicería El Llano el pollo entero a 3,80 dólares el kilo y el queso blanco a 540 bolívares el kilo."',
       submitButtonLabel: 'Revisar precios',
       processingLabel: 'Analizando tus precios...',
       offlineTitle: 'Dictar precios necesita internet',
+      offlineSubtitle:
+          'Agrégalos manualmente ahora o vuelve a intentar cuando tengas conexión.',
       manualButtonLabel: 'Escribir precios',
       onOpenManualExpense: _openManualPriceList,
       onSubmitCustomText: (spokenText) async {
@@ -852,7 +860,70 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     );
   }
 
+  ScanQueueProvider? _tryReadScanQueue() {
+    try {
+      return Provider.of<ScanQueueProvider>(context, listen: false);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   Future<void> _runPriceListScan(ImageSource source) async {
+    // Si hay ScanQueueProvider en producción (y no es test inyectado),
+    // encolar 1 o varias listas igual que con los comprobantes de gastos
+    final scanQueue = widget.priceListScanner == null ? _tryReadScanQueue() : null;
+    if (scanQueue != null) {
+      try {
+        final picker = ImagePicker();
+        final List<String> paths;
+        if (source == ImageSource.gallery) {
+          final picked = await picker.pickMultiImage(imageQuality: 90);
+          paths = picked.map((f) => f.path).toList();
+        } else {
+          final single = await picker.pickImage(source: ImageSource.camera);
+          paths = single != null ? [single.path] : const [];
+        }
+        if (paths.isEmpty || !mounted) return;
+
+        scanQueue.setAppInForeground(true);
+        final enqueued = await scanQueue.enqueueMultiplePriceLists(paths);
+        if (enqueued > 0 && mounted) {
+          unawaited(
+            ScanReviewGateRegistry.instance.onScanEnqueued(
+              context,
+              batchCount: enqueued,
+            ),
+          );
+          HapticFeedback.mediumImpact();
+          final msg = enqueued == 1
+              ? 'Lista agregada a la cola de escaneo.'
+              : '$enqueued listas agregadas a la cola de escaneo.';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(msg, style: const TextStyle(color: Colors.black)),
+              backgroundColor: AppColors.primaryDark,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      } catch (e, stackTrace) {
+        debugPrint('Error encolando listas de precios: $e\n$stackTrace');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No pudimos seleccionar las imágenes. Intenta nuevamente.',
+                style: TextStyle(color: Colors.black),
+              ),
+              backgroundColor: AppColors.primaryDark,
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+      return;
+    }
+
     setState(() => _isScanningPriceList = true);
     File? pickedTempFile;
     try {
@@ -1534,8 +1605,6 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
         ? PriceRadarEngine.recentChanges(allGroups, limit: 3)
         : const <PriceRadarProductGroup>[];
 
-    final quickChips = allGroups.take(6).map((g) => g.displayName).toList();
-
     final String sectionTitle = hasQuery
         ? 'RESULTADOS (${filteredGroups.length})'
         : (_isAllTime ? 'TODO TU HISTORIAL' : 'TUS PRODUCTOS FRECUENTES');
@@ -1623,100 +1692,19 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
                 ),
 
                 const SizedBox(height: 10),
-                // [RADAR-04 v2 · Opción A] 1 fila compacta: Origen a la izquierda + Período 60 d ▾ a la derecha
+                // [RADAR-04 v2] 2 desplegables compactos alineados a la izquierda (sin chips de búsqueda)
                 if (!_isLoadingAll)
-                  Row(
+                  Wrap(
                     key: const Key('price_radar_filters_bar'),
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: _hasAnyPriceListEntries
-                            ? SizedBox(
-                                key: const Key('price_radar_source_filter_row'),
-                                height: 30,
-                                child: ListView(
-                                  scrollDirection: Axis.horizontal,
-                                  children: [
-                                    _buildSourceFilterChip(
-                                      filter: RadarSourceFilter.all,
-                                      label: 'Todos',
-                                    ),
-                                    const SizedBox(width: 6),
-                                    _buildSourceFilterChip(
-                                      filter: RadarSourceFilter.purchases,
-                                      label: 'Compras',
-                                    ),
-                                    const SizedBox(width: 6),
-                                    _buildSourceFilterChip(
-                                      filter: RadarSourceFilter.priceLists,
-                                      label: 'Listas (${_priceListSummaries.length})',
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : const Text(
-                                'Período de comparación',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                      ),
-                      const SizedBox(width: 8),
+                      if (_hasAnyPriceListEntries) _buildSourceDropdown(),
                       _buildWindowDropdown(),
                     ],
                   ),
-
-                if (quickChips.isNotEmpty &&
-                    !_isLoadingAll &&
-                    _sourceFilter != RadarSourceFilter.priceLists) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    key: const Key('price_radar_quick_chips_row'),
-                    height: 32,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: quickChips.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 6),
-                      itemBuilder: (context, index) {
-                        final label = quickChips[index];
-                        return Material(
-                          color: AppColors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: const BorderSide(color: AppColors.border),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () {
-                              _searchCtrl.text = label;
-                              _searchCtrl.selection = TextSelection.collapsed(
-                                offset: label.length,
-                              );
-                              setState(() => _searchQuery = label);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Center(
-                                child: Text(
-                                  label,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
               ],
             ),
           ),
@@ -2559,36 +2547,103 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     );
   }
 
-  Widget _buildSourceFilterChip({
-    required RadarSourceFilter filter,
-    required String label,
-  }) {
-    final bool selected = _sourceFilter == filter;
-    return Material(
-      color: selected ? AppColors.primary : AppColors.surface,
+  String get _sourceFilterShortLabel {
+    switch (_sourceFilter) {
+      case RadarSourceFilter.all:
+        return 'Todos';
+      case RadarSourceFilter.purchases:
+        return 'Compras';
+      case RadarSourceFilter.priceLists:
+        return 'Listas (${_priceListSummaries.length})';
+    }
+  }
+
+  Widget _buildSourceDropdown() {
+    final bool isFiltered = _sourceFilter != RadarSourceFilter.all;
+    return PopupMenuButton<RadarSourceFilter>(
+      key: const Key('price_radar_source_filter_row'),
+      tooltip: 'Filtrar origen',
+      color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(
-          color: selected ? AppColors.primaryDark : AppColors.border,
-        ),
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('price_radar_source_${filter.name}'),
-        onTap: () => setState(() => _sourceFilter = filter),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: selected ? FontWeight.bold : FontWeight.w600,
-                color: selected ? Colors.black : AppColors.textSecondary,
-              ),
-            ),
+      onSelected: (f) => setState(() => _sourceFilter = f),
+      itemBuilder: (_) => [
+        _buildSourceMenuItem(
+          RadarSourceFilter.all,
+          'Todos',
+          'price_radar_source_all',
+        ),
+        _buildSourceMenuItem(
+          RadarSourceFilter.purchases,
+          'Solo compras',
+          'price_radar_source_purchases',
+        ),
+        _buildSourceMenuItem(
+          RadarSourceFilter.priceLists,
+          'Listas (${_priceListSummaries.length})',
+          'price_radar_source_priceLists',
+        ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isFiltered ? AppColors.primaryLight : AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isFiltered ? AppColors.primaryDark : AppColors.border,
           ),
         ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _sourceFilterShortLabel,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 2),
+            const Icon(
+              Icons.arrow_drop_down_rounded,
+              size: 16,
+              color: AppColors.textSecondary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<RadarSourceFilter> _buildSourceMenuItem(
+    RadarSourceFilter filter,
+    String label,
+    String keyName,
+  ) {
+    final bool selected = _sourceFilter == filter;
+    return PopupMenuItem<RadarSourceFilter>(
+      key: Key(keyName),
+      value: filter,
+      child: Row(
+        children: [
+          Icon(
+            selected ? Icons.check_rounded : Icons.circle_outlined,
+            size: 16,
+            color: selected ? AppColors.textPrimary : AppColors.textMuted,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ],
       ),
     );
   }

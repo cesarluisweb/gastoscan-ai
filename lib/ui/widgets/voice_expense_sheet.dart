@@ -19,9 +19,11 @@ class VoiceExpenseSheet extends StatefulWidget {
   final VoidCallback? onOpenManualExpense;
   final String sheetTitle;
   final String sheetSubtitle;
+  final String inputHintText;
   final String submitButtonLabel;
   final String processingLabel;
   final String offlineTitle;
+  final String offlineSubtitle;
   final String manualButtonLabel;
   final Future<void> Function(String text)? onSubmitCustomText;
 
@@ -34,9 +36,13 @@ class VoiceExpenseSheet extends StatefulWidget {
     this.sheetTitle = 'Dictar gasto',
     this.sheetSubtitle =
         'Di el comercio, los productos, sus precios y cómo pagaste.',
+    this.inputHintText =
+        'Ej: "Compré en Newmarket medio kilo de cebolla a 2,31 dólares el kilo y un té a 1,85 dólares. Pagué en bolívares."',
     this.submitButtonLabel = 'Revisar gasto',
     this.processingLabel = 'Analizando tu gasto...',
     this.offlineTitle = 'Dictar gasto necesita internet',
+    this.offlineSubtitle =
+        'Regístralo manualmente ahora o vuelve a intentar cuando tengas conexión.',
     this.manualButtonLabel = 'Escribir gasto',
     this.onSubmitCustomText,
   }) : super(key: key);
@@ -50,9 +56,13 @@ class VoiceExpenseSheet extends StatefulWidget {
     String sheetTitle = 'Dictar gasto',
     String sheetSubtitle =
         'Di el comercio, los productos, sus precios y cómo pagaste.',
+    String inputHintText =
+        'Ej: "Compré en Newmarket medio kilo de cebolla a 2,31 dólares el kilo y un té a 1,85 dólares. Pagué en bolívares."',
     String submitButtonLabel = 'Revisar gasto',
     String processingLabel = 'Analizando tu gasto...',
     String offlineTitle = 'Dictar gasto necesita internet',
+    String offlineSubtitle =
+        'Regístralo manualmente ahora o vuelve a intentar cuando tengas conexión.',
     String manualButtonLabel = 'Escribir gasto',
     Future<void> Function(String text)? onSubmitCustomText,
   }) {
@@ -67,9 +77,11 @@ class VoiceExpenseSheet extends StatefulWidget {
         onOpenManualExpense: onOpenManualExpense,
         sheetTitle: sheetTitle,
         sheetSubtitle: sheetSubtitle,
+        inputHintText: inputHintText,
         submitButtonLabel: submitButtonLabel,
         processingLabel: processingLabel,
         offlineTitle: offlineTitle,
+        offlineSubtitle: offlineSubtitle,
         manualButtonLabel: manualButtonLabel,
         onSubmitCustomText: onSubmitCustomText,
       ),
@@ -615,10 +627,10 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Regístralo manualmente ahora o vuelve a intentar cuando tengas conexión.',
+        Text(
+          widget.offlineSubtitle,
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 13,
             color: AppColors.textSecondary,
             height: 1.45,
@@ -948,16 +960,15 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                             fontWeight: FontWeight.normal,
                             height: 1.4,
                           ),
-                          decoration: const InputDecoration(
-                            hintText:
-                                'Ej: "Compré en Newmarket medio kilo de cebolla a 2,31 dólares el kilo y un té a 1,85 dólares. Pagué en bolívares."',
-                            hintStyle: TextStyle(
+                          decoration: InputDecoration(
+                            hintText: widget.inputHintText,
+                            hintStyle: const TextStyle(
                               fontSize: 13.5,
                               color: AppColors.textMuted,
                               height: 1.4,
                             ),
                             border: InputBorder.none,
-                            contentPadding: EdgeInsets.all(14),
+                            contentPadding: const EdgeInsets.all(14),
                           ),
                           onChanged: (value) {
                             _committedText = value.trim();

@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/uuid_generator.dart';
 import '../../data/datasources/local/database_helper.dart';
 import '../../domain/radar/price_radar_models.dart';
+import '../../providers/scan_queue_provider.dart';
 import '../../services/image_service.dart';
 import '../widgets/frequent_commerce_chips.dart';
 import '../widgets/receipt_viewer_dialog.dart';
@@ -28,6 +30,7 @@ class ReviewPriceListScreen extends StatefulWidget {
   final String? existingPhotoPath;
   final DateTime? initialDate;
   final DateTime? currentDate;
+  final int? queueItemId;
   final RadarObservationsBatchSaver? onSaveBatch;
   final FrequentCommercesLoader? frequentCommercesLoader;
   final RadarPhotoPersister? photoPersister;
@@ -41,6 +44,7 @@ class ReviewPriceListScreen extends StatefulWidget {
     this.existingPhotoPath,
     this.initialDate,
     this.currentDate,
+    this.queueItemId,
     this.onSaveBatch,
     this.frequentCommercesLoader,
     this.photoPersister,
@@ -395,6 +399,139 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
     }
   }
 
+  ScanQueueProvider? _tryReadScanQueue() {
+    try {
+      return Provider.of<ScanQueueProvider>(context, listen: false);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Future<void> _handleBackRequest() async {
+    if (_isSaving) return;
+    final hasWork =
+        _items.isNotEmpty || _commerceCtrl.text.trim().isNotEmpty;
+    if (!hasWork) {
+      Navigator.pop(context);
+      return;
+    }
+
+    final scanQueue = _tryReadScanQueue();
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text(
+          '¿Guardar como borrador?',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        content: Text(
+          scanQueue != null
+              ? 'Puedes dejar esta lista pendiente en la barra superior para revisarla después, o descartarla ahora.'
+              : 'Si sales ahora se perderán los precios sin guardar.',
+          style: const TextStyle(
+            fontSize: 13.5,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('price_list_back_continue_btn'),
+            onPressed: () => Navigator.pop(ctx, 'continue'),
+            child: const Text(
+              'Seguir editando',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            key: const Key('price_list_back_discard_btn'),
+            onPressed: () => Navigator.pop(ctx, 'discard'),
+            child: const Text(
+              'Descartar',
+              style: TextStyle(
+                color: AppColors.error,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          if (scanQueue != null)
+            ElevatedButton(
+              key: const Key('price_list_back_draft_btn'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.black,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx, 'draft'),
+              child: const Text(
+                'Guardar borrador',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    if (!mounted || action == null || action == 'continue') return;
+
+    if (action == 'discard') {
+      final qid = widget.queueItemId;
+      if (qid != null && scanQueue != null) {
+        try {
+          await scanQueue.removeItem(qid);
+        } catch (e) {
+          debugPrint('Error descartando borrador de lista $qid: $e');
+        }
+      }
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+
+    if (action == 'draft' && scanQueue != null) {
+      try {
+        final draftResult = PriceListExtractionResult(
+          comercioSugerido: _commerceCtrl.text.trim().isEmpty
+              ? null
+              : _commerceCtrl.text.trim(),
+          monedaPredominante: widget.extraction.monedaPredominante,
+          preciosIncluyenIva: _pricesIncludeIva,
+          items: List<PriceListDraftItem>.from(_items),
+          modoProcesamiento: widget.extraction.modoProcesamiento,
+        );
+        await scanQueue.savePriceListDraft(
+          queueItemId: widget.queueItemId,
+          imagePath: _activeImageFile?.path ?? '',
+          result: draftResult,
+          fechaIso: _selectedDateIso,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Lista guardada como borrador en la barra superior.',
+              style: TextStyle(color: Colors.black),
+            ),
+            backgroundColor: AppColors.primaryDark,
+            duration: Duration(seconds: 2),
+          ),
+        );
+        Navigator.pop(context);
+      } catch (e, stackTrace) {
+        debugPrint('Error guardando borrador de lista: $e\n$stackTrace');
+        if (mounted) {
+          _showSnack('No pudimos guardar el borrador. Intenta nuevamente.');
+        }
+      }
+    }
+  }
+
   Future<void> _saveSelected() async {
     if (_isSaving) return;
     final commerce = _commerceCtrl.text.trim();
@@ -468,6 +605,17 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
       final saver = widget.onSaveBatch ??
           DatabaseHelper.instance.insertRadarObservationsBatch;
       final savedCount = await saver(observations);
+      final qid = widget.queueItemId;
+      if (qid != null && savedCount > 0) {
+        final scanQueue = _tryReadScanQueue();
+        if (scanQueue != null) {
+          try {
+            await scanQueue.removeItem(qid);
+          } catch (e) {
+            debugPrint('Error limpiando lista $qid de scan_queue tras guardar: $e');
+          }
+        }
+      }
       if (!mounted) return;
       Navigator.pop<int>(context, savedCount);
     } catch (e, stackTrace) {
@@ -640,7 +788,13 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
         ? 'Guardar 1 precio en Radar'
         : 'Guardar $selectedCount precios en Radar';
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackRequest();
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
@@ -648,6 +802,11 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         titleSpacing: 0,
+        leading: IconButton(
+          key: const Key('price_list_back_btn'),
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: _handleBackRequest,
+        ),
         title: const Text(
           'Revisar lista de precios',
           style: TextStyle(
@@ -1129,6 +1288,7 @@ class _ReviewPriceListScreenState extends State<ReviewPriceListScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

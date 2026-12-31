@@ -77,16 +77,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Existe boton + Precios en AppBar y fila de filtros Opcion A (Todos / Compras / Listas (1) + 60 d)
+    // Existe boton + Precios en AppBar y 2 desplegables a la izquierda (sin chips de busqueda)
     expect(find.byKey(const Key('price_radar_scan_list_btn')), findsOneWidget);
     expect(find.byKey(const Key('price_radar_filters_bar')), findsOneWidget);
     expect(find.byKey(const Key('price_radar_source_filter_row')), findsOneWidget);
-    expect(find.text('Listas (1)'), findsOneWidget);
+    expect(find.byKey(const Key('price_radar_window_toggle')), findsOneWidget);
+    expect(find.byKey(const Key('price_radar_quick_chips_row')), findsNothing);
 
-    // Probar pestana Listas (1): muestra tarjeta agrupada por comercio y abre lista completa
-    await tester.ensureVisible(
-      find.byKey(const Key('price_radar_source_priceLists')),
-    );
+    // Abrir desplegable de origen y elegir Listas (1)
+    await tester.tap(find.byKey(const Key('price_radar_source_filter_row')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('price_radar_source_priceLists')));
     await tester.pumpAndSettle();

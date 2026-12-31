@@ -43,8 +43,14 @@ class PriceRadarMeasureSheet extends StatefulWidget {
   State<PriceRadarMeasureSheet> createState() => _PriceRadarMeasureSheetState();
 }
 
+enum _MeasureSheetChoice {
+  unit,
+  weighedKg,
+  package,
+}
+
 class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
-  late RadarMeasureOverrideMode _mode;
+  late _MeasureSheetChoice _choice;
   late final TextEditingController _qtyCtrl;
   String _unit = 'g';
   String? _validationError;
@@ -54,20 +60,21 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
     super.initState();
     final current = widget.currentOverride;
     if (current != null) {
-      _mode = current.mode;
       if (current.mode == RadarMeasureOverrideMode.package) {
+        _choice = _MeasureSheetChoice.package;
         final q = current.rawQuantity;
         _qtyCtrl = TextEditingController(
           text: q == q.roundToDouble() ? q.toInt().toString() : q.toString(),
         );
         _unit = current.rawUnit;
       } else {
+        _choice = _MeasureSheetChoice.weighedKg;
         _qtyCtrl = TextEditingController();
       }
     } else {
-      _mode = widget.group.hasFractionalQuantity
-          ? RadarMeasureOverrideMode.weighedKg
-          : RadarMeasureOverrideMode.package;
+      _choice = widget.group.hasFractionalQuantity
+          ? _MeasureSheetChoice.weighedKg
+          : _MeasureSheetChoice.unit;
       _qtyCtrl = TextEditingController();
     }
   }
@@ -97,7 +104,10 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
         );
     if (sample == null) return null;
 
-    if (_mode == RadarMeasureOverrideMode.weighedKg) {
+    if (_choice == _MeasureSheetChoice.unit) {
+      return 'Ejemplo: \$${sample.unitPriceUsd.toStringAsFixed(2)}/ud (compara por unidad o paquete)';
+    }
+    if (_choice == _MeasureSheetChoice.weighedKg) {
       return 'Ejemplo: \$${sample.unitPriceUsd.toStringAsFixed(2)}/kg (mantiene el precio unitario por kilo)';
     }
     final qty = _parsedQty();
@@ -112,7 +122,14 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
   }
 
   void _onSave() {
-    if (_mode == RadarMeasureOverrideMode.weighedKg) {
+    if (_choice == _MeasureSheetChoice.unit) {
+      Navigator.pop(
+        context,
+        const RadarMeasureSheetResult.clear(),
+      );
+      return;
+    }
+    if (_choice == _MeasureSheetChoice.weighedKg) {
       Navigator.pop(
         context,
         const RadarMeasureSheetResult.save(RadarMeasureOverride.weighedKg()),
@@ -223,31 +240,45 @@ class _PriceRadarMeasureSheetState extends State<PriceRadarMeasureSheet> {
                   ],
                   const SizedBox(height: 14),
 
-                  // Opción 1: Pesado (/kg)
+                  // Opción 1: Por unidad (/ud)
                   _buildOptionCard(
-                    key: const Key('radar_measure_option_weighed'),
-                    selected: _mode == RadarMeasureOverrideMode.weighedKg,
-                    title: 'Pesado por kilo (/kg)',
+                    key: const Key('radar_measure_option_unit'),
+                    selected: _choice == _MeasureSheetChoice.unit,
+                    title: 'Por unidad (/ud)',
                     subtitle:
-                        'Para carnes, quesos, frutas y verduras. Solo si la cantidad del gasto ya está en kilos.',
+                        'Para artículos por pieza, paquete o cartón sin peso fijo.',
                     onTap: () => setState(() {
-                      _mode = RadarMeasureOverrideMode.weighedKg;
+                      _choice = _MeasureSheetChoice.unit;
                       _validationError = null;
                     }),
                   ),
                   const SizedBox(height: 10),
 
-                  // Opción 2: Envase con contenido
+                  // Opción 2: Pesado (/kg)
+                  _buildOptionCard(
+                    key: const Key('radar_measure_option_weighed'),
+                    selected: _choice == _MeasureSheetChoice.weighedKg,
+                    title: 'Pesado por kilo (/kg)',
+                    subtitle:
+                        'Para carnes, quesos, frutas y verduras. Solo si la cantidad del gasto ya está en kilos.',
+                    onTap: () => setState(() {
+                      _choice = _MeasureSheetChoice.weighedKg;
+                      _validationError = null;
+                    }),
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Opción 3: Envase con contenido
                   _buildOptionCard(
                     key: const Key('radar_measure_option_package'),
-                    selected: _mode == RadarMeasureOverrideMode.package,
+                    selected: _choice == _MeasureSheetChoice.package,
                     title: 'Envase con contenido',
                     subtitle: 'Ej. paquete de 900 g, 1 kg o botella de 1 L.',
                     onTap: () => setState(() {
-                      _mode = RadarMeasureOverrideMode.package;
+                      _choice = _MeasureSheetChoice.package;
                       _validationError = null;
                     }),
-                    extraContent: _mode == RadarMeasureOverrideMode.package
+                    extraContent: _choice == _MeasureSheetChoice.package
                         ? Column(
                             key: const Key('radar_measure_package_inputs'),
                             crossAxisAlignment: CrossAxisAlignment.start,

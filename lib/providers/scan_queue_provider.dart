@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../data/datasources/local/database_helper.dart';
 import '../data/datasources/remote/gemini_service.dart';
 import '../data/models/gemini_extraction_result.dart';
+import '../domain/radar/price_radar_models.dart';
 import '../services/connectivity_service.dart';
 import '../services/image_service.dart';
 import '../services/notification_service.dart';
@@ -16,6 +17,27 @@ import 'dart:io';
 class ScanQueueProvider with ChangeNotifier {
   static const Duration autoOpenWindow = Duration(seconds: 12);
   static const Duration calmCopyDelay = Duration(seconds: 5);
+
+  /// Marcador en `scan_queue.ocr_text` para identificar imágenes de listas de precios (`RADAR-04`).
+  static const String priceListMarker = '__price_list__';
+
+  /// Determina si un registro de `scan_queue` corresponde a una lista de precios del Radar.
+  static bool isPriceListItem(Map<String, dynamic> item) {
+    final ocr = (item['ocr_text'] as String?)?.trim();
+    if (ocr == priceListMarker) return true;
+    final raw = item['extracted_data'];
+    if (raw is String && raw.contains('"__kind"')) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map && decoded['__kind'] == 'price_list') {
+          return true;
+        }
+      } catch (e) {
+        debugPrint('ScanQueueProvider.isPriceListItem parse warning: $e');
+      }
+    }
+    return false;
+  }
 
   final DatabaseHelper _dbHelper;
   final GeminiService _geminiService;
@@ -357,6 +379,77 @@ class ScanQueueProvider with ChangeNotifier {
     return insertedIds.length;
   }
 
+  /// [RADAR-04] Encola una fotografía de lista de precios para procesamiento en segundo plano.
+  Future<bool> enqueuePriceList(String imagePath) async {
+    final count = await enqueueMultiplePriceLists([imagePath]);
+    return count > 0;
+  }
+
+  /// [RADAR-04] Encola una o varias fotografías de listas de precios en `scan_queue`.
+  Future<int> enqueueMultiplePriceLists(List<String> imagePaths) async {
+    final List<int> insertedIds = [];
+    final Set<String> seenHashesInBatch = {};
+
+    for (final path in imagePaths) {
+      final file = File(path);
+      String? hash;
+
+      if (await file.exists()) {
+        try {
+          hash = await ImageHashService.computeFileSha256(file);
+          if (hash.isNotEmpty) {
+            if (seenHashesInBatch.contains(hash)) continue;
+            final isDup = await _dbHelper.isImageHashInScanQueue(hash);
+            if (isDup) continue;
+            seenHashesInBatch.add(hash);
+          }
+        } catch (e) {
+          debugPrint('Aviso calculando hash en enqueueMultiplePriceLists: $e');
+        }
+      }
+
+      final int insertedId = await _dbHelper.insertScanQueueItem(
+        path,
+        ocrText: priceListMarker,
+        imageHash: hash,
+      );
+      insertedIds.add(insertedId);
+    }
+
+    if (insertedIds.isNotEmpty) {
+      await loadPendingItems();
+      if (autoProcess) {
+        final isOnline = await _connectivityService.isConnected();
+        if (isOnline) {
+          armAutoOpenForItems(insertedIds, startTimers: true);
+          processPendingItems();
+        } else {
+          _isWaitingForConnection = true;
+          _lastError = 'Guardada sin conexión. Se procesará al reconectar.';
+          cancelAutoOpen();
+          notifyListeners();
+        }
+      }
+    }
+    return insertedIds.length;
+  }
+
+  /// [RADAR-04] Guarda o actualiza un borrador de lista de precios en estado 'ready'.
+  Future<int> savePriceListDraft({
+    int? queueItemId,
+    required String imagePath,
+    required PriceListExtractionResult result,
+    String? fechaIso,
+  }) async {
+    final encoded = jsonEncode(result.toQueueMap(fechaIso: fechaIso));
+    return saveDraft(
+      queueItemId: queueItemId,
+      imagePath: imagePath,
+      extractedData: encoded,
+      ocrText: priceListMarker,
+    );
+  }
+
   Future<void> addPendingItem(String imagePath) async {
     await enqueue(imagePath);
   }
@@ -544,6 +637,82 @@ class ScanQueueProvider with ChangeNotifier {
         if (await file.exists()) {
           try {
             await _dbHelper.updateScanQueueItem(id, 'processing');
+
+            // [RADAR-04] Ruta dedicada para listas de precios en cola
+            if (ocrText?.trim() == priceListMarker) {
+              final compressedBytes = await ImageService.compressImage(file);
+              if (_cancelRequested || _isDisposed) break;
+
+              final priceListResult = await _geminiService.analyzePriceListImage(
+                imageBytes: compressedBytes,
+              );
+              if (_cancelRequested || _isDisposed) break;
+
+              if (priceListResult.items.isNotEmpty) {
+                final encoded = jsonEncode(priceListResult.toQueueMap());
+                await _dbHelper.updateScanQueueItem(
+                  id,
+                  'ready',
+                  extractedData: encoded,
+                  ocrText: priceListMarker,
+                );
+                await loadPendingItems();
+                await loadReadyItems();
+
+                final bool wasInCurrentBatch = _currentBatchItemIds.remove(id);
+                final String comercioLabel =
+                    (priceListResult.comercioSugerido?.trim().isNotEmpty == true)
+                        ? priceListResult.comercioSugerido!.trim()
+                        : 'Lista de precios';
+                final String countLabel = priceListResult.items.length == 1
+                    ? '1 precio'
+                    : '${priceListResult.items.length} precios';
+
+                if (_isEffectivelyInBackground) {
+                  _autoOpenArmed = false;
+                  _isSlowProcessingCopy = false;
+                  _cancelAutoOpenTimers();
+                  unawaited(
+                    NotificationService.instance.showScanReadyNowNotification(
+                      count: _readyItems.length,
+                      comercio: comercioLabel,
+                      totalFormateado: countLabel,
+                    ),
+                  );
+                } else if (wasInCurrentBatch &&
+                    _autoOpenArmed &&
+                    _autoOpenStartedAt != null &&
+                    _now().difference(_autoOpenStartedAt!) <= autoOpenWindow) {
+                  Map<String, dynamic>? readyItem;
+                  for (final candidate in _readyItems) {
+                    if ((candidate['id'] as num?)?.toInt() == id) {
+                      readyItem = candidate;
+                      break;
+                    }
+                  }
+                  readyItem ??= _readyItems.isNotEmpty ? _readyItems.first : null;
+                  if (readyItem != null) {
+                    _pendingAutoOpenItem = readyItem;
+                    _autoOpenArmed = false;
+                    _isSlowProcessingCopy = false;
+                    _cancelAutoOpenTimers();
+                    notifyListeners();
+                  }
+                } else {
+                  _readyTransitionPulseCount++;
+                  notifyListeners();
+                }
+              } else {
+                await _dbHelper.updateScanQueueItem(
+                  id,
+                  'error',
+                  lastError: 'No se detectaron precios claros en esta imagen.',
+                  incrementAttempts: true,
+                );
+                await loadPendingItems();
+              }
+              continue;
+            }
 
             // 1. Asegurar extracción OCR si aún no estaba presente
             if (ocrText == null || ocrText.trim().isEmpty) {

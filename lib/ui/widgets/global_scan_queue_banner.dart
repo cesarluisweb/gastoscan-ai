@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../data/models/gemini_extraction_result.dart';
+import '../../domain/radar/price_radar_models.dart';
 import '../../providers/scan_queue_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/scan_review_gate.dart';
@@ -76,6 +78,23 @@ class _GlobalScanQueueBannerState extends State<GlobalScanQueueBanner>
     required bool hideAmounts,
   }) {
     if (count > 1) return 'Toca para validar y guardar';
+    if (ScanQueueProvider.isPriceListItem(item)) {
+      try {
+        final raw = item['extracted_data'];
+        final Map<String, dynamic> decoded = raw is String
+            ? (jsonDecode(raw) as Map<String, dynamic>)
+            : Map<String, dynamic>.from(raw as Map);
+        final list = PriceListExtractionResult.fromQueueMap(decoded);
+        final comercio = list.comercioSugerido?.trim() ?? '';
+        final countLabel =
+            list.items.length == 1 ? '1 precio' : '${list.items.length} precios';
+        if (comercio.isNotEmpty) return '$comercio · $countLabel';
+        return '$countLabel · Toca para revisar';
+      } catch (e) {
+        debugPrint('GlobalScanQueueBanner: No se pudo previsualizar lista de precios: $e');
+        return 'Toca para revisar precios';
+      }
+    }
     try {
       final result = GeminiExtractionResult.fromQueueJson(item['extracted_data']);
       final String comercio = result.comercio.trim();
@@ -126,12 +145,23 @@ class _GlobalScanQueueBannerState extends State<GlobalScanQueueBanner>
     // ninguno oculte a otro: p. ej. "lista para revisar" + "procesando".
     final List<Widget> banners = [];
 
-    // 1. Facturas listas para revisar
+    // 1. Facturas y listas de precios listas para revisar
     if (scanQueue.readyItems.isNotEmpty) {
       final count = scanQueue.readyItems.length;
-      final label = count == 1
-          ? 'Factura lista para revisar'
-          : '$count facturas listas para revisar';
+      final priceListCount =
+          scanQueue.readyItems.where(ScanQueueProvider.isPriceListItem).length;
+      final String label;
+      if (priceListCount == count) {
+        label = count == 1
+            ? 'Lista de precios por revisar'
+            : '$count listas de precios por revisar';
+      } else if (priceListCount == 0) {
+        label = count == 1
+            ? 'Factura lista para revisar'
+            : '$count facturas listas para revisar';
+      } else {
+        label = '$count pendientes por revisar';
+      }
       final subtitle = _buildReadySubtitle(
         scanQueue.readyItems.first,
         count: count,
@@ -272,7 +302,15 @@ class _GlobalScanQueueBannerState extends State<GlobalScanQueueBanner>
     if (scanQueue.isProcessing) {
       // 2. Procesamiento activo con IA (se muestra debajo de "lista para revisar")
       final count = scanQueue.pendingCount > 0 ? scanQueue.pendingCount : 1;
-      final processingTitle = count == 1 ? 'Analizando foto con IA...' : 'Analizando $count fotos con IA...';
+      final allPendingArePriceLists = scanQueue.pendingItems.isNotEmpty &&
+          scanQueue.pendingItems.every(ScanQueueProvider.isPriceListItem);
+      final processingTitle = allPendingArePriceLists
+          ? (count == 1
+              ? 'Leyendo lista de precios...'
+              : 'Leyendo $count listas de precios...')
+          : (count == 1
+              ? 'Analizando foto con IA...'
+              : 'Analizando $count fotos con IA...');
       final String processingSubtitle;
       if (scanQueue.isAutoOpenArmed && !scanQueue.isSlowProcessingCopy) {
         processingSubtitle = 'Abriremos la revisión al terminar';
