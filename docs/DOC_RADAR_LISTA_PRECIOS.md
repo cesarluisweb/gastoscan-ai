@@ -1,6 +1,6 @@
 # Plan Técnico: RADAR-04 — Escaneo de Listas de Precios para el Radar
 
-- **Estado:** `Pendiente de validación 🧪` *(CI verde `52993954048`, `run #861`, SHA `2225f26`, SQLite `v23`, Worker `6864e244`, 1.133/1.133 tests Flutter OK + 54/54 tests Worker OK; incluye Opción A, `+ Precios` unificado con `MainScreen` y `VoiceExpenseSheet`, comprobante arriba, fecha editable, lista completa por comercio y fix `500g`)*
+- **Estado:** `Pendiente de validación 🧪` *(CI verde `53003802308`, `run #863`, SHA `69f5549`, SQLite `v23`, Worker `6864e244`, 1.134/1.134 tests Flutter OK + 54/54 tests Worker OK; incluye cola global/borradores/múltiples fotos, placeholder de voz, 2 desplegables a la izquierda sin chips de búsqueda y opción `Por unidad` en `PriceRadarMeasureSheet`)*
 - **Relación con otras tareas:** Extiende `RADAR-01` / `RADAR-02` / `RADAR-03` (`PriceRadarScreen`, `PriceRadarEngine`), reutiliza chips de comercios frecuentes (`UX-15`) y el gateway IA (`rindemas-gateway`). Prepara la base de datos de observaciones para la Fase 8 (*Crowdsourcing de precios*).
 - **Principio central:** Los precios de una lista son **cotizaciones observadas**, nunca gastos. No afectan presupuesto, balance, racha ni reportes de egresos.
 
@@ -159,7 +159,7 @@ La IA **solo extrae** texto, montos visibles, moneda aparente y unidad. **Flutte
 
 ## 8. Guía de Pruebas en Dispositivo Físico (*Rinde Más Dev*)
 
-- **Artefacto a instalar:** `rindemas-dev-apk` del **run `#861`** (CI `52993954048`, SHA `2225f26`) · Worker `rindemas-gateway` versión `6864e244`.
+- **Artefacto a instalar:** `rindemas-dev-apk` del **run `#863`** (CI `53003802308`, SHA `69f5549`) · Worker `rindemas-gateway` versión `6864e244`.
 
 ### Caso 1: Escanear pizarra o catálogo desde `Radar de Precios`
 1. Ir a **Más → Herramientas → Radar de Precios**.
