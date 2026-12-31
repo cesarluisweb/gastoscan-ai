@@ -1270,5 +1270,38 @@ void main() {
       expect(ctx['resumen_mes_referenciado'], isNotNull);
       expect(ctx['resumen_mes_referenciado']['gastos_hormiga']['total_usd'], 3.0);
     });
+
+    testWidgets('ChatScreen en ruta independiente respeta SafeArea inferior Edge-to-Edge', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<GastoProvider>.value(value: fakeGastoProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: fakeSettingsProvider),
+            ChangeNotifierProvider<ChatProvider>(create: (_) => ChatProvider()),
+          ],
+          child: MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 800),
+                padding: EdgeInsets.only(bottom: 48),
+              ),
+              child: ChatScreen(
+                showBackButton: true,
+                geminiService: fakeGeminiService,
+                dbHelper: fakeDb,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final inputRect = tester.getRect(find.byKey(const Key('chat_input_textfield')));
+      expect(inputRect.bottom, lessThanOrEqualTo(800.0 - 48.0));
+    });
   });
 }

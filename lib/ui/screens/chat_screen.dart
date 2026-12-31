@@ -2224,21 +2224,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final Color voiceToggleFg = isLoading ? AppColors.textMuted : AppColors.textPrimary;
     final VoidCallback? voiceToggleOnTap = isLoading ? null : _toggleListening;
 
+    final double bottomPadding = isKeyboardOpen
+        ? 10
+        : (widget.onBack != null ? 22 : 12);
+
     return Container(
       key: const Key('chat_input_bar_container'),
-      padding: EdgeInsets.only(
-        left: 12,
-        right: 12,
-        top: 12,
-        bottom: isKeyboardOpen ? 10 : 22,
-      ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 12,
+            right: 12,
+            top: 12,
+            bottom: bottomPadding,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
           Expanded(
             key: const Key('chat_input_textfield_expanded'),
             child: TextField(
@@ -2418,6 +2425,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }
