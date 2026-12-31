@@ -28,7 +28,8 @@ const PLAY_URL =
     encodeURIComponent(`utm_source=landing&utm_medium=guia&utm_campaign=${slug}`);
 const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
 
-const fechaLegible = new Date(`${GUIAS_FECHA_PUBLICACION}T12:00:00-04:00`).toLocaleDateString('es-VE', {
+const fechaIso = guia.fecha || GUIAS_FECHA_PUBLICACION;
+const fechaLegible = new Date(`${fechaIso}T12:00:00-04:00`).toLocaleDateString('es-VE', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -43,8 +44,8 @@ const articleJsonLd = {
     inLanguage: 'es-VE',
     mainEntityOfPage: canonical,
     image: `${SITE}/og-image.jpg`,
-    datePublished: GUIAS_FECHA_PUBLICACION,
-    dateModified: GUIAS_FECHA_PUBLICACION,
+    datePublished: fechaIso,
+    dateModified: fechaIso,
     author: { '@type': 'Person', name: 'César Luis', url: SITE },
     publisher: {
         '@type': 'Organization',
@@ -95,7 +96,7 @@ const faqJsonLd = faqs.length
     <meta property="og:image" content={`${SITE}/og-image.jpg`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="article:published_time" content={GUIAS_FECHA_PUBLICACION} />
+    <meta property="article:published_time" content={fechaIso} />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={guia.titulo} />

@@ -1,0 +1,268 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Cómo se calcula el porcentaje de diferencia (brecha) entre BCV y USDT?',
+        a: 'Resta la tasa BCV a la tasa mayor, divide ese resultado entre la tasa BCV y multiplica por 100. Por ejemplo, si BCV está en 100 y la otra tasa en 115, la brecha es (15 ÷ 100) × 100 = 15 %.',
+    },
+    {
+        q: '¿Cómo aplico un porcentaje a un precio usando la tasa del día?',
+        a: 'Primero suma o resta el porcentaje al monto en dólares (por ejemplo, multiplicar por 1,10 para sumar 10 % o por 0,90 para restar 10 %) y luego multiplica el resultado por la tasa del día en bolívares.',
+    },
+    {
+        q: '¿Por qué no da lo mismo restar 20 % que quitar un 20 % ya incluido?',
+        a: 'Porque el 20 % se calculó sobre el precio original, no sobre el precio final. Para volver al monto base cuando un recargo del 20 % ya está sumado, debes dividir entre 1,20.',
+    },
+    {
+        q: '¿Dónde puedo consultar la tasa BCV y USDT de hoy en vivo?',
+        a: 'Puedes ver las tasas actualizadas y convertir al instante en nuestra calculadora gratuita de dólar BCV, Euro BCV y USDT P2P sin registrarte.',
+    },
+];
+---
+<GuiaLayout
+    slug="porcentaje-tasa-del-dia-venezuela"
+    metaTitle="Calcular porcentaje y brecha con la tasa del día en Venezuela + calculadora | Rinde Más"
+    metaDescription="Aprende a sacar el porcentaje de brecha entre tasa BCV y USDT, o aplica recargos y descuentos en bolívares con la tasa del día. Incluye calculadora gratis."
+    faqs={faqs}
+>
+    <p>
+        En Venezuela, sacar porcentajes con la tasa del día es una cuenta de todos los días: para saber qué tanto se separó una tasa de referencia frente al BCV, para calcular un descuento por pago en divisas o para revisar cuánto representa un recargo en bolívares.
+    </p>
+    <p>
+        Aquí tienes una <strong>calculadora gratuita</strong> para ambos casos y las fórmulas exactas para que nunca te confundas.
+    </p>
+
+    <div class="herramienta" id="calc-porcentaje-tasa">
+        <h2>Calculadora de porcentaje con la tasa del día</h2>
+        <div class="flex flex-wrap gap-2 mt-2 mb-4" role="radiogroup" aria-label="Modo de cálculo de porcentaje">
+            <button type="button" data-pct-mode="brecha" class="pct-mode-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#FACC15] text-slate-900">
+                Brecha entre dos tasas (%)
+            </button>
+            <button type="button" data-pct-mode="aplicar" class="pct-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                Aplicar % con tasa del día
+            </button>
+        </div>
+
+        <!-- Modo 1: Brecha entre dos tasas -->
+        <div id="panel-brecha" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="pct-tasa-bcv">Tasa BCV del día (Bs.)</label>
+                    <input id="pct-tasa-bcv" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="100" />
+                </div>
+                <div>
+                    <label for="pct-tasa-alt">Otra tasa / USDT (Bs.)</label>
+                    <input id="pct-tasa-alt" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="115" />
+                </div>
+            </div>
+            <div>
+                <label for="pct-monto-ref">Monto en USD para ver la diferencia (opcional)</label>
+                <input id="pct-monto-ref" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="50" />
+            </div>
+            <div class="resultado mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-live="polite">
+                <div>
+                    <span class="block text-xs font-semibold text-slate-700">Diferencia porcentual</span>
+                    <span id="out-brecha-pct" class="text-lg font-extrabold">15,00 %</span>
+                </div>
+                <div>
+                    <span class="block text-xs font-semibold text-slate-700">Diferencia por dólar</span>
+                    <span id="out-brecha-bs" class="text-lg font-extrabold">Bs. 15,00</span>
+                </div>
+                <div>
+                    <span class="block text-xs font-semibold text-slate-700">Impacto en el monto</span>
+                    <span id="out-brecha-total" class="text-lg font-extrabold">Bs. 750,00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modo 2: Aplicar porcentaje con tasa del día -->
+        <div id="panel-aplicar" class="space-y-3 hidden">
+            <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de ajuste porcentual">
+                <button type="button" data-pct-op="sumar" class="pct-op-btn px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-white">
+                    Sumar (+ %)
+                </button>
+                <button type="button" data-pct-op="restar" class="pct-op-btn px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+                    Restar (− %)
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label for="pct-usd">Monto en USD ($)</label>
+                    <input id="pct-usd" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="25" />
+                </div>
+                <div>
+                    <label for="pct-tasa-dia">Tasa del día (Bs.)</label>
+                    <input id="pct-tasa-dia" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="100" />
+                </div>
+                <div>
+                    <label for="pct-valor">Porcentaje (%)</label>
+                    <input id="pct-valor" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="10" />
+                </div>
+            </div>
+            <div class="resultado mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2" aria-live="polite">
+                <div>
+                    <span class="block text-xs font-semibold text-slate-700">Base en bolívares</span>
+                    <span id="out-ap-base" class="text-lg font-extrabold">Bs. 2.500,00</span>
+                </div>
+                <div>
+                    <span class="block text-xs font-semibold text-slate-700" id="out-ap-delta-label">Porcentaje (+10 %)</span>
+                    <span id="out-ap-delta" class="text-lg font-extrabold">Bs. 250,00</span>
+                </div>
+                <div>
+                    <span class="block text-xs font-semibold text-slate-700">Total final</span>
+                    <span id="out-ap-total" class="text-lg font-extrabold">Bs. 2.750,00 ($27,50)</span>
+                </div>
+            </div>
+        </div>
+
+        <p class="mt-3 text-xs text-slate-500">
+            Edita los números con los valores de hoy. ¿Necesitas consultar la tasa BCV y USDT en vivo? Ábrela en nuestra <a href="/calculadora-dolar-bcv">calculadora de dólar BCV</a>.
+        </p>
+    </div>
+
+    <h2>1. Cómo sacar el porcentaje de brecha entre dos tasas</h2>
+    <p>
+        Cuando quieres saber qué porcentaje separa la tasa BCV de otra tasa (como USDT P2P o el cambio que ofrece un comercio), usa esta fórmula:
+    </p>
+    <ul>
+        <li><strong>Brecha (%) = ((Tasa mayor − Tasa BCV) ÷ Tasa BCV) × 100</strong></li>
+    </ul>
+    <p>
+        Ejemplo práctico: si la tasa BCV está en Bs. 100 y la otra tasa en Bs. 115, la diferencia es Bs. 15. Al dividir 15 ÷ 100 obtienes 0,15, y al multiplicar por 100 confirmas que la brecha es del <strong>15 %</strong>.
+    </p>
+    <p class="nota">
+        Ojo con el orden: dividir entre la tasa mayor en vez de la tasa BCV te dará un porcentaje menor al real (en el ejemplo, 15 ÷ 115 = 13,04 %). Siempre divide entre la tasa base que estás tomando como referencia.
+    </p>
+
+    <h2>2. Cómo sumar o restar un porcentaje a la tasa del día</h2>
+    <p>
+        Si tienes un precio en dólares y necesitas aplicar un porcentaje (por ejemplo, un margen, una comisión o un descuento) y llevarlo a bolívares a la tasa del día, el orden de la multiplicación no altera el resultado:
+    </p>
+    <ul>
+        <li><strong>Para sumar un porcentaje:</strong> Total en Bs. = Monto en USD × (1 + % ÷ 100) × Tasa del día</li>
+        <li><strong>Para restar un descuento:</strong> Total en Bs. = Monto en USD × (1 − % ÷ 100) × Tasa del día</li>
+    </ul>
+    <p>
+        Ejemplo: si un producto cuesta $25, aplicas un 10 % adicional y la tasa del día es Bs. 100, el cálculo es <code>25 × 1,10 × 100</code> = <strong>Bs. 2.750</strong> (equivalente a $27,50).
+    </p>
+
+    <h2>Error común: quitar un porcentaje que ya estaba sumado</h2>
+    <p>
+        Si un monto ya tiene un porcentaje sumado (por ejemplo, un 16 % de IVA o un 20 % de recargo) y quieres volver al valor original, <strong>no restes ese porcentaje al total</strong>. Divide entre <code>1 + (% ÷ 100)</code>:
+    </p>
+    <ul>
+        <li>Quitar 10 % incluido → divide entre <strong>1,10</strong></li>
+        <li>Quitar 16 % de IVA incluido → divide entre <strong>1,16</strong></li>
+        <li>Quitar 20 % incluido → divide entre <strong>1,20</strong></li>
+    </ul>
+    <p>
+        Si el porcentaje que necesitas verificar es específicamente el impuesto de una factura, usa nuestra guía y herramienta de <a href="/guias/calcular-iva-factura-venezuela">cómo calcular el IVA (16 %) en Venezuela</a>.
+    </p>
+
+    <h2>Deja de hacer estas cuentas a mano en cada compra</h2>
+    <p>
+        Hacer cálculos rápidos sirve para una compra puntual, pero llevar las cuentas del mes en la cabeza termina escondiendo cuánto pagaste de verdad. En <strong>Rinde Más</strong>, cada gasto que registras en bolívares, dólares, euros o USDT guarda automáticamente la tasa real de ese día y te muestra el total de tu mes en una sola moneda de referencia.
+    </p>
+    <p>
+        También te puede servir nuestra guía de <a href="/guias/control-de-gastos-bolivares-y-dolares">control de gastos en bolívares y dólares</a> o revisar qué debe tener una <a href="/guias/app-para-presupuesto-venezuela">app para presupuesto en Venezuela</a>.
+    </p>
+
+    <script>
+        import { parseAmount } from '../../lib/currency-calculator.js';
+
+        let mode = 'brecha';
+        let op = 'sumar';
+
+        const fmt = (n) => Number(n || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const getNum = (id) => {
+            const el = document.getElementById(id);
+            const raw = parseAmount(el instanceof HTMLInputElement ? el.value : '');
+            return raw !== null && raw >= 0 ? raw : 0;
+        };
+
+        const renderBrecha = () => {
+            const bcv = getNum('pct-tasa-bcv');
+            const alt = getNum('pct-tasa-alt');
+            const monto = getNum('pct-monto-ref');
+
+            const diffBs = alt - bcv;
+            const pct = bcv > 0 ? (diffBs / bcv) * 100 : 0;
+            const impactoBs = diffBs * monto;
+
+            const elPct = document.getElementById('out-brecha-pct');
+            const elBs = document.getElementById('out-brecha-bs');
+            const elTotal = document.getElementById('out-brecha-total');
+
+            if (elPct) elPct.textContent = `${fmt(pct)} %`;
+            if (elBs) elBs.textContent = `Bs. ${fmt(diffBs)}`;
+            if (elTotal) elTotal.textContent = `Bs. ${fmt(impactoBs)}`;
+        };
+
+        const renderAplicar = () => {
+            const usd = getNum('pct-usd');
+            const tasa = getNum('pct-tasa-dia');
+            const pct = getNum('pct-valor');
+
+            const factor = op === 'sumar' ? 1 + pct / 100 : Math.max(0, 1 - pct / 100);
+            const baseBs = usd * tasa;
+            const finalUsd = usd * factor;
+            const finalBs = finalUsd * tasa;
+            const deltaBs = Math.abs(finalBs - baseBs);
+
+            const elBase = document.getElementById('out-ap-base');
+            const elDeltaLabel = document.getElementById('out-ap-delta-label');
+            const elDelta = document.getElementById('out-ap-delta');
+            const elTotal = document.getElementById('out-ap-total');
+
+            const sign = op === 'sumar' ? '+' : '−';
+            if (elBase) elBase.textContent = `Bs. ${fmt(baseBs)}`;
+            if (elDeltaLabel) elDeltaLabel.textContent = `Porcentaje (${sign}${fmt(pct)} %)`;
+            if (elDelta) elDelta.textContent = `Bs. ${fmt(deltaBs)}`;
+            if (elTotal) elTotal.textContent = `Bs. ${fmt(finalBs)} ($${fmt(finalUsd)})`;
+        };
+
+        document.querySelectorAll('.pct-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                mode = btn.getAttribute('data-pct-mode') || 'brecha';
+                document.querySelectorAll('.pct-mode-btn').forEach((b) => {
+                    const active = b.getAttribute('data-pct-mode') === mode;
+                    b.classList.toggle('bg-[#FACC15]', active);
+                    b.classList.toggle('text-slate-900', active);
+                    b.classList.toggle('font-bold', active);
+                    b.classList.toggle('bg-slate-100', !active);
+                    b.classList.toggle('text-slate-700', !active);
+                    b.classList.toggle('font-semibold', !active);
+                });
+                document.getElementById('panel-brecha')?.classList.toggle('hidden', mode !== 'brecha');
+                document.getElementById('panel-aplicar')?.classList.toggle('hidden', mode !== 'aplicar');
+            });
+        });
+
+        document.querySelectorAll('.pct-op-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                op = btn.getAttribute('data-pct-op') || 'sumar';
+                document.querySelectorAll('.pct-op-btn').forEach((b) => {
+                    const active = b.getAttribute('data-pct-op') === op;
+                    b.classList.toggle('bg-slate-900', active);
+                    b.classList.toggle('text-white', active);
+                    b.classList.toggle('font-bold', active);
+                    b.classList.toggle('bg-slate-100', !active);
+                    b.classList.toggle('text-slate-700', !active);
+                    b.classList.toggle('font-semibold', !active);
+                });
+                renderAplicar();
+            });
+        });
+
+        ['pct-tasa-bcv', 'pct-tasa-alt', 'pct-monto-ref'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('input', renderBrecha);
+        });
+        ['pct-usd', 'pct-tasa-dia', 'pct-valor'].forEach((id) => {
+            document.getElementById(id)?.addEventListener('input', renderAplicar);
+        });
+
+        renderBrecha();
+        renderAplicar();
+    </script>
+</GuiaLayout>

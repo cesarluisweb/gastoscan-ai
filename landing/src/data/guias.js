@@ -5,6 +5,20 @@ export const GUIAS_FECHA_PUBLICACION = '2026-12-29';
 
 export const guias = [
     {
+        slug: 'app-para-presupuesto-venezuela',
+        titulo: 'App para presupuesto en Venezuela: qué debe tener y cómo elegirla',
+        resumen: 'Por qué fallan las apps extranjeras en Venezuela, cómo saber si una app es confiable y qué revisar antes de instalar.',
+        minutos: 6,
+        fecha: '2026-12-31',
+    },
+    {
+        slug: 'porcentaje-tasa-del-dia-venezuela',
+        titulo: 'Cómo calcular porcentajes con la tasa del día en Venezuela',
+        resumen: 'Saca el porcentaje de diferencia (brecha) entre BCV y USDT o aplica recargos y descuentos en bolívares con calculadora gratis.',
+        minutos: 5,
+        fecha: '2026-12-31',
+    },
+    {
         slug: 'control-de-gastos-bolivares-y-dolares',
         titulo: 'Cómo llevar el control de gastos en bolívares y dólares',
         resumen: 'Un método simple para registrar compras en Bs., USD y USDT sin perder la cuenta de la tasa.',

@@ -1,0 +1,111 @@
+---
+import GuiaLayout from '../../layouts/GuiaLayout.astro';
+
+const faqs = [
+    {
+        q: '¿Cuál es la mejor app para llevar un presupuesto en Venezuela?',
+        a: 'La mejor app es la que maneja bolívares y dólares a la vez con tasa BCV automática, te permite registrar gastos en segundos sin internet y no te pide claves bancarias. Rinde Más está diseñada específicamente para ese flujo en Venezuela.',
+    },
+    {
+        q: '¿Es seguro usar una app de presupuesto en Venezuela?',
+        a: 'Sí, siempre que no te pida contraseñas de tu banco ni acceso a tus cuentas. Una app confiable guarda tus gastos de forma privada, ofrece respaldo opcional y te permite exportar o borrar tus datos cuando quieras.',
+    },
+    {
+        q: '¿Rinde Más funciona sin internet y con tasa BCV y USDT?',
+        a: 'Sí. Funciona 100 % sin conexión (Local-First) para registrar compras en el supermercado o la calle, y actualiza a diario el Dólar BCV, Euro BCV y la referencia USDT P2P.',
+    },
+    {
+        q: '¿Puedo usar mi presupuesto desde computadora o iPhone?',
+        a: 'Sí. Si activas el respaldo opcional con tu cuenta de Google en Android, puedes abrir el Panel Web sincronizado desde cualquier navegador en computadora, iPhone o iPad.',
+    },
+];
+---
+<GuiaLayout
+    slug="app-para-presupuesto-venezuela"
+    metaTitle="App para presupuesto en Venezuela (Bs., USD y tasa BCV) | Rinde Más"
+    metaDescription="Qué debe tener una app para presupuesto en Venezuela: tasa BCV automática, bolívares, dólares y USDT, gastos fijos por quincena y privacidad sin claves bancarias."
+    faqs={faqs}
+>
+    <p>
+        Si alguna vez instalaste una app de presupuesto conocida y la dejaste abandonada a la semana, el problema casi nunca eres tú. La mayoría de las apps extranjeras asumen una sola moneda estable y cuentas bancarias conectadas automáticamente.
+    </p>
+    <p>
+        En Venezuela el dinero se mueve distinto: cobras por quincena o en divisas, pagas con Pago Móvil en bolívares, usas USDT y los precios cambian con la tasa del día. Aquí te mostramos qué debe tener una <strong>app para presupuesto en Venezuela</strong> para que sí te funcione a diario.
+    </p>
+
+    <h2>Por qué fallan las apps extranjeras en Venezuela</h2>
+    <p>
+        Al probar apps genéricas de finanzas personales aparecen siempre las mismas tres trabas:
+    </p>
+    <ul>
+        <li><strong>No traen la tasa BCV oficial:</strong> te obligan a sacar la calculadora aparte antes de anotar cada compra en bolívares.</li>
+        <li><strong>Recalculan el pasado mal:</strong> si cambia la tasa mañana, distorsionan lo que gastaste la semana pasada en lugar de congelar la tasa de la fecha de compra.</li>
+        <li><strong>Registrar toma demasiado tiempo:</strong> llenar cinco campos a mano por cada Pago Móvil termina aburriendo al tercer día.</li>
+    </ul>
+
+    <h2>Qué debe tener una app de presupuesto hecha para Venezuela</h2>
+    <div class="tabla-scroll">
+        <table>
+            <thead>
+                <tr><th>Necesidad diaria</th><th>App extranjera genérica</th><th>App pensada para Venezuela</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Monedas y tasas</strong></td>
+                    <td>1 sola moneda o tasa manual</td>
+                    <td>Bolívares (VES), USD, EUR y USDT con tasa BCV automática y congelada por fecha</td>
+                </tr>
+                <tr>
+                    <td><strong>Registro rápido</strong></td>
+                    <td>Solo formulario manual</td>
+                    <td>Dictado por voz y escaneo de facturas con IA (separa productos e IVA del 16 %)</td>
+                </tr>
+                <tr>
+                    <td><strong>Presupuesto real</strong></td>
+                    <td>Límite mensual rígido</td>
+                    <td>Gastos fijos separados (alquiler, internet, condominio), meta de ahorro y margen diario</td>
+                </tr>
+                <tr>
+                    <td><strong>Precios de mercado</strong></td>
+                    <td>Solo guarda el total gastado</td>
+                    <td>Historial y comparador de precios por producto y comercio</td>
+                </tr>
+                <tr>
+                    <td><strong>Conexión</strong></td>
+                    <td>Falla sin buena señal</td>
+                    <td>Funciona sin internet y sincroniza después si activas respaldo</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Cómo saber si una app de finanzas es confiable en Venezuela</h2>
+    <p>
+        Es normal dudar antes de instalar una aplicación donde vas a anotar tu dinero. Antes de descargar cualquier app de presupuesto o finanzas, revisa estas cuatro señales:
+    </p>
+    <ol>
+        <li><strong>Nunca pide claves bancarias ni acceso a tus cuentas:</strong> una app de presupuesto sirve para llevar tus cuentas, no para entrar a tu banco ni mover tu dinero.</li>
+        <li><strong>No promete ganancias ni inversiones:</strong> desconfía de cualquier app que mezcle "presupuesto" con promesas de rentabilidad diaria o depósitos.</li>
+        <li><strong>Está publicada en Google Play con políticas claras:</strong> verifica que muestre su política de privacidad, desarrollador identificable y opción para borrar tu cuenta.</li>
+        <li><strong>Tus datos son tuyos:</strong> comprueba que puedas exportar un respaldo propio y ocultar montos en pantalla si la abres en público.</li>
+    </ol>
+    <p class="nota">
+        En <strong>Rinde Más</strong> nunca pedimos claves bancarias ni acceso a tus cuentas. La app funciona primero en tu teléfono (Local-First), es 100 % gratis, sin anuncios y permite exportar tus datos en un archivo <code>.zip</code>.
+    </p>
+
+    <h2>Cómo armar tu presupuesto en 5 minutos con Rinde Más</h2>
+    <p>
+        No necesitas empezar con una hoja de cálculo perfecta. Con tres pasos ya tienes claridad sobre tu quincena:
+    </p>
+    <ol>
+        <li><strong>Define tu presupuesto y meta de ahorro:</strong> pon tu ingreso mensual o quincenal en tu moneda de referencia y aparta primero lo que quieres ahorrar.</li>
+        <li><strong>Anota tus gastos fijos:</strong> registra alquiler, internet, condominio, teléfono o transporte para ver cuánto queda libre de verdad para el día a día.</li>
+        <li><strong>Registra sin fricción:</strong> dicta un Pago Móvil por voz (por ejemplo, <em>"gasté 850 bolívares en farmacia"</em>) o tómale foto a la factura del supermercado para que la app separe productos e IVA automáticamente.</li>
+    </ol>
+    <p>
+        Al final de la primera semana sabrás exactamente cuánto puedes gastar por día sin llegar ajustado al próximo cobro.
+    </p>
+    <p>
+        Si todavía no sabes qué monto asignar a cada rubro, sigue nuestra guía de <a href="/guias/presupuesto-familiar-venezuela">presupuesto familiar en Venezuela (con calculadora)</a>, aprende a llevar el <a href="/guias/control-de-gastos-bolivares-y-dolares">control de gastos en bolívares y dólares</a> o consulta la tasa de hoy en la <a href="/calculadora-dolar-bcv">calculadora de dólar BCV</a>.
+    </p>
+</GuiaLayout>
