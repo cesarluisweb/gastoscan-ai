@@ -222,6 +222,7 @@ De los modelos clásicos de distribución de software, Rinde Más adopta un enfo
 
 ### Automatización de Play Console con el navegador integrado
 * **Cuenta de desarrollador (`/u/1/`):** Si `https://play.google.com/console` abre `/u/0/` (`cesarluispuntocom@gmail.com`) y redirige a crear cuenta, cambiar a la sesión de `cesar77a` o abrir directamente `https://play.google.com/console/u/1/developers/5622235145050887846/home`.
+* **Declaración de anuncios (`Contenido de la aplicación → Anuncios`):** La etiqueta *"Contiene anuncios"* en Play Store proviene de esta declaración (no del código en `pubspec.yaml`) y su cambio se envía desde *Resumen de publicación* sin subir nuevo AAB. Mantener **"No, mi aplicación no contiene anuncios"** mientras no haya SDK integrado; al añadir AdMob en el futuro, cambiarla a **"Sí"** (junto con *ID de publicidad*, *Seguridad de los datos* y la descripción en `docs/FICHA_GOOGLE_PLAY.md`) antes de publicar ese AAB.
 * **Subida de imágenes y archivos:** El navegador integrado bloquea la carga automática en páginas protegidas de Google. Dejar abierto el panel **Subir**, pedir a César seleccionar el archivo local en un clic y luego retomar para verificar la vista previa, guardar y enviar a revisión.
 * **Leer la ficha en vivo antes de proponer cambios:** Comparar siempre los campos actuales de Play Console con `docs/FICHA_GOOGLE_PLAY.md`; no asumir que un pendiente en `MEMORY.md` sigue sin publicarse.
 

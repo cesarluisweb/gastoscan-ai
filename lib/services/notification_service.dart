@@ -453,6 +453,7 @@ class NotificationService {
         priority: Priority.high,
         icon: '@drawable/ic_stat_rindemas',
         color: const Color(0xFF000000),
+        largeIcon: const DrawableResourceAndroidBitmap('ic_notif_large_rindemas'),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -576,6 +577,7 @@ class NotificationService {
         priority: Priority.high,
         icon: '@drawable/ic_stat_rindemas',
         color: Color(0xFF000000),
+        largeIcon: DrawableResourceAndroidBitmap('ic_notif_large_rindemas'),
       );
 
       const DarwinNotificationDetails darwinDetails =
@@ -718,6 +720,7 @@ class NotificationService {
         priority: Priority.high,
         icon: '@drawable/ic_stat_rindemas',
         color: Color(0xFF000000),
+        largeIcon: DrawableResourceAndroidBitmap('ic_notif_large_rindemas'),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -761,16 +764,27 @@ class NotificationService {
   int? _scheduledPendingCount;
   DateTime? _scheduledPendingTime;
 
-  /// Cancela cualquier recordatorio de facturas pendientes de revisión.
+  /// Cancela únicamente el recordatorio diferido (2 h) de facturas pendientes (`1002`).
+  /// No cancela [AppConstants.scanReadyNowNotificationId] (`1006`) para evitar
+  /// carreras cuando [schedulePendingReviewReminder] se ejecuta junto a
+  /// [showScanReadyNowNotification].
   Future<void> cancelPendingReviewReminder() async {
     try {
       await _notificationsPlugin.cancel(AppConstants.pendingReviewNotificationId);
-      await _notificationsPlugin.cancel(AppConstants.scanReadyNowNotificationId);
     } catch (e) {
       debugPrint('NotificationService: Excepción al cancelar recordatorio de pendientes: $e');
     }
     _scheduledPendingCount = null;
     _scheduledPendingTime = null;
+  }
+
+  /// Cancela la notificación local inmediata de factura recién procesada (`1006`).
+  Future<void> cancelScanReadyNowNotification() async {
+    try {
+      await _notificationsPlugin.cancel(AppConstants.scanReadyNowNotificationId);
+    } catch (e) {
+      debugPrint('NotificationService: Excepción al cancelar notificación inmediata de factura lista: $e');
+    }
   }
 
   /// Muestra una notificación local inmediata cuando una factura termina de
@@ -792,6 +806,7 @@ class NotificationService {
         priority: Priority.high,
         icon: '@drawable/ic_stat_rindemas',
         color: Color(0xFF000000),
+        largeIcon: DrawableResourceAndroidBitmap('ic_notif_large_rindemas'),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -877,6 +892,7 @@ class NotificationService {
         priority: Priority.high,
         icon: '@drawable/ic_stat_rindemas',
         color: Color(0xFF000000),
+        largeIcon: DrawableResourceAndroidBitmap('ic_notif_large_rindemas'),
       );
 
       const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
@@ -1109,6 +1125,7 @@ class NotificationService {
       priority: Priority.high,
       icon: '@drawable/ic_stat_rindemas',
       color: Color(0xFF000000),
+      largeIcon: DrawableResourceAndroidBitmap('ic_notif_large_rindemas'),
     );
     const DarwinNotificationDetails darwinDetails = DarwinNotificationDetails(
       presentAlert: true,

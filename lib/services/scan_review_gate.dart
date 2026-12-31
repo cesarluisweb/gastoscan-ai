@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../data/models/gemini_extraction_result.dart';
 import '../providers/scan_queue_provider.dart';
+import '../services/notification_service.dart';
 import '../ui/screens/review_expense_screen.dart';
 
 /// Origen desde el que se solicita abrir un comprobante de la cola para revisión.
@@ -88,6 +90,8 @@ Future<bool> openScanQueueItemForReview({
     origin: origin,
   );
   if (!canProceed || !context.mounted) return false;
+
+  unawaited(NotificationService.instance.cancelScanReadyNowNotification());
 
   await Navigator.push(
     context,

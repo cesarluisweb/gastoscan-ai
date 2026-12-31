@@ -127,6 +127,14 @@ class ScanQueueProvider with ChangeNotifier {
     _autoOpenExpiryTimer = null;
   }
 
+  bool get _isEffectivelyInBackground {
+    if (!_isAppInForeground) return true;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    return lifecycle == AppLifecycleState.paused ||
+        lifecycle == AppLifecycleState.hidden ||
+        lifecycle == AppLifecycleState.detached;
+  }
+
   /// Actualiza si la app está visible en primer plano.
   /// Al pasar a segundo plano o apagar pantalla, cancela la auto-apertura
   /// para enviar notificación local inmediata cuando termine el análisis.
@@ -243,6 +251,7 @@ class ScanQueueProvider with ChangeNotifier {
       );
     } else {
       NotificationService.instance.cancelPendingReviewReminder();
+      NotificationService.instance.cancelScanReadyNowNotification();
     }
   }
 
@@ -629,7 +638,7 @@ class ScanQueueProvider with ChangeNotifier {
                     )
                   : null;
 
-              if (!_isAppInForeground) {
+              if (_isEffectivelyInBackground) {
                 _autoOpenArmed = false;
                 _isSlowProcessingCopy = false;
                 _cancelAutoOpenTimers();

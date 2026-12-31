@@ -148,6 +148,7 @@ class _FakeGeminiService extends Fake implements GeminiService {
 
 class _SpyNotificationService extends NotificationService {
   int immediateCalls = 0;
+  int cancelImmediateCalls = 0;
   int? lastCount;
   String? lastComercio;
   String? lastTotal;
@@ -174,6 +175,11 @@ class _SpyNotificationService extends NotificationService {
 
   @override
   Future<void> cancelPendingReviewReminder() async {}
+
+  @override
+  Future<void> cancelScanReadyNowNotification() async {
+    cancelImmediateCalls++;
+  }
 }
 
 void main() {
@@ -316,6 +322,7 @@ void main() {
       expect(provider.pendingAutoOpenItem, isNull);
       expect(provider.isAutoOpenArmed, isFalse);
       expect(spyNotifications.immediateCalls, equals(1));
+      expect(spyNotifications.cancelImmediateCalls, equals(0));
       expect(spyNotifications.lastCount, equals(1));
       expect(spyNotifications.lastComercio, equals('Farmatodo'));
       expect(spyNotifications.lastTotal, isNotNull);

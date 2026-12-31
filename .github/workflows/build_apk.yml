@@ -106,6 +106,7 @@ jobs:
         with:
           name: pubspec-lock
           path: pubspec.lock
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Analisis Estatico de Codigo
@@ -124,7 +125,7 @@ jobs:
         with:
           name: test-results
           path: test_results.txt
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Generar Iconos de App
@@ -139,9 +140,10 @@ jobs:
           mkdir -p android/app/src/main/res/values-v31
           mkdir -p android/app/src/main/res/values-night-v31
 
-          # 1. Copiar icono monocromatico (Android 13+), smallIcon de notificaciones y bitmap de splash legado
+          # 1. Copiar icono monocromatico (Android 13+), smallIcon/largeIcon de notificaciones y bitmap de splash legado
           cp assets/icon/app_icon_monochrome.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_monochrome.png
           cp assets/icon/ic_stat_rindemas.png android/app/src/main/res/drawable-xxxhdpi/ic_stat_rindemas.png
+          cp assets/icon/ic_notif_large_rindemas.png android/app/src/main/res/drawable-xxxhdpi/ic_notif_large_rindemas.png
           cp assets/icon/app_icon_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_splash_logo.png
 
           # 2. Color de acento negro para notificaciones (evita azul generico de Android/Samsung)
@@ -797,7 +799,7 @@ jobs:
         with:
           name: aab-build-failure-log
           path: aab_build_log.txt
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Verificar Firma Oficial Unica del AAB
@@ -817,7 +819,7 @@ jobs:
         with:
           name: app-release-aab
           path: build/app/outputs/bundle/release/app-release.aab
-          retention-days: 14
+          retention-days: 5
 
       - name: Configurar y Compilar APK Dev (Rinde Más Dev)
         id: compile_apk_dev
@@ -871,7 +873,7 @@ jobs:
         with:
           name: apk-build-failure-log
           path: apk_dev_build_log.txt
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Subir APK Dev como Artefacto de GitHub Actions
@@ -879,4 +881,4 @@ jobs:
         with:
           name: rindemas-dev-apk
           path: build/app/outputs/flutter-apk/rindemas-dev.apk
-          retention-days: 14
+          retention-days: 3

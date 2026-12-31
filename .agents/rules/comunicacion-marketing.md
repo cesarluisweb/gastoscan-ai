@@ -1,6 +1,6 @@
 ---
 trigger: model_decision
-description: "Consultar al redactar mensajes de soporte, respuestas en foros o comunidades (Reddit), bitácoras de marketing o comunicación con usuarios en la voz de César."
+description: "Consultar al redactar mensajes de soporte, respuestas a reseñas de Google Play, respuestas en foros o comunidades (Reddit), bitácoras de marketing o comunicación con usuarios en la voz de César."
 ---
 
 # Comunicación con Comunidades, Soporte y Marketing (Voz de César)
@@ -52,3 +52,8 @@ Toda propuesta de contenido audiovisual, guion de redes o anuncio publicitario d
 - **Códigos `utm_source` canónicos:** `ig` (Instagram), `yt` (YouTube), `tiktok` (TikTok), `wa` (WhatsApp), `reddit` (Reddit) y `creador` (micro-creadores).
 - **Restricción de TikTok Web:** TikTok no ofrece campo de enlace en bio desde la versión web; configurar `utm_source=tiktok` siempre desde la app móvil.
 - **Adopción por versión en Play Console:** Consultar en *Estadísticas → Estadísticas de la aplicación → Configurar informe → Base instalada / Dispositivos activos → desglose por Versión de la aplicación* (solo conteos agregados; retraso habitual de 1–5 días).
+
+## 6. Reseñas de Google Play y Acceso a Play Console
+- **Voz en plural en canales oficiales:** En respuestas públicas a reseñas de Google Play y en redes sociales de la marca, usar primera persona del plural (*"nos alegra"*, *"la seguimos mejorando"*, *"puedes escribirnos"*). Reservar la primera persona del singular (*"ya reviso"*, *"me comentas"*) para foros comunitarios (Reddit) o trato personal directo.
+- **Política de respuestas en Google Play:** Límite de **350 caracteres**. Responder de forma clara, relevante, amable y cercana (sin frases corporativas). **Prohibido** hacer pedidos (pedir calificaciones, descargas o compartir la app) o promociones en la respuesta.
+- **Acceso a Play Console en el navegador:** La cuenta de desarrollador está en la sesión `/u/1/` (`https://play.google.com/console/u/1/developers/5622235145050887846/...`). Si una URL sin índice redirige a `/console/signup`, probar automáticamente con `/u/1/` antes de pedir cambio de cuenta al usuario.
