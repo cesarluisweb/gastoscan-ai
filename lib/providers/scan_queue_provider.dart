@@ -707,7 +707,7 @@ class ScanQueueProvider with ChangeNotifier {
                   id,
                   'error',
                   lastError: 'No se detectaron precios claros en esta imagen.',
-                  incrementAttempts: true,
+                  attemptCount: currentAttempts + 1,
                 );
                 await loadPendingItems();
               }
