@@ -14,7 +14,7 @@ import '../../services/connectivity_service.dart';
 import '../../services/image_service.dart';
 import '../../services/price_radar_override_store.dart';
 import '../widgets/price_radar_measure_sheet.dart';
-import '../widgets/voice_price_list_sheet.dart';
+import '../widgets/voice_expense_sheet.dart';
 import 'price_list_detail_screen.dart';
 import 'review_expense_screen.dart';
 import 'review_price_list_screen.dart';
@@ -559,93 +559,76 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     if (_isScanningPriceList) return;
     final action = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      backgroundColor: Colors.transparent,
       builder: (sheetCtx) {
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Registrar precios en Radar',
-                        style: TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
+        return Material(
+          color: AppColors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(top: 10, bottom: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(sheetCtx),
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 20,
-                        color: AppColors.textSecondary,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
-                ),
-                const Text(
-                  'Se guardan solo en tu Radar, sin afectar tu presupuesto ni crear gastos.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
                   ),
-                ),
-                const SizedBox(height: 12),
-                _buildSourceOptionTile(
-                  keyName: 'price_radar_scan_camera_opt',
-                  icon: Icons.photo_camera_outlined,
-                  title: 'Tomar foto',
-                  subtitle: 'Pizarra, cartel o hablador del comercio',
-                  onTap: () => Navigator.pop(sheetCtx, 'camera'),
-                ),
-                const SizedBox(height: 8),
-                _buildSourceOptionTile(
-                  keyName: 'price_radar_scan_gallery_opt',
-                  icon: Icons.photo_library_outlined,
-                  title: 'Elegir de galería',
-                  subtitle: 'Lista de WhatsApp o captura de catálogo',
-                  onTap: () => Navigator.pop(sheetCtx, 'gallery'),
-                ),
-                const SizedBox(height: 8),
-                _buildSourceOptionTile(
-                  keyName: 'price_radar_voice_opt',
-                  icon: Icons.mic_none_outlined,
-                  title: 'Dictar precios',
-                  subtitle: 'Habla o pega una lista de texto',
-                  onTap: () => Navigator.pop(sheetCtx, 'voice'),
-                ),
-                const SizedBox(height: 8),
-                _buildSourceOptionTile(
-                  keyName: 'price_radar_manual_opt',
-                  icon: Icons.edit_outlined,
-                  title: 'Agregar manual',
-                  subtitle: 'Escribe producto, precio y comercio sin internet',
-                  onTap: () => Navigator.pop(sheetCtx, 'manual'),
-                ),
-              ],
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    child: Text(
+                      '¿Cómo quieres registrar los precios?',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                  _buildSourceOptionTile(
+                    keyName: 'price_radar_manual_opt',
+                    icon: Icons.edit_outlined,
+                    title: 'Escribir precios',
+                    subtitle: 'Ingresa los precios manualmente sin crear gasto',
+                    onTap: () => Navigator.pop(sheetCtx, 'manual'),
+                  ),
+                  _buildMenuDivider(),
+                  _buildSourceOptionTile(
+                    keyName: 'price_radar_scan_camera_opt',
+                    icon: Icons.camera_alt_outlined,
+                    title: 'Tomar foto de lista',
+                    subtitle: 'Pizarra, cartel o hablador del comercio',
+                    onTap: () => Navigator.pop(sheetCtx, 'camera'),
+                  ),
+                  _buildMenuDivider(),
+                  _buildSourceOptionTile(
+                    keyName: 'price_radar_scan_gallery_opt',
+                    icon: Icons.image_outlined,
+                    title: 'Elegir imagen',
+                    subtitle: 'Lista de WhatsApp o captura de tu galería',
+                    onTap: () => Navigator.pop(sheetCtx, 'gallery'),
+                  ),
+                  _buildMenuDivider(),
+                  _buildSourceOptionTile(
+                    keyName: 'price_radar_voice_opt',
+                    icon: Icons.mic_none_outlined,
+                    title: 'Dictar precios',
+                    subtitle: 'Describe los precios con tu voz',
+                    onTap: () => Navigator.pop(sheetCtx, 'voice'),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+              ),
             ),
           ),
         );
@@ -662,6 +645,16 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     } else if (action == 'manual') {
       await _openManualPriceList();
     }
+  }
+
+  Widget _buildMenuDivider() {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      indent: 20,
+      endIndent: 20,
+      color: AppColors.border.withValues(alpha: 0.8),
+    );
   }
 
   Future<void> _openManualPriceList() async {
@@ -694,90 +687,60 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
   }
 
   Future<void> _runVoicePriceList() async {
-    final spoken = await VoicePriceListSheet.show(context);
-    if (spoken == null || spoken.trim().isEmpty || !mounted) return;
-    setState(() => _isScanningPriceList = true);
-    try {
-      final connected = await ConnectivityService.instance.isConnected();
-      if (!connected) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Necesitas internet para interpretar precios dictados.',
-                style: TextStyle(color: Colors.black),
-              ),
-              backgroundColor: AppColors.primaryDark,
-              duration: Duration(seconds: 2),
-            ),
-          );
+    PriceListExtractionResult? extracted;
+    await VoiceExpenseSheet.show(
+      context,
+      sheetTitle: 'Dictar precios',
+      sheetSubtitle:
+          'Di el comercio, los productos, sus precios y la unidad (sin crear gasto).',
+      submitButtonLabel: 'Revisar precios',
+      processingLabel: 'Analizando tus precios...',
+      offlineTitle: 'Dictar precios necesita internet',
+      manualButtonLabel: 'Escribir precios',
+      onOpenManualExpense: _openManualPriceList,
+      onSubmitCustomText: (spokenText) async {
+        final gemini = GeminiService();
+        try {
+          final result = await gemini.analyzePriceListText(text: spokenText);
+          if (result.items.isEmpty) {
+            throw const VoiceServiceException(
+              'No detectamos precios claros. Intenta mencionar producto y precio.',
+            );
+          }
+          extracted = result;
+        } finally {
+          gemini.close();
         }
-        return;
-      }
-      final gemini = GeminiService();
-      PriceListExtractionResult extraction;
-      try {
-        extraction = await gemini.analyzePriceListText(text: spoken);
-      } finally {
-        gemini.close();
-      }
-      if (!mounted) return;
-      if (extraction.items.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'No detectamos precios claros. Puedes agregarlos manualmente.',
-              style: TextStyle(color: Colors.black),
-            ),
-            backgroundColor: AppColors.primaryDark,
-            duration: Duration(seconds: 3),
-          ),
-        );
-        return;
-      }
-      final savedCount = await Navigator.push<int>(
-        context,
-        MaterialPageRoute<int>(
-          builder: (_) => ReviewPriceListScreen(
-            extraction: extraction,
-            bcvRate: _resolveCurrentBcvRate(),
-            currentDate: widget.currentDate,
-            onSaveBatch: widget.onSavePriceListBatch,
-          ),
+      },
+    );
+
+    final resolved = extracted;
+    if (!mounted || resolved == null) return;
+    final savedCount = await Navigator.push<int>(
+      context,
+      MaterialPageRoute<int>(
+        builder: (_) => ReviewPriceListScreen(
+          extraction: resolved,
+          bcvRate: _resolveCurrentBcvRate(),
+          currentDate: widget.currentDate,
+          onSaveBatch: widget.onSavePriceListBatch,
         ),
-      );
+      ),
+    );
+    if (!mounted) return;
+    if (savedCount != null && savedCount > 0) {
+      await _loadEntries();
       if (!mounted) return;
-      if (savedCount != null && savedCount > 0) {
-        await _loadEntries();
-        if (!mounted) return;
-        final msg = savedCount == 1
-            ? '1 precio guardado en tu Radar.'
-            : '$savedCount precios guardados en tu Radar.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg, style: const TextStyle(color: Colors.black)),
-            backgroundColor: AppColors.primaryDark,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e, stackTrace) {
-      debugPrint('Error interpretando dictado de precios: $e\n$stackTrace');
-      if (!mounted) return;
+      final msg = savedCount == 1
+          ? '1 precio guardado en tu Radar.'
+          : '$savedCount precios guardados en tu Radar.';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'No pudimos interpretar los precios dictados. Intenta nuevamente.',
-            style: TextStyle(color: Colors.black),
-          ),
+        SnackBar(
+          content: Text(msg, style: const TextStyle(color: Colors.black)),
           backgroundColor: AppColors.primaryDark,
-          duration: Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
         ),
       );
-    } finally {
-      if (mounted) {
-        setState(() => _isScanningPriceList = false);
-      }
     }
   }
 
@@ -826,60 +789,64 @@ class PriceRadarScreenState extends State<PriceRadarScreen> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key(keyName),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.primaryDark),
-                ),
-                child: Icon(icon, size: 20, color: AppColors.textPrimary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
+    return InkWell(
+      key: Key(keyName),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.primaryDark,
+                  width: 1,
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: AppColors.textMuted,
+              child: Icon(icon, color: AppColors.textPrimary, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
+          ],
         ),
       ),
     );

@@ -13,9 +13,9 @@
 | `domain/` | 23 | 8735 |
 | `providers/` | 7 | 3594 |
 | `services/` | 30 | 13269 |
-| `ui/` | 48 | 41836 |
+| `ui/` | 47 | 41453 |
 | `(raiz)/` | 2 | 137 |
-| **Total** | **138** | **76964** |
+| **Total** | **137** | **76581** |
 
 ## core/
 
@@ -146,7 +146,7 @@
 | `lib/ui/screens/main_screen.dart` | 1387 | `MainScreen` | `main_screen_auto_open_test.dart`, `main_screen_launch_action_test.dart`, `main_screen_no_auto_repair_test.dart`, +4 |
 | `lib/ui/screens/more_screen.dart` | 2395 | `MoreSubView`, `MoreScreen`, `MoreScreenState` | `more_screen_test.dart`, `more_screen_copy_and_dialogs_test.dart` |
 | `lib/ui/screens/price_list_detail_screen.dart` | 501 | `PriceListDetailResult`, `RadarPriceListDeleter`, `PriceListDetailScreen` | - |
-| `lib/ui/screens/price_radar_screen.dart` | 2825 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceListScannerCallback`, `RadarObservationDeleter`, +2 | `price_radar_price_list_flow_test.dart`, `price_radar_screen_test.dart`, `shopping_list_screen_test.dart` |
+| `lib/ui/screens/price_radar_screen.dart` | 2792 | `PriceRadarEntriesLoader`, `PriceRadarGastoLoader`, `PriceListScannerCallback`, `RadarObservationDeleter`, +2 | `price_radar_price_list_flow_test.dart`, `price_radar_screen_test.dart`, `shopping_list_screen_test.dart` |
 | `lib/ui/screens/receipt_gallery_screen.dart` | 571 | `ReceiptGalleryScreen` | `receipt_gallery_screen_test.dart` |
 | `lib/ui/screens/review_expense_screen.dart` | 5439 | `MetodoLiquidacionUsd`, `ReviewExpenseScreen` | `duplicate_expense_flow_test.dart`, `review_expense_frequent_commerces_test.dart`, `review_expense_price_history_test.dart`, +3 |
 | `lib/ui/screens/review_price_list_screen.dart` | 1467 | `RadarObservationsBatchSaver`, `FrequentCommercesLoader`, `RadarPhotoPersister`, `ReviewPriceListScreen` | `review_price_list_screen_test.dart` |
@@ -180,8 +180,7 @@
 | `lib/ui/widgets/receipt_viewer_dialog.dart` | 273 | `ReceiptViewerDialog` | `receipt_viewer_dialog_test.dart` |
 | `lib/ui/widgets/summary_card.dart` | 858 | `SummaryCard` | `dashboard_category_budget_test.dart`, `commitments_ui_test.dart`, `currency_display_test.dart`, +4 |
 | `lib/ui/widgets/update_dialog.dart` | 150 | `UpdateDialog` | - |
-| `lib/ui/widgets/voice_expense_sheet.dart` | 1210 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
-| `lib/ui/widgets/voice_price_list_sheet.dart` | 388 | `VoicePriceListSheet` | - |
+| `lib/ui/widgets/voice_expense_sheet.dart` | 1248 | `VoiceExpenseSheet` | `sheet_geometry_test.dart`, `voice_expense_sheet_test.dart` |
 
 ## (raiz)/
 

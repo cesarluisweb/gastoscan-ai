@@ -17,6 +17,13 @@ class VoiceExpenseSheet extends StatefulWidget {
   final stt.SpeechToText? speechToText;
   final ConnectivityService? connectivityService;
   final VoidCallback? onOpenManualExpense;
+  final String sheetTitle;
+  final String sheetSubtitle;
+  final String submitButtonLabel;
+  final String processingLabel;
+  final String offlineTitle;
+  final String manualButtonLabel;
+  final Future<void> Function(String text)? onSubmitCustomText;
 
   const VoiceExpenseSheet({
     Key? key,
@@ -24,6 +31,14 @@ class VoiceExpenseSheet extends StatefulWidget {
     this.speechToText,
     this.connectivityService,
     this.onOpenManualExpense,
+    this.sheetTitle = 'Dictar gasto',
+    this.sheetSubtitle =
+        'Di el comercio, los productos, sus precios y cómo pagaste.',
+    this.submitButtonLabel = 'Revisar gasto',
+    this.processingLabel = 'Analizando tu gasto...',
+    this.offlineTitle = 'Dictar gasto necesita internet',
+    this.manualButtonLabel = 'Escribir gasto',
+    this.onSubmitCustomText,
   }) : super(key: key);
 
   static Future<void> show(
@@ -32,6 +47,14 @@ class VoiceExpenseSheet extends StatefulWidget {
     stt.SpeechToText? speechToText,
     ConnectivityService? connectivityService,
     VoidCallback? onOpenManualExpense,
+    String sheetTitle = 'Dictar gasto',
+    String sheetSubtitle =
+        'Di el comercio, los productos, sus precios y cómo pagaste.',
+    String submitButtonLabel = 'Revisar gasto',
+    String processingLabel = 'Analizando tu gasto...',
+    String offlineTitle = 'Dictar gasto necesita internet',
+    String manualButtonLabel = 'Escribir gasto',
+    Future<void> Function(String text)? onSubmitCustomText,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -42,6 +65,13 @@ class VoiceExpenseSheet extends StatefulWidget {
         speechToText: speechToText,
         connectivityService: connectivityService,
         onOpenManualExpense: onOpenManualExpense,
+        sheetTitle: sheetTitle,
+        sheetSubtitle: sheetSubtitle,
+        submitButtonLabel: submitButtonLabel,
+        processingLabel: processingLabel,
+        offlineTitle: offlineTitle,
+        manualButtonLabel: manualButtonLabel,
+        onSubmitCustomText: onSubmitCustomText,
       ),
     );
   }
@@ -474,6 +504,14 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     });
 
     try {
+      final customSubmit = widget.onSubmitCustomText;
+      if (customSubmit != null) {
+        await customSubmit(text);
+        if (!mounted) return;
+        Navigator.of(context).pop();
+        return;
+      }
+
       final settings = Provider.of<SettingsProvider>(context, listen: false);
       final extractionResults = await _geminiService.parseVoiceExpense(
         text,
@@ -565,11 +603,11 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
-          'Dictar gasto necesita internet',
-          key: Key('voice_offline_title'),
+        Text(
+          widget.offlineTitle,
+          key: const Key('voice_offline_title'),
           textAlign: TextAlign.center,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: AppColors.textPrimary,
@@ -626,18 +664,18 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.edit_outlined, size: 17, color: AppColors.textPrimary),
-                    SizedBox(width: 8),
+                    const Icon(Icons.edit_outlined, size: 17, color: AppColors.textPrimary),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'Escribir gasto',
+                        widget.manualButtonLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           color: AppColors.textPrimary,
                         ),
@@ -662,7 +700,7 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
     String secondaryLabel = '';
 
     if (_isProcessing) {
-      primaryLabel = 'Analizando tu gasto...';
+      primaryLabel = widget.processingLabel;
     } else if (_isListening) {
       dotColor = AppColors.error;
       primaryLabel = 'Escuchando...';
@@ -806,12 +844,12 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                             ),
                           ),
                           const SizedBox(width: 10),
-                          const Expanded(
+                          Expanded(
                             child: Text(
-                              'Dictar gasto',
+                              widget.sheetTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.textPrimary,
@@ -835,9 +873,9 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'Di el comercio, los productos, sus precios y cómo pagaste.',
-                        style: TextStyle(
+                      Text(
+                        widget.sheetSubtitle,
+                        style: const TextStyle(
                           fontSize: 13,
                           color: AppColors.textSecondary,
                           height: 1.38,
@@ -1129,23 +1167,23 @@ class _VoiceExpenseSheetState extends State<VoiceExpenseSheet> with WidgetsBindi
                                           ),
                                         ],
                                       )
-                                    : const Row(
+                                    : Row(
                                         mainAxisSize: MainAxisSize.min,
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           Flexible(
                                             child: Text(
-                                              'Revisar gasto',
+                                              widget.submitButtonLabel,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
+                                              style: const TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 13.5,
                                               ),
                                             ),
                                           ),
-                                          SizedBox(width: 6),
-                                          Icon(Icons.arrow_forward_rounded, size: 17),
+                                          const SizedBox(width: 6),
+                                          const Icon(Icons.arrow_forward_rounded, size: 17),
                                         ],
                                       ),
                               ),
