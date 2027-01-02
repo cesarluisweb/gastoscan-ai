@@ -515,3 +515,25 @@ Usar siempre estos enlaces (Google Play atribuye instalaciones en *Adquisición*
 | **Canal de WhatsApp** | `wa` | ⏳ Listo para mensaje del canal | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dwa%26utm_medium%3Dcanal%26utm_campaign%3Dcomunidad` |
 | **Reddit** | `reddit` | Listo para usar | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dreddit%26utm_medium%3Dpost%26utm_campaign%3Dcomunidad` |
 | **Micro-creadores** | `creador` | Listo para usar | `https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=utm_source%3Dcreador%26utm_medium%3Dcollab%26utm_campaign%3Dmicro_2027` |
+
+---
+
+## 21. Línea Base SEO y Analítica Web (Corte 28–31 dic 2026)
+
+Primer corte registrado el **01/01/2027** (3–4 días desde activación de GSC y GA4 el 28/12/2026).
+
+| Plataforma | Métrica clave | Valor | Nota |
+|---|---|---:|---|
+| **Google Search Console** | Clics / Impresiones / CTR / Posición | **1** / **17** / **5,9 %** / **7,0** | Datos solo 28–30 dic (`16` móvil, `1` escritorio); consultas aún sin datos por bajo volumen |
+| **Google Search Console** | Páginas con impresiones | `/guias/calcular-iva-factura-venezuela` (`1` clic, `8` imp., pos. `7,1`) · `/guias/presupuesto-familiar-venezuela` (`0`, `5`, pos. `6,4`) · `/` (`0`, `2`, pos. `6,0`) · `/guias` (`0`, `1`) · `/guias/control-de-gastos-bolivares-y-dolares` (`0`, `1`) | 76 % de impresiones concentradas en las 2 primeras guías |
+| **Google Search Console** | Indexación y sitemap | `/` y `/calculadora-dolar-bcv` **Indexadas** · `/sitemap-index.xml` **Correcto** (`12` páginas) | Informe *Páginas* (corte `27/12`) aún listaba 4 URLs de `/guias` como *Rastreada: actualmente sin indexar* |
+| **Google Analytics 4 (`G-CEJTFH6DNY`)** | Usuarios / Sesiones / Vistas | **7** / **9** / **12** | VE: `6` (Cumaná `5`, Guanare `1`) · EE. UU.: `1`; Directo `8` · Orgánico `1` |
+| **Google Analytics 4 (`G-CEJTFH6DNY`)** | Eventos clave | `click_google_play`: **1** · `click_panel_web`: `0` · `click_calculadora_bcv`: `0` · `share_whatsapp`: `0` | Search Console aún pendiente de vincular dentro de GA4 |
+| **Cloudflare Web Analytics** | Visitas / vistas / referrers | Pendiente | Acceso rechazado al dominio en el navegador en este corte |
+| **Bing Webmaster Tools** | Impresiones / clics / sitemap | Pendiente | Acceso rechazado al dominio en el navegador en este corte |
+
+### Acciones aplicadas el 01/01/2027 en `landing/`
+- Títulos y meta descripción ajustados para evitar truncado en SERP móvil en `calcular-iva-factura-venezuela.astro` y `presupuesto-familiar-venezuela.astro`.
+- Enlazado interno reforzado hacia `/guias` desde `index.astro` (enlace en barra de escritorio + sección *Guías prácticas*) y desde `calculadora-dolar-bcv.astro` (sección *Guías relacionadas*).
+- Tracking GA4 completado: `click_panel_web` agregado en `GuiaLayout.astro` y `click_guia_relacionada` agregado en `index.astro` y `calculadora-dolar-bcv.astro`.
+- **Pendiente manual en consolas (César):** vincular propiedad Search Console en GA4 y excluir tráfico interno de Cumaná/IP propia.

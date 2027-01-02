@@ -1,5 +1,14 @@
 ---
 import '../styles/global.css';
+import { guias } from '../data/guias.js';
+
+const guiassRelacionadasSlugs = [
+    'porcentaje-tasa-del-dia-venezuela',
+    'calcular-iva-factura-venezuela',
+    'presupuesto-familiar-venezuela',
+    'control-de-gastos-bolivares-y-dolares',
+];
+const guiasRelacionadas = guias.filter((g) => guiassRelacionadasSlugs.includes(g.slug));
 
 const PLAY_URL =
     'https://play.google.com/store/apps/details?id=com.cesarluis.rindemas&referrer=' +
@@ -111,6 +120,8 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 window.gtag('event', 'click_google_play', { link_location: 'calculadora_bcv' });
             } else if (href === '/panel') {
                 window.gtag('event', 'click_panel_web', { link_location: 'calculadora_bcv' });
+            } else if (href.startsWith('/guias')) {
+                window.gtag('event', 'click_guia_relacionada', { link_location: 'calculadora_bcv', destino: href });
             }
         });
     </script>
@@ -328,6 +339,25 @@ const CF_BEACON_TOKEN = 'd383d7eb83f54088b1cb6914466988c5';
                 >
                     <span>Descargar en Google Play</span>
                 </a>
+            </div>
+        </section>
+
+        <!-- Guías relacionadas (enlazado interno SEO) -->
+        <section class="mt-12 max-w-4xl mx-auto">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <h2 class="text-xl font-extrabold text-slate-900">Guías relacionadas</h2>
+                <a href="/guias" class="text-xs sm:text-sm font-bold text-slate-900 hover:text-slate-700 whitespace-nowrap">Ver todas →</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {guiasRelacionadas.map((g) => (
+                    <a
+                        href={`/guias/${g.slug}`}
+                        class="block bg-white rounded-2xl border border-slate-200 hover:border-[#FACC15] p-4 transition-colors"
+                    >
+                        <h3 class="text-sm font-bold text-slate-900 leading-snug">{g.titulo}</h3>
+                        <p class="mt-1 text-xs text-slate-600 leading-relaxed">{g.resumen}</p>
+                    </a>
+                ))}
             </div>
         </section>
 

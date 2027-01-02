@@ -126,6 +126,8 @@ const faqJsonLd = faqs.length
             const href = link.getAttribute('href') || '';
             if (href.includes('play.google.com/store/apps/details')) {
                 window.gtag('event', 'click_google_play', { link_location: linkLocation });
+            } else if (href === '/panel') {
+                window.gtag('event', 'click_panel_web', { link_location: linkLocation });
             } else if (href === '/calculadora-dolar-bcv') {
                 window.gtag('event', 'click_calculadora_bcv', { link_location: linkLocation });
             } else if (href.startsWith('/guias/')) {
